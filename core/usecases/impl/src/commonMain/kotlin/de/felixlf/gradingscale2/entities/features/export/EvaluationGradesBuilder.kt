@@ -44,6 +44,7 @@ internal object EvaluationGradesBuilder {
                     gradeName = complete?.grade?.namedGrade,
                 )
             }.toImmutableList(),
+            gradeScale = results?.gradeScale,
         )
     }
 

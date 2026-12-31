@@ -6,13 +6,19 @@ import de.felixlf.gradingscale2.entities.features.export.SavedPlace
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.student
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.texts
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TableDeliveryTest {
     private val run = ExportTestRun()
-    private val table = EvaluationTable.of(evaluation("e", student("Ana")), showsCriteria = false, texts)
+    private val table = EvaluationTable.of(
+        evaluation("e", student("Ana")),
+        showsCriteria = false,
+        texts,
+        GradesFixtures.rounding(ShownDecimals.Two),
+    )
     private val lines = "[[Name, Prozent, Note], [Ana, , ]]"
 
     @Test

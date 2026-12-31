@@ -13,6 +13,8 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.PointedGrade
 import de.felixlf.gradingscale2.entities.rubric.NameOrder
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -26,32 +28,40 @@ internal object EvaluationPreviewData {
     private fun germanGrade(name: String, percentage: Double) =
         PointedGrade(Grade(namedGrade = name, percentage = percentage, idOfGradeScale = "de", nameOfScale = "de", uuid = "de-$name"), 100.0)
 
+    private fun student(id: String, name: String, status: StudentGradingStatus?) = StudentStatusItem(
+        studentId = id,
+        name = name,
+        status = status,
+        percentText = (status as? StudentGradingStatus.Complete)
+            ?.let { CalculationStrategies.defaultRounding.percentText(it.percentage, GradingPreviewData.german) },
+    )
+
     val students: ImmutableList<StudentStatusItem> = persistentListOf(
-        StudentStatusItem("s1", "Anna Becker", StudentGradingStatus.Complete(0.877, germanGrade("2", 0.81))),
-        StudentStatusItem("s6", "Emre Yilmaz", StudentGradingStatus.NotStarted),
-        StudentStatusItem("s2", "Jonas Weber", StudentGradingStatus.Complete(0.742, germanGrade("3", 0.67))),
-        StudentStatusItem("s3", "Lena Hoffmann", StudentGradingStatus.InProgress(gradedCount = 3, totalCount = 6)),
-        StudentStatusItem("s5", "Mia Koch", StudentGradingStatus.NotStarted),
-        StudentStatusItem("s4", "Paul Schneider", StudentGradingStatus.NotStarted),
+        student("s1", "Anna Becker", StudentGradingStatus.Complete(0.877, germanGrade("2", 0.81))),
+        student("s6", "Emre Yilmaz", StudentGradingStatus.NotStarted),
+        student("s2", "Jonas Weber", StudentGradingStatus.Complete(0.742, germanGrade("3", 0.67))),
+        student("s3", "Lena Hoffmann", StudentGradingStatus.InProgress(gradedCount = 3, totalCount = 6)),
+        student("s5", "Mia Koch", StudentGradingStatus.NotStarted),
+        student("s4", "Paul Schneider", StudentGradingStatus.NotStarted),
     )
 
     /**
-     * Every row state once: complete, complete just below a threshold (0.80999 → "80.99%" · 3, cut, not rounded),
+     * Every row state once: complete, complete just below a threshold (0.80999 → "80.99%" · 3, as "81%" would be the next grade),
      * in progress, not started, name missing, unknown status.
      */
     val previewRows: ImmutableList<StudentStatusItem> = persistentListOf(
         students[0],
-        StudentStatusItem("s9", "Jonas Weber", StudentGradingStatus.Complete(0.80999, germanGrade("3", 0.67))),
+        student("s9", "Jonas Weber", StudentGradingStatus.Complete(0.80999, germanGrade("3", 0.67))),
         students[3],
         students[5],
-        StudentStatusItem("s7", "", StudentGradingStatus.NotStarted),
-        StudentStatusItem("s8", "Maximilian Alexander von Hohenstein-Liebenfels", null),
+        student("s7", "", StudentGradingStatus.NotStarted),
+        student("s8", "Maximilian Alexander von Hohenstein-Liebenfels", null),
     )
 
     /** Grades that cannot be read: one in a half-graded student, two in an otherwise ungraded one. */
     val unreadableRows: ImmutableList<StudentStatusItem> = persistentListOf(
-        StudentStatusItem("s10", "Nina Lang", StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 3, totalCount = 6)),
-        StudentStatusItem("s11", "Tim Krüger", StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 0, totalCount = 6)),
+        student("s10", "Nina Lang", StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 3, totalCount = 6)),
+        student("s11", "Tim Krüger", StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 0, totalCount = 6)),
     )
 
     /** A real class size A–Z, with the longest names and missing ones. */

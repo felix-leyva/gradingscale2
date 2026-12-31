@@ -50,7 +50,7 @@ internal fun CalculationFinalBox(result: GradingResultSummary, modifier: Modifie
     ) {
         Column(modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(LABEL_MIN_WIDTH))) {
             Text(resultLabel(result.isFinal), style = resultLabelStyle(), color = color)
-            Text(resultPercentText(result.percentText), style = resultPercentStyle(), color = color)
+            Text(resultPercentText(result.calculationPercentText), style = resultPercentStyle(), color = color)
         }
         Column(horizontalAlignment = Alignment.End) {
             val label = result.gradeName?.takeIf { result.showsFullGradeName }

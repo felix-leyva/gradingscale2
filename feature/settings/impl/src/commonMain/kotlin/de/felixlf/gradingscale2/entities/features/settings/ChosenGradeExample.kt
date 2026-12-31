@@ -4,7 +4,7 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
-import de.felixlf.gradingscale2.utils.gradedPercentText
+import de.felixlf.gradingscale2.utils.fractionToPercentText
 import kotlinx.collections.immutable.persistentListOf
 
 /** The grade that explains the options. Its percentages come from the rules of the calculators, so they cannot say something else. */
@@ -21,11 +21,13 @@ internal object ChosenGradeExample {
         grades = persistentListOf(grade("next", NEXT), grade(EXAMPLE, START), grade("below", 0.0)),
     )
 
-    val startText: String = START.gradedPercentText()
-    val nextText: String = NEXT.gradedPercentText()
+    val startText: String = START.fractionToPercentText()
+    val nextText: String = NEXT.fractionToPercentText()
 
     fun percentText(settings: CalculationSettings): String =
-        CalculationStrategies.chosenGrade(settings).percentageOrNull(scale, EXAMPLE)?.gradedPercentText().orEmpty()
+        CalculationStrategies.chosenGrade(settings).percentageOrNull(scale, EXAMPLE)
+            ?.let { CalculationStrategies.resultRounding(settings).percentText(it, scale) }
+            .orEmpty()
 
     private fun grade(name: String, percentage: Double) =
         Grade(namedGrade = name, percentage = percentage, nameOfScale = EXAMPLE, uuid = name)

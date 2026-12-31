@@ -66,7 +66,11 @@ internal fun EvaluationExportContent(
         )
         if (!uiState.hasReadFailed) CriteriaChip(isSelected = uiState.showsCriteria, onToggle = onToggleCriteria)
         grades?.let {
-            GradeTablePreview(remember(it, uiState.showsCriteria, texts) { EvaluationTable.of(it, uiState.showsCriteria, texts) })
+            GradeTablePreview(
+                remember(it, uiState.showsCriteria, texts, uiState.rounding) {
+                    EvaluationTable.of(it, uiState.showsCriteria, texts, uiState.rounding)
+                },
+            )
         }
         if (uiState.hasReadFailed) ReadFailedLine(onRetry = onRetry)
         TableExportErrorText(uiState.error)

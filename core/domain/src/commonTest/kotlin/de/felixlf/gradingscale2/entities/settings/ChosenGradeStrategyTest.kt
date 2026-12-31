@@ -40,6 +40,14 @@ class ChosenGradeStrategyTest {
     }
 
     @Test
+    fun `the last grade reaches down to 0 so its middle can be below its threshold`() {
+        val lastFromHalf = scale("1" to 0.6, "2" to 0.5)
+
+        assertPercentages(LowestPercentage, lastFromHalf, "2" to 0.5)
+        assertPercentages(MiddlePercentage, lastFromHalf, "2" to 0.295)
+    }
+
+    @Test
     fun `the middle is the exact one where the rubric level reaches the next grade`() {
         val halfPoint = scale("1" to 0.6299, "2" to 0.625, "3" to 0.0)
         assertEquals("1", halfPoint.nameByPercentageOrNull(Levels.forGradeScale(halfPoint)[1].midpoint))

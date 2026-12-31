@@ -48,6 +48,7 @@ internal fun SettingsContent(
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(settingsContentPadding(layout))) {
         SettingsTitle(layout, modifier = Modifier.padding(bottom = 16.dp))
         ChosenGradeSection(uiState, modifier = Modifier.padding(bottom = 16.dp), onCommand = onCommand)
+        RoundingSection(uiState, modifier = Modifier.padding(bottom = 24.dp), onCommand = onCommand)
         WindowLinkRow(
             icon = Icons.Outlined.Shield,
             title = stringResource(Res.string.import_privacy_policy),

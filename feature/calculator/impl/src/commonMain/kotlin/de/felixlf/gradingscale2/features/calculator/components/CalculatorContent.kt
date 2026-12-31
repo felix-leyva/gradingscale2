@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.utils.applyEarnedPointsInput
 import de.felixlf.gradingscale2.utils.applyPercentageInput
 import de.felixlf.gradingscale2.utils.applyTotalPointsInput
 import de.felixlf.gradingscale2.utils.localizedDecimals
+import de.felixlf.gradingscale2.utils.numberFieldManager
 import de.felixlf.gradingscale2.utils.textFieldManager
 import kotlinx.collections.immutable.toImmutableList
 
@@ -68,12 +69,11 @@ internal fun CalculatorContent(
         applyTotalPointsInput(this, it, totalPointsText, onSetTotalPoints, isEditing = isTotalPointsFocused)
     }
 
-    val pointState = textFieldManager(
-        externalFieldValue = earnedPointsText,
-        isNumeric = true,
-        selectAllOnSettle = true,
+    val pointState = numberFieldManager(
+        shownText = earnedPointsText,
+        number = uiState.earnedPoints,
         isFocused = isPointsFocused,
-        settleOnBlur = true,
+        selectAllOnSettle = true,
     ) {
         applyEarnedPointsInput(
             textFieldState = this,
@@ -85,12 +85,11 @@ internal fun CalculatorContent(
         )
     }
 
-    val percentageState = textFieldManager(
-        externalFieldValue = percentageText,
-        isNumeric = true,
-        selectAllOnSettle = true,
+    val percentageState = numberFieldManager(
+        shownText = percentageText,
+        number = uiState.percentage100,
         isFocused = isPercentageFocused,
-        settleOnBlur = true,
+        selectAllOnSettle = true,
     ) {
         applyPercentageInput(this, it, percentageText, onSetPercentage, isEditing = isPercentageFocused)
     }
@@ -187,5 +186,3 @@ private fun CalculatorContentPreview() = AppTheme {
         onSelectGradeName = {},
     )
 }
-
-

@@ -4,6 +4,9 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,6 +16,7 @@ import kotlin.test.assertTrue
 class GradeScaleTableExportTest {
 
     private val builder: ExamTableDataBuilder = ExamTableDataBuilderImpl()
+    private val rounding = CalculationStrategies.defaultRounding
     private val htmlFormatter: GradeScaleTableHtmlFormatter = GradeScaleTableHtmlFormatterImpl()
     private val tsvFormatter: GradeScaleTableTsvFormatter = GradeScaleTableTsvFormatterImpl()
     private val mdFormatter: GradeScaleTableMarkdownFormatter = GradeScaleTableMarkdownFormatterImpl()
@@ -32,37 +36,37 @@ class GradeScaleTableExportTest {
     @Test
     fun buildRows_calculatesPointsAndRangesCorrectly_descending() {
         val options = TableExportOptions(sortDescending = true)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
 
         assertEquals(4, rows.size)
 
         // Grade A
         assertEquals("A", rows[0].gradeName)
-        assertEquals(22.5, rows[0].minPoints)
-        assertEquals(25.0, rows[0].maxPoints)
+        assertEquals("22.5", rows[0].minPointsText)
+        assertEquals("25", rows[0].maxPointsText)
         assertEquals(0.90, rows[0].minPercentage)
         assertEquals(1.00, rows[0].maxPercentage)
 
         // Grade B
         assertEquals("B", rows[1].gradeName)
-        assertEquals(20.0, rows[1].minPoints)
-        assertEquals(22.5, rows[1].maxPoints)
+        assertEquals("20", rows[1].minPointsText)
+        assertEquals("22.5", rows[1].maxPointsText)
 
         // Grade C
         assertEquals("C", rows[2].gradeName)
-        assertEquals(17.5, rows[2].minPoints)
-        assertEquals(20.0, rows[2].maxPoints)
+        assertEquals("17.5", rows[2].minPointsText)
+        assertEquals("20", rows[2].maxPointsText)
 
         // Grade F
         assertEquals("F", rows[3].gradeName)
-        assertEquals(0.0, rows[3].minPoints)
-        assertEquals(17.5, rows[3].maxPoints)
+        assertEquals("0", rows[3].minPointsText)
+        assertEquals("17.5", rows[3].maxPointsText)
     }
 
     @Test
     fun buildRows_reversesOrder_whenAscending() {
         val options = TableExportOptions(sortDescending = false)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
 
         assertEquals(4, rows.size)
         assertEquals("F", rows[0].gradeName)
@@ -74,14 +78,14 @@ class GradeScaleTableExportTest {
     @Test
     fun buildRows_returnsEmptyList_whenGradesEmpty() {
         val emptyScale = GradeScale(id = "2", gradeScaleName = "Empty", totalPoints = 10.0, grades = persistentListOf())
-        val rows = builder.buildRows(emptyScale, TableExportOptions(), 10.0)
+        val rows = builder.buildRows(emptyScale, TableExportOptions(), 10.0, rounding)
         assertTrue(rows.isEmpty())
     }
 
     @Test
     fun htmlFormatter_includesExpectedStructureAndData() {
         val options = TableExportOptions(includePercentage = true, showAsRange = false)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
         val html = htmlFormatter.format(rows, options, TableHeaders(), '.')
 
         assertTrue(html.contains("<table"))
@@ -97,7 +101,7 @@ class GradeScaleTableExportTest {
     @Test
     fun htmlFormatter_supportsRangeFormat() {
         val options = TableExportOptions(includePercentage = true, showAsRange = true)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
         val html = htmlFormatter.format(rows, options, TableHeaders(), '.')
 
         assertTrue(html.contains("22.5 – 25"))
@@ -107,7 +111,7 @@ class GradeScaleTableExportTest {
     @Test
     fun htmlFormatter_excludesPercentage_whenDisabled() {
         val options = TableExportOptions(includePercentage = false)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
         val html = htmlFormatter.format(rows, options, TableHeaders(), '.')
 
         assertFalse(html.contains(">Percentage</th>"))
@@ -122,7 +126,7 @@ class GradeScaleTableExportTest {
     @Test
     fun tsvFormatter_producesTabSeparatedLines() {
         val options = TableExportOptions(includePercentage = true, showAsRange = false)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
         val tsv = tsvFormatter.format(rows, options, TableHeaders(), '.')
 
         val lines = tsv.lines()
@@ -135,7 +139,7 @@ class GradeScaleTableExportTest {
     @Test
     fun tsvFormatter_customHeaders() {
         val options = TableExportOptions(includePercentage = true)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
         val headers = TableHeaders(gradeTitle = "Nota", pointsTitle = "Puntos", percentageTitle = "Porcentaje")
         val tsv = tsvFormatter.format(rows, options, headers, '.')
 
@@ -150,7 +154,7 @@ class GradeScaleTableExportTest {
     @Test
     fun markdownFormatter_producesMarkdownTable() {
         val options = TableExportOptions(includePercentage = true, showAsRange = false)
-        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
         val md = mdFormatter.format(rows, options)
 
         val lines = md.lines()
@@ -175,7 +179,7 @@ class GradeScaleTableExportTest {
                 Grade(namedGrade = "A & B <\"test\">", percentage = 0.90, idOfGradeScale = "d1", nameOfScale = "Test", uuid = "g1"),
             ),
         )
-        val rows = builder.buildRows(dangerousScale, TableExportOptions(), 10.0)
+        val rows = builder.buildRows(dangerousScale, TableExportOptions(), 10.0, rounding)
         val headers = TableHeaders(gradeTitle = "Grade <1>", pointsTitle = "Points & Pts", percentageTitle = "Percentage > 0")
         val html = htmlFormatter.format(rows, TableExportOptions(includePercentage = true), headers, '.')
 
@@ -196,7 +200,7 @@ class GradeScaleTableExportTest {
                 Grade(namedGrade = "Grade|1\nSub", percentage = 0.90, idOfGradeScale = "p1", nameOfScale = "Test", uuid = "g1"),
             ),
         )
-        val rows = builder.buildRows(pipeScale, TableExportOptions(), 10.0)
+        val rows = builder.buildRows(pipeScale, TableExportOptions(), 10.0, rounding)
         val headers = TableHeaders(gradeTitle = "Grade|Col")
         val md = mdFormatter.format(rows, TableExportOptions(), headers)
 
@@ -214,7 +218,7 @@ class GradeScaleTableExportTest {
                 Grade(namedGrade = "Grade\t1\r\nSub", percentage = 0.90, idOfGradeScale = "t1", nameOfScale = "Test", uuid = "g1"),
             ),
         )
-        val rows = builder.buildRows(tabScale, TableExportOptions(), 10.0)
+        val rows = builder.buildRows(tabScale, TableExportOptions(), 10.0, rounding)
         val headers = TableHeaders(gradeTitle = "Grade\tName")
         val tsv = tsvFormatter.format(rows, TableExportOptions(), headers, '.')
 
@@ -236,22 +240,22 @@ class GradeScaleTableExportTest {
                 Grade(namedGrade = "Fail", percentage = 0.00, idOfGradeScale = "b1", nameOfScale = "Boundary Scale", uuid = "g3"),
             ),
         )
-        val rows = builder.buildRows(boundaryScale, TableExportOptions(sortDescending = true), 100.0)
+        val rows = builder.buildRows(boundaryScale, TableExportOptions(sortDescending = true), 100.0, rounding)
 
         assertEquals(3, rows.size)
         assertEquals("Top", rows[0].gradeName)
-        assertEquals(100.0, rows[0].minPoints)
-        assertEquals(100.0, rows[0].maxPoints)
+        assertEquals("100", rows[0].minPointsText)
+        assertEquals("100", rows[0].maxPointsText)
         assertEquals(1.0, rows[0].minPercentage)
         assertEquals(1.0, rows[0].maxPercentage)
 
         assertEquals("Mid", rows[1].gradeName)
-        assertEquals(50.0, rows[1].minPoints)
-        assertEquals(100.0, rows[1].maxPoints)
+        assertEquals("50", rows[1].minPointsText)
+        assertEquals("100", rows[1].maxPointsText)
 
         assertEquals("Fail", rows[2].gradeName)
-        assertEquals(0.0, rows[2].minPoints)
-        assertEquals(50.0, rows[2].maxPoints)
+        assertEquals("0", rows[2].minPointsText)
+        assertEquals("50", rows[2].maxPointsText)
     }
 
     @Test
@@ -265,7 +269,7 @@ class GradeScaleTableExportTest {
             ),
         )
         val options = TableExportOptions(includePercentage = true, showAsRange = true)
-        val rows = builder.buildRows(scale, options, totalPoints = 25.0)
+        val rows = builder.buildRows(scale, options, totalPoints = 25.0, rounding = rounding)
 
         val html = htmlFormatter.format(rows, options, TableHeaders(), ',')
         val tsv = tsvFormatter.format(rows, options, TableHeaders(), ',')
@@ -279,10 +283,28 @@ class GradeScaleTableExportTest {
 
     @Test
     fun copiedTables_writeAPointForEveryOtherSign() {
-        val rows = builder.buildRows(testGradeScale, TableExportOptions(), totalPoints = 25.0)
+        val rows = builder.buildRows(testGradeScale, TableExportOptions(), totalPoints = 25.0, rounding = rounding)
 
         val tsv = tsvFormatter.format(rows, TableExportOptions(), TableHeaders(), '\u066B')
 
         assertTrue(tsv.contains("≥ 22.5"))
+    }
+
+    @Test
+    fun everyCopiedFormat_hasThePointsOfTheRow_andKeepsThePercentage() {
+        val whole = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+        val scale = testGradeScale.copy(
+            grades = persistentListOf(
+                Grade(namedGrade = "A", percentage = 0.925, idOfGradeScale = "1", nameOfScale = "Test Scale", uuid = "g1"),
+                Grade(namedGrade = "B", percentage = 0.81, idOfGradeScale = "1", nameOfScale = "Test Scale", uuid = "g2"),
+            ),
+        )
+        val options = TableExportOptions(includePercentage = true, showAsRange = true)
+        val rows = builder.buildRows(scale, options, totalPoints = 27.0, rounding = whole)
+
+        assertTrue(htmlFormatter.format(rows, options, TableHeaders(), '.').contains(">22 – 25</td>"))
+        assertTrue(htmlFormatter.format(rows, options, TableHeaders(), '.').contains(">81% – 92.5%</td>"))
+        assertEquals("B\t22 – 25\t81% – 92.5%", tsvFormatter.format(rows, options, TableHeaders(), '.').lines().last())
+        assertEquals("| B | 22 – 25 | 81% – 92.5% |", mdFormatter.format(rows, options).lines().last())
     }
 }

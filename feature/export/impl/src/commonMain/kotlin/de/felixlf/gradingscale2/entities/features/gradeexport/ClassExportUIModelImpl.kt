@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
 import de.felixlf.gradingscale2.entities.features.export.SheetTable
 import de.felixlf.gradingscale2.entities.features.export.exportFileName
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import kotlinx.collections.immutable.ImmutableList
@@ -14,6 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -21,6 +23,7 @@ internal class ClassExportUIModelImpl(
     override val scope: CoroutineScope,
     private val getClass: GetClassUseCase,
     private val getEvaluationGrades: GetEvaluationGradesUseCase,
+    private val getResultRounding: GetResultRoundingUseCase,
     private val delivery: TableDelivery,
 ) : ClassExportUIModel {
     private val state = MutableStateFlow(ClassExportUIState())
@@ -95,7 +98,7 @@ internal class ClassExportUIModelImpl(
         val chosen = grades?.takeIf { state.value.canDeliver } ?: return
         state.update { it.copy(isBusy = true, error = null) }
         scope.launch {
-            val outcome = send(ClassTable.of(chosen, texts))
+            val outcome = send(ClassTable.of(chosen, texts, getResultRounding().first()))
             state.update { it.copy(isBusy = false, error = (outcome as? TableExportOutcome.Failed)?.error) }
             if (outcome == TableExportOutcome.Delivered) events.trySend(ExportWindowEvent.Close)
         }

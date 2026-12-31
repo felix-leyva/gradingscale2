@@ -996,6 +996,12 @@
     <string name="settings_chosen_grade_middle">Mitte</string>
     <string name="settings_chosen_grade_highest">Höchster Prozentwert</string>
     <string name="settings_chosen_grade_example">%1$s\u00A0%</string>
+    <string name="settings_rounding_title">Rundung</string>
+    <string name="settings_rounding_whole">Ganzzahlig</string>
+    <string name="settings_rounding_one">1 Dezimale</string>
+    <string name="settings_rounding_two">2 Dezimalen</string>
+    <string name="settings_rounding_example">%1$s von %2$s Punkten: %3$s\u00A0%.</string>
+    <string name="settings_rounding_note">Die Note richtet sich immer nach dem genauen Wert: Beginnt die nächste bei %1$s\u00A0%, steht bei %2$s\u00A0% nie %1$s\u00A0%.</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_close">Schließen</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.PRIVACY_POLICY_URL
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
@@ -92,7 +93,14 @@ class SettingsContentTest {
             listOf("Lowest percentage", "Middle", "Highest percentage").forEach { option ->
                 onNodeWithText(option).performScrollTo().assertIsDisplayed().performClick()
             }
-            assertEquals(ChosenGradePercentage.entries.map { SettingsCommand.ChooseGradePercentage(it) }, commands.toList())
+            listOf("Whole", "1 decimal", "2 decimals").forEach { option ->
+                onNodeWithText(option).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+            }
+            assertEquals(
+                ChosenGradePercentage.entries.map { SettingsCommand.ChooseGradePercentage(it) } +
+                    ShownDecimals.entries.map { SettingsCommand.ChooseDecimals(it) },
+                commands.toList(),
+            )
             onNodeWithText("Privacy policy").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
             assertEquals(1, policyTaps)
             onNodeWithText("Version 2.1.0").performScrollTo().assertIsDisplayed()

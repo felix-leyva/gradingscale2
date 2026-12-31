@@ -13,6 +13,6 @@ internal data class GradingLeafChoice(
     /** "1" / "15 (1+)" / custom name: the "Grade 1" line of a directly graded main. */
     val levelName: String,
     val isGradeLevel: Boolean,
-    /** gradedPercentText of the exact value: "88" → "Some slight errors · 88%". */
+    /** The exact value as it was typed, never with fewer decimals: "88" → "Some slight errors · 88%". */
     val exactPercentText: String?,
 )

@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
@@ -147,6 +148,7 @@ private fun provideEvaluationUIModel(
     getRubric: GetRubricUseCase,
     renameEvaluation: RenameEvaluationUseCase,
     deleteEvaluation: DeleteEvaluationUseCase,
+    getResultRounding: GetResultRoundingUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ): EvaluationUIModelImpl = EvaluationUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
@@ -155,6 +157,7 @@ private fun provideEvaluationUIModel(
     getRubric = getRubric,
     renameEvaluation = renameEvaluation,
     deleteEvaluation = deleteEvaluation,
+    getResultRounding = getResultRounding,
     showSnackbar = showSnackbar,
 )
 
@@ -175,6 +178,7 @@ private fun provideGradeStudentUIModel(
     setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
     getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
     setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
+    getResultRounding: GetResultRoundingUseCase,
     showSnackbar: ShowSnackbarUseCase,
     accountFeatures: AccountFeatures,
     getAllGradeScales: GetAllGradeScalesUseCase,
@@ -189,6 +193,7 @@ private fun provideGradeStudentUIModel(
     setGradingAutoAdvance = setGradingAutoAdvance,
     getGradingAxesSwapped = getGradingAxesSwapped,
     setGradingAxesSwapped = setGradingAxesSwapped,
+    getResultRounding = getResultRounding,
     showSnackbar = showSnackbar,
     accountFeatures = accountFeatures,
     getAllGradeScales = getAllGradeScales,

@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.toImmutableList
 
@@ -27,12 +28,14 @@ internal class ExportExamTablePreviewParameterProvider : PreviewParameterProvide
             headers: TableHeaders,
         ): ExportExamTableUIState {
             val grades = gradeScale?.sortedGrades.orEmpty()
+            fun pointsTextAt(percentage: Double) =
+                CalculationStrategies.defaultRounding.neededPointsText(percentage * totalPoints, totalPoints, gradeScale)
             val rows = grades.mapIndexed { index, grade ->
                 val maxPercentage = if (index == 0) 1.0 else grades[index - 1].percentage
                 ExamTableRow(
                     gradeName = grade.namedGrade,
-                    minPoints = grade.percentage * totalPoints,
-                    maxPoints = maxPercentage * totalPoints,
+                    minPointsText = pointsTextAt(grade.percentage),
+                    maxPointsText = pointsTextAt(maxPercentage),
                     minPercentage = grade.percentage,
                     maxPercentage = maxPercentage,
                 )

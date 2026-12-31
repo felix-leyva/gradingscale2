@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.features.settings.SettingsUIModel
 import de.felixlf.gradingscale2.entities.features.settings.SettingsUIModelImpl
 import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.settings.api.SettingsWindowEntry
 import de.felixlf.gradingscale2.features.settings.SettingsViewModel
@@ -27,8 +28,10 @@ private fun provideSettingsUIModel(
     dispatcherProvider: DispatcherProvider,
     getSettings: GetCalculationSettingsUseCase,
     setChosenGrade: SetChosenGradePercentageUseCase,
+    setShownDecimals: SetShownDecimalsUseCase,
 ): SettingsUIModelImpl = SettingsUIModelImpl(
     scope = CoroutineScope(dispatcherProvider.immediate + SupervisorJob()),
     getSettings = getSettings,
     setChosenGrade = setChosenGrade,
+    setShownDecimals = setShownDecimals,
 )

@@ -20,8 +20,12 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.sharedprefs.AppPreferences
@@ -97,7 +101,7 @@ class RubricResultsKeepTheMiddleTest {
         }.koin
         runBlocking {
             koin.get<DatabaseSchemaInitializer>().initSchema()
-            storeAStudentWithTheGradeTwo()
+            storeTwoStudents()
         }
     }
 
@@ -110,7 +114,7 @@ class RubricResultsKeepTheMiddleTest {
         directory.deleteRecursively()
     }
 
-    private suspend fun storeAStudentWithTheGradeTwo() {
+    private suspend fun storeTwoStudents() {
         val rubric = Rubric(
             id = "r",
             name = "Rubric",
@@ -119,13 +123,15 @@ class RubricResultsKeepTheMiddleTest {
             criteria = persistentListOf(Criterion("c", "Content", 1.0)),
             descriptors = persistentListOf(),
         )
-        val schoolClass = SchoolClass("k", "9b", studentIds = persistentListOf("s"))
+        val schoolClass = SchoolClass("k", "9b", studentIds = persistentListOf("s", "t"))
         val writes = listOf(
             koin.get<GradeScaleDao>().upsertGradeScale(scale),
-            koin.get<SchoolClassDao>().upsertClass(schoolClass, listOf(Student("s", "Ada"))),
+            koin.get<SchoolClassDao>().upsertClass(schoolClass, listOf(Student("s", "Ada"), Student("t", "Ben"))),
             koin.get<RubricDao>().upsertRubric(rubric),
             koin.get<EvaluationDao>().upsertEvaluation(Evaluation("e", rubric.id, "Oral", "k")),
             koin.get<CriterionGradeDao>().upsertCriterionGrade(CriterionGrade("e", "s", "c", "g2")),
+            // Whole numbers would round it to the threshold of the 2.
+            koin.get<CriterionGradeDao>().upsertCriterionGrade(CriterionGrade("e", "t", "c", "g3", exactPercent = 0.806)),
         )
         assertTrue(writes.all { it.isSome() })
     }
@@ -134,7 +140,7 @@ class RubricResultsKeepTheMiddleTest {
         koin.get<GetChosenGradeStrategyUseCase>()().first().percentageOrNull(scale, "2")
 
     private suspend fun rubricResult() = withTimeout(TIMEOUT_MILLIS) {
-        koin.get<GetEvaluationResultsUseCase>()("e").filterNotNull().first().studentResults.single().result
+        koin.get<GetEvaluationResultsUseCase>()("e").filterNotNull().first().studentResults.first { it.student.id == "s" }.result
     }
 
     @Test
@@ -150,6 +156,36 @@ class RubricResultsKeepTheMiddleTest {
         }
 
         assertEquals(listOf(0.81, 0.86, 0.9199), calculator.values.toList(), "the option does count in the calculators")
+    }
+
+    /** Everything that is said or stored about the grades of the students. */
+    private suspend fun allGrades() = withTimeout(TIMEOUT_MILLIS) {
+        listOf(
+            koin.get<GetEvaluationResultsUseCase>()("e").filterNotNull().first().studentResults,
+            koin.get<GetEvaluationGradesUseCase>()(persistentListOf("e")).getOrNull(),
+            koin.get<CriterionGradeDao>().getGradesForEvaluation("e").first().toSet(),
+        )
+    }
+
+    /** Neither the chosen grade nor the decimals (#398) change a percentage by a single bit, or a grade. */
+    @Test
+    fun `All nine combinations of the settings give the same results, exported grades and stored rows`() = runBlocking {
+        val before = allGrades()
+        val exported = assertNotNull(koin.get<GetEvaluationGradesUseCase>()(persistentListOf("e")).getOrNull()).single()
+        assertEquals(listOf("2" to 0.86, "3" to 0.806), exported.students.map { it.gradeName to it.percentage })
+
+        val shown = ChosenGradePercentage.entries.flatMap { chosenGrade ->
+            ShownDecimals.entries.map { decimals ->
+                assertTrue(koin.get<SetChosenGradePercentageUseCase>()(chosenGrade).isSome())
+                assertTrue(koin.get<SetShownDecimalsUseCase>()(decimals).isSome())
+
+                assertEquals(before, allGrades(), "$chosenGrade, $decimals")
+
+                koin.get<GetResultRoundingUseCase>()().first().percentText(0.8567, scale)
+            }
+        }
+
+        assertEquals(listOf("86", "85.7", "85.67"), shown.distinct(), "the option does count in the texts")
     }
 
     private companion object {

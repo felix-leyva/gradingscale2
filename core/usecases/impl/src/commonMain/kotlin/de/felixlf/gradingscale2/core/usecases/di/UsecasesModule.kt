@@ -69,6 +69,8 @@ import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetSeenCoachMarksUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetSeenCoachMarksUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
@@ -87,6 +89,8 @@ import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.UpdateGradeScaleUseCase
@@ -277,6 +281,8 @@ val usecasesModule = module {
     single<GetCalculationSettingsUseCaseImpl>() bind GetCalculationSettingsUseCase::class
     single<SetChosenGradePercentageUseCaseImpl>() bind SetChosenGradePercentageUseCase::class
     single<GetChosenGradeStrategyUseCaseImpl>() bind GetChosenGradeStrategyUseCase::class
+    single<SetShownDecimalsUseCaseImpl>() bind SetShownDecimalsUseCase::class
+    single<GetResultRoundingUseCaseImpl>() bind GetResultRoundingUseCase::class
     single<GetSeenCoachMarksUseCaseImpl>() bind GetSeenCoachMarksUseCase::class
     single<SetCoachMarksSeenUseCaseImpl>() bind SetCoachMarksSeenUseCase::class
     single<TrackErrorUseCaseImpl>() bind TrackErrorUseCase::class

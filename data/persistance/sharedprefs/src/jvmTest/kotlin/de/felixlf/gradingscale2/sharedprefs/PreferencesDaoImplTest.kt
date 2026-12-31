@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.coroutines.flow.first
@@ -403,6 +404,80 @@ class PreferencesDaoImplTest {
         }
         val sut = PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = failingCodec))
         assertTrue(sut.setChosenGradePercentage(ChosenGradePercentage.Middle).isNone())
+        assertEquals(CalculationSettings(), sut.getCalculationSettings().first())
+    }
+
+    @Test
+    fun shownDecimals_everyOptionSurvivesAReopenedFile_andKeepsTheOtherPreferences() = runTest {
+        ShownDecimals.entries.forEach { option ->
+            withPreferencesFile("""{"lastSelectedGradeScaleId":"s","chosenGradePercentage":"Middle"}""") { open ->
+                assertTrue(open().setShownDecimals(option).isSome())
+
+                assertEquals(CalculationSettings(ChosenGradePercentage.Middle, option), open().getCalculationSettings().first())
+                assertEquals("s", open().getLastSelectedGradeScaleId().first())
+            }
+        }
+    }
+
+    @Test
+    fun shownDecimals_stayWhenTheChosenGradeChanges() = runTest {
+        withPreferencesFile("""{"lastSelectedGradeScaleId":"s","shownDecimals":"Whole"}""") { open ->
+            assertTrue(open().setChosenGradePercentage(ChosenGradePercentage.Highest).isSome())
+
+            assertEquals(
+                CalculationSettings(ChosenGradePercentage.Highest, ShownDecimals.Whole),
+                open().getCalculationSettings().first(),
+            )
+        }
+    }
+
+    @Test
+    fun shownDecimals_missingAndNullAreTwo() = runTest {
+        listOf(
+            """{"lastSelectedGradeScaleId":"s"}""",
+            """{"lastSelectedGradeScaleId":"s","shownDecimals":null}""",
+        ).forEach { file ->
+            withPreferencesFile(file) { open ->
+                assertEquals(ShownDecimals.Two, open().getCalculationSettings().first().decimals, file)
+                assertEquals("s", open().getLastSelectedGradeScaleId().first(), file)
+            }
+        }
+    }
+
+    /** Each of the two is read on its own, and neither makes the file undecodable: such a file is erased. */
+    @Test
+    fun calculationSettings_unknownNameInOneKeepsTheOther_andTheAccount() = runTest {
+        val account = """"signedInAccount":{"uid":"u1","email":"a@b.invalid","provider":"Google","isEmailConfirmed":true}"""
+        mapOf(
+            """"chosenGradePercentage":"Highest","shownDecimals":"Three"""" to
+                CalculationSettings(ChosenGradePercentage.Highest, ShownDecimals.Two),
+            """"chosenGradePercentage":"Random","shownDecimals":"One"""" to
+                CalculationSettings(ChosenGradePercentage.Lowest, ShownDecimals.One),
+        ).forEach { (names, expected) ->
+            val tempDir = Files.createTempDirectory("prefs-unknown-decimals")
+            try {
+                tempDir.resolve("preferences.json").toFile().writeText("""{"lastSelectedGradeScaleId":"s",$names,$account}""")
+                val store = createJvmPreferenceStore(tempDir.toAbsolutePath().toString())
+
+                assertEquals(expected, PreferencesDaoImpl(store).getCalculationSettings().first(), names)
+                assertEquals("u1", SignedInAccountDaoImpl(store).getSignedInAccount().first()?.uid, names)
+            } finally {
+                tempDir.toFile().deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun shownDecimals_returnsNone_whenStoreEncodeThrows() = runTest {
+        val failingCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                throw IllegalStateException("Disk full")
+            }
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = failingCodec))
+        assertTrue(sut.setShownDecimals(ShownDecimals.Whole).isNone())
         assertEquals(CalculationSettings(), sut.getCalculationSettings().first())
     }
 

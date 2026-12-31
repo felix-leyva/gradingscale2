@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModelImp
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIModel
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIModelImpl
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentActions
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
@@ -132,6 +133,7 @@ private fun provideAllStudentsUIModel(
     getStudentDetails: GetStudentDetailsUseCase,
     renameStudent: RenameStudentUseCase,
     studentActions: StudentActions,
+    getResultRounding: GetResultRoundingUseCase,
 ): AllStudentsUIModelImpl = AllStudentsUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getStudents = getStudents,
@@ -139,4 +141,5 @@ private fun provideAllStudentsUIModel(
     getStudentDetails = getStudentDetails,
     renameStudent = renameStudent,
     studentActions = studentActions,
+    getResultRounding = getResultRounding,
 )

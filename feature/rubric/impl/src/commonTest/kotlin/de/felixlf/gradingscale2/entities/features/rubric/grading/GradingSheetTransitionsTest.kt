@@ -64,7 +64,7 @@ class GradingSheetTransitionsTest {
 
     @Test
     fun prefill_parsedValueJustBelowAThreshold_readsAsTyped() {
-        // ExactPercentParser.parse("91.99"): a plain cut would prefill "91.98".
+        // ExactPercentParser.parse("91.99"): cutting it would prefill "91.98".
         assertEquals("91.99", prefillOf(0.9198999999999999))
     }
 

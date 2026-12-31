@@ -10,6 +10,8 @@ internal data class GradingResultSummary(
     val totalCount: Int,
     /** null → "–". */
     val percentText: String?,
+    /** The same result as [percentText] with always two decimals: the sum of the points in [rows] can be checked with it. */
+    val calculationPercentText: String?,
     /** Full name, e.g. "15 (1+)". */
     val gradeName: String?,
     /** The big serif text, e.g. "15" (OQ-2). */

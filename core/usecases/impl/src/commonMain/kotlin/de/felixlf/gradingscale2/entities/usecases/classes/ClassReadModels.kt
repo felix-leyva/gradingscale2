@@ -66,6 +66,7 @@ internal object ClassReadModels {
             leftClass = evaluation.students.any { it.student.id == studentId && it.leftClass },
             hasGrades = studentGrades.isNotEmpty(),
             status = results?.resultForStudent(studentId)?.let { StudentGradingStatus.of(it.result) },
+            gradeScale = results?.gradeScale,
         )
 
     /** Evaluations with at least one stored grade of the student: one rule for details, confirmation and undo. */

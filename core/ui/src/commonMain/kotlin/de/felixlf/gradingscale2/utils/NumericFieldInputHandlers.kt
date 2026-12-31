@@ -5,7 +5,7 @@ import androidx.compose.ui.text.TextRange
 import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
 
 /**
- * Input handlers shared by every numeric field driven by [textFieldManager].
+ * Input handlers shared by the numeric fields driven by [textFieldManager] and [numberFieldManager].
  *
  * They live in :core:ui because more than one feature composes them (the calculator and the
  * grade scale list), and keeping them in a single place is what stops the comma/dot handling
@@ -50,6 +50,7 @@ fun applyTotalPointsInput(
     }
 }
 
+/** @return The points that were sent, or null. */
 fun applyEarnedPointsInput(
     textFieldState: TextFieldState,
     rawText: String,
@@ -57,48 +58,49 @@ fun applyEarnedPointsInput(
     fallbackText: String,
     onSetPoints: (Double) -> Unit,
     isEditing: Boolean = false,
-) {
+): Double? {
     if (isPartialDecimalToken(rawText)) {
         if (!isEditing) textFieldState.replaceText(fallbackText)
-        return
+        return null
     }
     val trimmed = rawText.trim()
     if (trimmed.isEmpty()) {
-        if (isEditing) return
+        if (isEditing) return null
         textFieldState.replaceText(fallbackText)
-        return
+        return null
     }
     val parsed = trimmed.toLocaleDoubleOrNull()
     if (parsed != null && parsed in 0.0..maxPoints) {
         onSetPoints(parsed)
-    } else {
-        if (isEditing) return
-        textFieldState.replaceText(fallbackText)
+        return parsed
     }
+    if (!isEditing) textFieldState.replaceText(fallbackText)
+    return null
 }
 
+/** @return The percentage that was sent, 0 to 100 as in the field, or null. */
 fun applyPercentageInput(
     textFieldState: TextFieldState,
     rawText: String,
     fallbackText: String,
     onSetPercentage: (Double) -> Unit,
     isEditing: Boolean = false,
-) {
+): Double? {
     if (isPartialDecimalToken(rawText)) {
         if (!isEditing) textFieldState.replaceText(fallbackText)
-        return
+        return null
     }
     val trimmed = rawText.trim()
     if (trimmed.isEmpty()) {
-        if (isEditing) return
+        if (isEditing) return null
         textFieldState.replaceText(fallbackText)
-        return
+        return null
     }
     val parsed = trimmed.toLocaleDoubleOrNull()
     if (parsed != null && parsed in 0.0..100.0) {
         onSetPercentage(parsed / 100.0)
-    } else {
-        if (isEditing) return
-        textFieldState.replaceText(fallbackText)
+        return parsed
     }
+    if (!isEditing) textFieldState.replaceText(fallbackText)
+    return null
 }

@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixt
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.persistentListOf
@@ -54,6 +55,7 @@ class GradeStudentRosterChangesTest {
             setGradingAutoAdvance = { Some(Unit) },
             getGradingAxesSwapped = { flowOf(false) },
             setGradingAxesSwapped = { Some(Unit) },
+            getResultRounding = { flowOf(CalculationStrategies.defaultRounding) },
             showSnackbar = { message, _, _ ->
                 snackbars += message.key
                 ShowSnackbarUseCase.SnackbarResult.Dismissed

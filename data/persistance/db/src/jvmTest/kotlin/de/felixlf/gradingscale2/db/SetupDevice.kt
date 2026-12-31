@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -186,6 +187,7 @@ internal class SetupDevice(
         override suspend fun setAcceptedSharingRules(version: Int) = Unit.some()
         override fun getCalculationSettings() = MutableStateFlow(CalculationSettings())
         override suspend fun setChosenGradePercentage(option: ChosenGradePercentage) = Unit.some()
+        override suspend fun setShownDecimals(option: ShownDecimals) = Unit.some()
     }
 
     private val shippedScales = object : GradeScaleGenerator {

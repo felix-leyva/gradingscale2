@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -36,6 +37,7 @@ class GradingGridBuilderTest {
             sheet = null,
             autoAdvance = true,
             pending = persistentListOf(),
+            rounding = CalculationStrategies.defaultRounding,
             axesSwapped = axesSwapped,
         )
         val state = GradeStudentUIStateBuilder.build(input)

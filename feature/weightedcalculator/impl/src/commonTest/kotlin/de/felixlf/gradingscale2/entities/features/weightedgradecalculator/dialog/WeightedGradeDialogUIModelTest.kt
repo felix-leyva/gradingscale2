@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,8 @@ class modelTest {
 
     private val strategies = MutableStateFlow(CalculationStrategies.default)
 
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
+
     private fun choose(option: ChosenGradePercentage) {
         strategies.value = CalculationStrategies.chosenGrade(CalculationSettings(chosenGrade = option))
     }
@@ -53,6 +56,7 @@ class modelTest {
         return WeightedGradeDialogUIModelWithEvents(
             stateProducer = TestStateProducer(backgroundScope),
             getChosenGradeStrategyUseCase = { strategies },
+            getResultRoundingUseCase = { roundings },
         )
     }
 
@@ -195,6 +199,54 @@ class modelTest {
             assertEquals(0.75, model.uiState.value.percentage)
         }
     }
+
+    @Test
+    fun otherDecimalsChangeTheTextsAtOnceAndNoNumber() = runTest {
+        val model = createModel()
+
+        model.uiState.test {
+            awaitItem()
+            val exact = testWeightedGrade.copy(percentage = 17.0 / 30.0, weight = 27.5)
+            model.sendCommand(WeightedGradeDialogCommand.Init(weightedGrade = exact, gradeScale = testGradeScale))
+            val before = awaitItem()
+            assertEquals(listOf("56.67", "15.58", "27.5"), before.fieldTexts())
+
+            roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+            val whole = awaitItem()
+            assertEquals(listOf("57", "16", "27.5"), whole.fieldTexts())
+            assertEquals(exact.percentage, whole.percentage)
+            assertEquals(exact.weight, whole.weight)
+            assertEquals(before.gradeNameString, whole.gradeNameString)
+
+            roundings.value = CalculationStrategies.defaultRounding
+            assertEquals(before, awaitItem())
+        }
+    }
+
+    /** The fields tell their own text from a change elsewhere by these numbers. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theStateHasTheNumbersThatAreAccepted() = runTest {
+        val model = createModel()
+        model.sendCommand(WeightedGradeDialogCommand.Init(weightedGrade = testWeightedGrade, gradeScale = testGradeScale))
+
+        listOf("-50", "0", "0,005", "0.01", "33.333", "99.995", "100", "150").forEach { text ->
+            model.sendCommand(WeightedGradeDialogCommand.SetPercentage(text))
+            runCurrent()
+            assertEquals(acceptedPercent(text)!!, model.uiState.value.percentage100!!, 1e-9, "percentage $text")
+
+            // The points come before the total: those above it raise it.
+            model.sendCommand(WeightedGradeDialogCommand.SetRelativeWeight(text))
+            runCurrent()
+            assertEquals(acceptedAmount(text)!!, model.uiState.value.points!!, 1e-9, "points $text")
+
+            model.sendCommand(WeightedGradeDialogCommand.SetWeight(text))
+            runCurrent()
+            assertEquals(acceptedAmount(text), model.uiState.value.weight, "total $text")
+        }
+    }
+
+    private fun WeightedGradeDialogUIState.fieldTexts() = listOf(percentageString, relativeWeightString, weightString)
 
     @Test
     fun selectNonExistentGradeNameDoesNothing() = runTest {

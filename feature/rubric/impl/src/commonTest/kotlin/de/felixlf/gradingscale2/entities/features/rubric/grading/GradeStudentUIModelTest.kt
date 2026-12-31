@@ -15,6 +15,9 @@ import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.rubric.QuickPercent
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
@@ -52,6 +55,7 @@ class GradeStudentUIModelTest {
     private val autoAdvanceWrites = mutableListOf<Boolean>()
     private val axesWrites = mutableListOf<Boolean>()
     private var axesWriteOutcome: Option<Unit> = Some(Unit)
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
     private val snackbars = mutableListOf<StringResource>()
     private val savedStudentIds = mutableListOf<String>()
     private var accountFeatures = AccountFeatures(isEnabled = false)
@@ -90,6 +94,7 @@ class GradeStudentUIModelTest {
                 axesWrites += swapped
                 axesWriteOutcome
             },
+            getResultRounding = { roundings },
             showSnackbar = { message, _, _ ->
                 snackbars += message
                 ShowSnackbarUseCase.SnackbarResult.Dismissed
@@ -120,6 +125,27 @@ class GradeStudentUIModelTest {
         assertEquals(3, state.result?.gradedCount)
         assertEquals(GradingSaveStatus.Saved, state.saveStatus)
         assertNull(state.sheet)
+    }
+
+    @Test
+    fun uiModel_chosenDecimals_changeTheOpenScreenAtOnce_butNotTheTypedValue() = runTest {
+        store = FakeGradingStore(GradingTestFixtures.annaGrades + grade(LENA, "range", "de-3", exact = 0.725))
+        start(LENA)
+        send(GradeStudentCommand.SelectStudent(ANNA))
+        assertEquals("87.7", state.result?.percentText)
+
+        roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+        runCurrent()
+        assertEquals("88", state.result?.percentText)
+        assertEquals("88", state.students.first { it.studentId == ANNA }.percentText)
+        assertEquals("87.7", state.result?.calculationPercentText)
+
+        send(GradeStudentCommand.SelectStudent(LENA))
+        send(GradeStudentCommand.OpenLevelSheet("range"))
+        assertEquals(GradingSheet.Level("range", "72.5"), state.sheet)
+        send(GradeStudentCommand.ApplyExactPercent)
+        assertEquals("72.5", state.choiceOf("range")?.exactPercentText)
+        assertEquals(0.725, store.setCalls.last().exactPercent)
     }
 
     @Test

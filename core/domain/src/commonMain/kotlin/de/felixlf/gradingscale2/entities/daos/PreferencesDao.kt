@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.daos
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -35,4 +36,5 @@ interface PreferencesDao {
     /** Belongs to the device: neither a sign-out nor the deletion of an account resets it. */
     fun getCalculationSettings(): Flow<CalculationSettings>
     suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit>
+    suspend fun setShownDecimals(option: ShownDecimals): Option<Unit>
 }

@@ -3,7 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.GradingOrder
-import de.felixlf.gradingscale2.utils.gradedPercentText
+import de.felixlf.gradingscale2.utils.fractionToPercentText
 
 /** What the board's sheet does after a choice, an exact value or a clear; pure so the rules are unit-tested. */
 internal object GradingSheetTransitions {
@@ -28,11 +28,11 @@ internal object GradingSheetTransitions {
     fun afterClear(sheet: GradingSheet?, criterionId: String): GradingSheet? = if (sheet.isLevelOf(criterionId)) null else sheet
 
     /**
-     * The stored exact value as [gradedPercentText] ("88", "72.5", "91.99"), else "". Uses the result rule rather than
-     * a plain cut so a parsed "91.99" (0.9198999999999999) is prefilled as "91.99", not "91.98": parsing the prefill
-     * gives the stored fraction back, so pressing Set again changes nothing. A damaged value is not offered again.
+     * The stored exact value as it was typed ("88", "72.5", "91.99"), else "". It does not follow the decimals the teacher
+     * chose: parsing the prefill gives the stored fraction back, so pressing Set again changes nothing. A damaged value
+     * is not offered again.
      */
-    fun prefill(grade: CriterionGrade?): String = grade?.takeUnless { it.isDamaged }?.exactPercent?.gradedPercentText().orEmpty()
+    fun prefill(grade: CriterionGrade?): String = grade?.takeUnless { it.isDamaged }?.exactPercent?.fractionToPercentText().orEmpty()
 
     private fun GradingSheet?.isLevelOf(criterionId: String): Boolean = (this as? GradingSheet.Level)?.criterionId == criterionId
 }

@@ -14,15 +14,15 @@ class GradeScaleTableMarkdownFormatterImplTest {
     private val sampleRows = listOf(
         ExamTableRow(
             gradeName = "A",
-            minPoints = 90.0,
-            maxPoints = 100.0,
+            minPointsText = "90",
+            maxPointsText = "100",
             minPercentage = 0.90,
             maxPercentage = 1.00,
         ),
         ExamTableRow(
             gradeName = "B",
-            minPoints = 80.0,
-            maxPoints = 90.0,
+            minPointsText = "80",
+            maxPointsText = "90",
             minPercentage = 0.80,
             maxPercentage = 0.90,
         ),
@@ -123,8 +123,8 @@ class GradeScaleTableMarkdownFormatterImplTest {
         val specialRows = listOf(
             ExamTableRow(
                 gradeName = "A|B\\C\r\nD",
-                minPoints = 90.0,
-                maxPoints = 100.0,
+                minPointsText = "90",
+                maxPointsText = "100",
                 minPercentage = 0.90,
                 maxPercentage = 1.00,
             ),

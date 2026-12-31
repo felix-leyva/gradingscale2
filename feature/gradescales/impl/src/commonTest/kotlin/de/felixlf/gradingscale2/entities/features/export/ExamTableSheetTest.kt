@@ -11,8 +11,8 @@ import kotlin.test.assertEquals
 class ExamTableSheetTest {
     private val headers = TableHeaders("Note", "Punkte", "%")
     private val rows = listOf(
-        ExamTableRow("2+", minPoints = 32.5, maxPoints = 37.0, minPercentage = 0.815, maxPercentage = 0.925),
-        ExamTableRow("6", minPoints = 0.0, maxPoints = 12.0, minPercentage = 0.0, maxPercentage = 0.3),
+        ExamTableRow("2+", minPointsText = "32.5", maxPointsText = "37", minPercentage = 0.815, maxPercentage = 0.925),
+        ExamTableRow("6", minPointsText = "0", maxPointsText = "12", minPercentage = 0.0, maxPercentage = 0.3),
     )
 
     private fun sheet(options: TableExportOptions, rows: List<ExamTableRow> = this.rows, separator: Char = '.') =

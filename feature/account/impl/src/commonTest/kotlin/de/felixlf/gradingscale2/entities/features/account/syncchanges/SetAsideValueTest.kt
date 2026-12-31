@@ -10,9 +10,9 @@ class SetAsideValueTest {
         assertEquals(SetAsideValue.Level("Good", exactPercentText = null), SetAsideValue.of(setAsideGrade()))
 
     @Test
-    fun aTypedPercentageStandsWithTheLevel_cutAndNotRounded() = assertEquals(
-        SetAsideValue.Level("Good", exactPercentText = "87.99"),
-        SetAsideValue.of(setAsideGrade(percent = 0.879999, exactPercent = 0.879999)),
+    fun aTypedPercentageStandsWithTheLevel_asItWasTyped() = assertEquals(
+        SetAsideValue.Level("Good", exactPercentText = "91.99"),
+        SetAsideValue.of(setAsideGrade(percent = 0.9198999999999999, exactPercent = 0.9198999999999999)),
     )
 
     @Test

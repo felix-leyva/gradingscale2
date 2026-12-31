@@ -4,6 +4,8 @@ import de.felixlf.gradingscale2.entities.features.classes.common.NameSaveStatus
 import de.felixlf.gradingscale2.entities.features.classes.common.StudentInitials
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
+import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
 import de.felixlf.gradingscale2.entities.usecases.classes.StudentDetails
 import de.felixlf.gradingscale2.entities.usecases.classes.StudentEvaluationSummary
@@ -14,7 +16,12 @@ import kotlinx.collections.immutable.toImmutableList
 internal object AllStudentsUIStateBuilder {
     private const val CLASS_SEPARATOR = " · "
 
-    fun of(stored: AllStudentsStored?, local: AllStudentsLocalState, saveStatus: NameSaveStatus): AllStudentsUIState {
+    fun of(
+        stored: AllStudentsStored?,
+        local: AllStudentsLocalState,
+        saveStatus: NameSaveStatus,
+        rounding: ResultRounding,
+    ): AllStudentsUIState {
         if (stored == null) return AllStudentsUIState.Loading
         val found = (stored.selected as? SelectedStudentStored.Found)?.takeIf { it.studentId == local.selectedId }
         // Found with null details = the selected student was deleted (elsewhere): nothing stays open.
@@ -28,7 +35,7 @@ internal object AllStudentsUIStateBuilder {
             totalCount = stored.students.size,
             activeClassCount = stored.classes.count { !it.schoolClass.archived },
             selectedStudentId = selectedId,
-            selected = details?.let { selectedOf(it, stored.classes, local, saveStatus) },
+            selected = details?.let { selectedOf(it, stored.classes, local, saveStatus, rounding) },
         )
     }
 
@@ -52,6 +59,7 @@ internal object AllStudentsUIStateBuilder {
         classes: List<ClassSummary>,
         local: AllStudentsLocalState,
         saveStatus: NameSaveStatus,
+        rounding: ResultRounding,
     ): SelectedStudentState {
         val name = local.nameDraft?.name ?: details.student.name
         val chips = details.classes.filterNot { it.archived }.map { StudentClassChip(it.id, it.name) }.toImmutableList()
@@ -65,7 +73,7 @@ internal object AllStudentsUIStateBuilder {
                 .filter { !it.schoolClass.archived && it.schoolClass.id !in memberIds }
                 .map { StudentClassChip(it.schoolClass.id, it.schoolClass.name) }
                 .toImmutableList(),
-            evaluations = details.evaluations.map(::evaluationOf).toImmutableList(),
+            evaluations = details.evaluations.map { evaluationOf(it, rounding) }.toImmutableList(),
             gradedEvaluationCount = details.gradedEvaluationCount,
             deleteConfirmation = local.confirmCount?.let { count ->
                 DeleteConfirmation(name, chips.map { it.name }.toImmutableList(), count)
@@ -76,11 +84,12 @@ internal object AllStudentsUIStateBuilder {
 
     private fun activeNames(classes: List<ClassRef>): List<String> = classes.filterNot { it.archived }.map { it.name }
 
-    private fun evaluationOf(summary: StudentEvaluationSummary): StudentEvaluationItem = StudentEvaluationItem(
+    private fun evaluationOf(summary: StudentEvaluationSummary, rounding: ResultRounding) = StudentEvaluationItem(
         evaluationId = summary.evaluationId,
         name = summary.evaluationName,
         className = summary.className,
         rubricName = summary.rubricName,
         status = summary.status,
+        percentText = (summary.status as? StudentGradingStatus.Complete)?.let { rounding.percentText(it.percentage, summary.gradeScale) },
     )
 }

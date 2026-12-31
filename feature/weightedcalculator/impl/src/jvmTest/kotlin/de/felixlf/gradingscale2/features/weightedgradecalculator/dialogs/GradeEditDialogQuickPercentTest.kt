@@ -1,123 +1,20 @@
 package de.felixlf.gradingscale2.features.weightedgradecalculator.dialogs
 
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import de.felixlf.gradingscale2.entities.TestStateProducer
-import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.WeightedGradeDialogUIModelWithEvents
-import de.felixlf.gradingscale2.entities.models.Grade
-import de.felixlf.gradingscale2.entities.models.GradeScale
-import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
-import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
-import de.felixlf.gradingscale2.theme.AppTheme
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.koin.compose.KoinIsolatedContext
-import org.koin.core.module.dsl.viewModel
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The buttons write the text of the field too, because a state that does not change would leave it as it is. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
-class GradeEditDialogQuickPercentTest {
-    private val scale = GradeScale(
-        id = "s",
-        gradeScaleName = "Scale",
-        totalPoints = 10.0,
-        grades = persistentListOf(
-            Grade(namedGrade = "A", percentage = 0.85, idOfGradeScale = "s", nameOfScale = "Scale", uuid = "a"),
-            Grade(namedGrade = "B", percentage = 0.7, idOfGradeScale = "s", nameOfScale = "Scale", uuid = "b"),
-            Grade(namedGrade = "C", percentage = 0.0, idOfGradeScale = "s", nameOfScale = "Scale", uuid = "c"),
-        ),
-    )
-    private val saved = mutableListOf<WeightedGrade>()
-    private val koin = koinApplication {
-        modules(
-            module {
-                viewModel {
-                    val producer = TestStateProducer(CoroutineScope(SupervisorJob() + Dispatchers.Main))
-                    WeightedGradeDialogViewModelWithEvents(
-                        WeightedGradeDialogUIModelWithEvents(producer) { flowOf(CalculationStrategies.default) },
-                    )
-                }
-            },
-        )
-    }
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() {
-        koin.close()
-        Dispatchers.resetMain()
-    }
-
-    private fun runDialog(
-        percentage: Double,
-        weight: Double = 2.0,
-        block: ComposeUiTest.() -> Unit,
-    ) = runDesktopComposeUiTest(width = 400, height = 900) {
-        setContent {
-            KoinIsolatedContext(koin) {
-                AppTheme {
-                    GradeEditDialog(
-                        grade = WeightedGrade(percentage = percentage, weight = weight, uuid = "w1"),
-                        gradeScale = scale,
-                        onSave = { saved += it },
-                        onDelete = {},
-                        onDismiss = {},
-                    )
-                }
-            }
-        }
-        letPass()
-        block()
-    }
-
-    /** Past the short pause after which a field that was left shows the number as the app writes it. */
-    private fun ComposeUiTest.letPass() {
-        waitForIdle()
-        mainClock.advanceTimeBy(500)
-        waitForIdle()
-    }
-
-    private fun ComposeUiTest.field(label: String) = onNode(hasSetTextAction() and hasText(label))
-
-    private fun ComposeUiTest.quickButton(percentText: String) = onNodeWithContentDescription("Set to $percentText")
-
-    private fun ComposeUiTest.click(percentText: String) {
-        quickButton(percentText).performClick()
-        letPass()
-    }
-
-    private fun ComposeUiTest.save() {
-        onNodeWithText("SAVE").performClick()
-        waitForIdle()
-    }
-
+@OptIn(ExperimentalTestApi::class)
+class GradeEditDialogQuickPercentTest : GradeEditDialogFixture() {
     @Test
     fun `a click fills the field, selects the button and is saved`() {
         mapOf("100%" to 1.0, "0%" to 0.0).forEach { (percentText, percentage) ->
@@ -206,5 +103,55 @@ class GradeEditDialogQuickPercentTest {
         field("Percentage").assertTextContains("100")
         save()
         assertEquals(1.0, saved.single().percentage)
+    }
+
+    @Test
+    fun `zero stays zero after a second click and a walk through the fields`() = runDialog(percentage = 0.75) {
+        click("0%")
+        click("0%")
+        listOf("Score", "Weight", "Percentage").forEach {
+            field(it).requestFocus()
+            letPass()
+        }
+
+        field("Score").assertTextContains("0")
+        save()
+        assertEquals(0.0, saved.single().percentage)
+    }
+
+    @Test
+    fun `all points of a total with a half do not raise it in whole numbers`() {
+        decimals = ShownDecimals.Whole
+        runDialog(percentage = 0.75, weight = 2.5) {
+            click("100%")
+            field("Score").assertTextContains("2.5")
+            field("Score").requestFocus()
+            letPass()
+
+            save()
+            assertEquals(1.0 to 2.5, saved.single().let { it.percentage to it.weight })
+        }
+    }
+
+    @Test
+    fun `the number of the button typed by hand counts once there are other points`() {
+        decimals = ShownDecimals.Whole
+        runDialog(percentage = 0.75, weight = 2.0) {
+            click("0%")
+            field("Percentage").requestFocus()
+            field("Percentage").performTextReplacement("15")
+            letPass()
+            // 0.3 points, which read like those of the button.
+            field("Score").assertTextContains("0")
+
+            field("Score").requestFocus()
+            field("Score").performTextClearance()
+            letPass()
+            field("Score").performTextReplacement("0")
+            letPass()
+
+            save()
+            assertEquals(0.005, saved.single().percentage)
+        }
     }
 }

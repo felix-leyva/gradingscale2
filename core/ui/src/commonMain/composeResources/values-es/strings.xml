@@ -996,6 +996,12 @@
     <string name="settings_chosen_grade_middle">Punto medio</string>
     <string name="settings_chosen_grade_highest">Porcentaje más alto</string>
     <string name="settings_chosen_grade_example">%1$s\u00A0%</string>
+    <string name="settings_rounding_title">Redondeo</string>
+    <string name="settings_rounding_whole">Enteros</string>
+    <string name="settings_rounding_one">1 decimal</string>
+    <string name="settings_rounding_two">2 decimales</string>
+    <string name="settings_rounding_example">%1$s de %2$s puntos se ve como %3$s\u00A0%.</string>
+    <string name="settings_rounding_note">La nota sale siempre del valor exacto: si la siguiente empieza en el %1$s\u00A0%, un %2$s\u00A0% nunca se ve como %1$s\u00A0%.</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_close">Cerrar</string>
 </resources>

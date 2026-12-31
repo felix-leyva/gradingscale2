@@ -8,6 +8,9 @@ import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_delete_failed
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
@@ -16,12 +19,6 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
@@ -33,6 +30,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.StringResource
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GradeListUIModelTest {
 
@@ -102,6 +105,30 @@ class GradeListUIModelTest {
     }
 
     private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theNeededPoints_followTheSettingAtOnce() = runTest {
+        val sut = createSUT(initialSavedId = "scale-2")
+        fun shown() = sut.uiState.value.gradeItems.single().let { it.pointsFormatted to it.percentageFormatted }
+
+        sut.uiState.test {
+            runCurrent()
+            assertEquals("9.5" to "95 %", shown())
+            val exact = sut.uiState.value.gradeItems.single().points
+
+            roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+            runCurrent()
+            assertEquals("10" to "95 %", shown())
+            assertEquals(exact, sut.uiState.value.gradeItems.single().points)
+
+            roundings.value = CalculationStrategies.defaultRounding
+            runCurrent()
+            assertEquals("9.5" to "95 %", shown())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun theSelectedScale_saysWhereItWasImportedFrom() = runTest {
@@ -132,6 +159,7 @@ class GradeListUIModelTest {
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = showSnackbarUseCase,
             getImportedItemsUseCase = { importedItems },
+            getResultRoundingUseCase = { roundings },
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
     }
@@ -307,6 +335,7 @@ class GradeListUIModelTest {
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = showSnackbarUseCase,
             getImportedItemsUseCase = { importedItems },
+            getResultRoundingUseCase = { roundings },
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
 
@@ -351,6 +380,7 @@ class GradeListUIModelTest {
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = showSnackbarUseCase,
             getImportedItemsUseCase = { importedItems },
+            getResultRoundingUseCase = { roundings },
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
 

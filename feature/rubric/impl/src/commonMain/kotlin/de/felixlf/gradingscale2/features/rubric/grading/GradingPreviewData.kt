@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.StudentEvaluationResult
 import kotlinx.collections.immutable.ImmutableList
@@ -32,7 +33,7 @@ import kotlinx.collections.immutable.toPersistentList
  * and RubricCalculator so every preview shows calculator numbers: Lena 3 of 6 (91 % · 2), Anna final (87.7 % · 2).
  */
 internal object GradingPreviewData {
-    private val german = GradeScale(
+    val german = GradeScale(
         id = "de",
         gradeScaleName = "German grades 1–6",
         totalPoints = 100.0,
@@ -193,6 +194,7 @@ internal object GradingPreviewData {
             sheet,
             autoAdvance = true,
             pending = persistentListOf(),
+            rounding = CalculationStrategies.defaultRounding,
             axesSwapped = axesSwapped,
             goneLevelScales = goneLevelScales,
         ),

@@ -3,20 +3,23 @@ package de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialo
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.settings.ChosenGradeStrategy
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModelWithEvents
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
+import de.felixlf.gradingscale2.entities.uimodel.asState
 import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
-import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 
 internal class WeightedGradeDialogUIModelWithEvents(
     override val stateProducer: StateProducer,
     private val getChosenGradeStrategyUseCase: GetChosenGradeStrategyUseCase,
+    private val getResultRoundingUseCase: GetResultRoundingUseCase,
 ) : MoleculeUIModelWithEvents<WeightedGradeDialogUIState, WeightedGradeDialogCommand, WeightedGradeDialogEvent> {
     override val events: Channel<WeightedGradeDialogEvent> = Channel()
     private var gradeScale: GradeScale? by mutableStateOf(null)
@@ -28,11 +31,13 @@ internal class WeightedGradeDialogUIModelWithEvents(
 
     override val uiState: StateFlow<WeightedGradeDialogUIState> by stateProducer {
         LaunchedEffect(Unit) { getChosenGradeStrategyUseCase().collect { chosenGrade = it } }
+        val rounding = remember { getResultRoundingUseCase() }.asState(CalculationStrategies.defaultRounding)
 
         WeightedGradeDialogUIState(
             gradeScale = gradeScale,
             percentage = percentage,
             weight = weight,
+            rounding = rounding,
         )
     }
 
@@ -50,12 +55,12 @@ internal class WeightedGradeDialogUIModelWithEvents(
             }
 
             is WeightedGradeDialogCommand.SetPercentage -> {
-                val newPercentage = command.percentage.toLocaleDoubleOrNull()?.coerceIn(0.0, 100.0) ?: return
+                val newPercentage = acceptedPercent(command.percentage) ?: return
                 percentage = newPercentage / 100
             }
 
             is WeightedGradeDialogCommand.SetRelativeWeight -> {
-                val relativeWeight = command.relativeWeight.toLocaleDoubleOrNull()?.coerceAtLeast(0.01) ?: return
+                val relativeWeight = acceptedAmount(command.relativeWeight) ?: return
                 val currentWeight = weight ?: return
 
                 when {
@@ -69,8 +74,7 @@ internal class WeightedGradeDialogUIModelWithEvents(
             }
 
             is WeightedGradeDialogCommand.SetWeight -> {
-                val newWeight = command.weight.toLocaleDoubleOrNull()?.coerceAtLeast(0.01) ?: return
-                weight = newWeight
+                weight = acceptedAmount(command.weight) ?: return
             }
         }
     }

@@ -6,10 +6,12 @@ import de.felixlf.gradingscale2.entities.features.export.DataExportError
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.evaluation
+import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.rounding
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.student
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.texts
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassEvaluation
 import kotlinx.collections.immutable.persistentListOf
@@ -109,6 +111,21 @@ class ClassExportUIModelTest {
         )
         assertTrue(sut.isAskedToClose())
         assertFalse(sut.isAskedToClose())
+    }
+
+    @Test
+    fun the_decimals_are_those_chosen_when_it_is_saved_or_copied() = runTest {
+        val sut = loaded("e1")
+        run.stored = listOf(evaluation("e1", student("Ana", percentage = 0.8766, grade = "2"))).right()
+        sut.send(this, ClassExportCommand.Continue)
+
+        run.roundings.value = rounding(ShownDecimals.Whole)
+        sut.send(this, save)
+        run.roundings.value = rounding(ShownDecimals.One)
+        sut.send(this, ClassExportCommand.Copy(texts, '.'))
+
+        assertTrue("[Ana, ~2, #88]" in run.savedFiles.single().content.decodeToString())
+        assertTrue(run.copies.single().all { "[Ana, ~2, #87.7]" in it })
     }
 
     @Test

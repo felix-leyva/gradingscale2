@@ -34,7 +34,12 @@ class WeightedGradeCountTest {
     /** #7: a grade added without a scale of its own is called "new grade", which was cut in the donut. */
     @Test
     fun `a long grade name is shown whole in the donut`() = runComposeUiTest {
-        val grade = WeightedGradeWithName(WeightedGrade(percentage = 0.5, weight = 1.0, uuid = "1"), "new grade", "0.5")
+        val grade = WeightedGradeWithName(
+            grade = WeightedGrade(percentage = 0.5, weight = 1.0, uuid = "1"),
+            name = "new grade",
+            percentText = "50",
+            pointsText = "0.5",
+        )
         setContent {
             AppTheme {
                 WeightedDonutChart(

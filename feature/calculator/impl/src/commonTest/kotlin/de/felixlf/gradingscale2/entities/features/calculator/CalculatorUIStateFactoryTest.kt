@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
@@ -36,6 +37,7 @@ class CalculatorUIStateFactoryTest {
     }
 
     private val strategies = MutableStateFlow(CalculationStrategies.default)
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
 
     private lateinit var factory: CalculatorUIModel
 
@@ -50,6 +52,7 @@ class CalculatorUIStateFactoryTest {
             getLastSelectedGradeScaleIdUseCase = getLastSelectedGradeScaleIdUseCase,
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             getChosenGradeStrategyUseCase = { strategies },
+            getResultRoundingUseCase = { roundings },
         )
     }
 
@@ -206,6 +209,39 @@ class CalculatorUIStateFactoryTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `other decimals change the texts at once and neither the percentage nor the grade`() = runTest {
+        setupSUT()
+        factory.uiState.test {
+            awaitItem()
+            factory.sendCommand(CalculatorUIEvent.SelectGradeScale(awaitItem().gradeScalesNames.first()))
+            awaitItem()
+            factory.sendCommand(CalculatorUIEvent.SetTotalPoints(30.0))
+            awaitItem()
+            factory.sendCommand(CalculatorUIEvent.SetPercentage(0.56789))
+            val twoDecimals = awaitItem()
+            assertEquals("56.79", twoDecimals.percentageString)
+            assertEquals("17.04", twoDecimals.earnedPointsString)
+
+            show(ShownDecimals.Whole)
+            with(awaitItem()) {
+                assertEquals("57", percentageString)
+                assertEquals("17", earnedPointsString)
+                assertEquals("30", totalPointsString)
+                assertEquals(0.56789, currentPercentage)
+                assertEquals(twoDecimals.currentGrade, currentGrade)
+            }
+
+            show(ShownDecimals.Two)
+            assertEquals(twoDecimals, awaitItem())
+        }
+    }
+
+    private fun show(decimals: ShownDecimals) {
+        roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals))
+    }
+
     private fun choose(option: ChosenGradePercentage) {
         strategies.value = CalculationStrategies.chosenGrade(CalculationSettings(chosenGrade = option))
     }
@@ -233,6 +269,7 @@ class CalculatorUIStateFactoryTest {
             getLastSelectedGradeScaleIdUseCase = GetLastSelectedGradeScaleIdUseCase { null },
             setLastSelectedGradeScaleIdUseCase = SetLastSelectedGradeScaleIdUseCase { Option(Unit) },
             getChosenGradeStrategyUseCase = { strategies },
+            getResultRoundingUseCase = { roundings },
         )
 
         sut.uiState.test {

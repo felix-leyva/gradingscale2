@@ -30,9 +30,9 @@ internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
         sb.append("  <tbody>\n")
         rows.forEach { row ->
             val pointsText = if (options.showAsRange) {
-                "${row.minPoints.tableText(decimalSeparator)} – ${row.maxPoints.tableText(decimalSeparator)}"
+                "${row.minPointsText.withSeparator(decimalSeparator)} – ${row.maxPointsText.withSeparator(decimalSeparator)}"
             } else {
-                "≥ ${row.minPoints.tableText(decimalSeparator)}"
+                "≥ ${row.minPointsText.withSeparator(decimalSeparator)}"
             }
 
             sb.append("    <tr>\n")

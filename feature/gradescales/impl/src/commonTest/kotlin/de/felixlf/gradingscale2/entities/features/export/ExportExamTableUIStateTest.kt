@@ -25,9 +25,9 @@ class ExportExamTableUIStateTest {
     )
 
     private val sampleRowsDescending = persistentListOf(
-        ExamTableRow("A", minPoints = 18.0, maxPoints = 20.0, minPercentage = 90.0, maxPercentage = 100.0),
-        ExamTableRow("B", minPoints = 16.0, maxPoints = 18.0, minPercentage = 80.0, maxPercentage = 90.0),
-        ExamTableRow("F", minPoints = 0.0, maxPoints = 16.0, minPercentage = 0.0, maxPercentage = 80.0),
+        ExamTableRow("A", minPointsText = "18", maxPointsText = "20", minPercentage = 90.0, maxPercentage = 100.0),
+        ExamTableRow("B", minPointsText = "16", maxPointsText = "18", minPercentage = 80.0, maxPercentage = 90.0),
+        ExamTableRow("F", minPointsText = "0", maxPointsText = "16", minPercentage = 0.0, maxPercentage = 80.0),
     )
 
     @Test
@@ -49,21 +49,21 @@ class ExportExamTableUIStateTest {
 
         // First row (Grade A)
         assertEquals("A", state.rows[0].gradeName)
-        assertEquals(18.0, state.rows[0].minPoints)
-        assertEquals(20.0, state.rows[0].maxPoints)
+        assertEquals("18", state.rows[0].minPointsText)
+        assertEquals("20", state.rows[0].maxPointsText)
 
         // Last row (Grade F)
         assertEquals("F", state.rows[2].gradeName)
-        assertEquals(0.0, state.rows[2].minPoints)
+        assertEquals("0", state.rows[2].minPointsText)
     }
 
     @Test
     fun derivedRows_respectsSortAscending() {
         val options = TableExportOptions(sortDescending = false)
         val rowsAscending = persistentListOf(
-            ExamTableRow("F", minPoints = 0.0, maxPoints = 16.0, minPercentage = 0.0, maxPercentage = 80.0),
-            ExamTableRow("B", minPoints = 16.0, maxPoints = 18.0, minPercentage = 80.0, maxPercentage = 90.0),
-            ExamTableRow("A", minPoints = 18.0, maxPoints = 20.0, minPercentage = 90.0, maxPercentage = 100.0),
+            ExamTableRow("F", minPointsText = "0", maxPointsText = "16", minPercentage = 0.0, maxPercentage = 80.0),
+            ExamTableRow("B", minPointsText = "16", maxPointsText = "18", minPercentage = 80.0, maxPercentage = 90.0),
+            ExamTableRow("A", minPointsText = "18", maxPointsText = "20", minPercentage = 90.0, maxPercentage = 100.0),
         )
         val state = ExportExamTableUIState(
             gradeScale = testGradeScale,

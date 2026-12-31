@@ -7,6 +7,7 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +69,10 @@ class PreferencesRepositoryImplTest {
         override fun getCalculationSettings(): Flow<CalculationSettings> = settingsFlow
 
         override suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit> =
-            if (shouldFail) None else Some(Unit).also { settingsFlow.emit(CalculationSettings(chosenGrade = option)) }
+            if (shouldFail) None else Some(Unit).also { settingsFlow.emit(settingsFlow.first().copy(chosenGrade = option)) }
+
+        override suspend fun setShownDecimals(option: ShownDecimals): Option<Unit> =
+            if (shouldFail) None else Some(Unit).also { settingsFlow.emit(settingsFlow.first().copy(decimals = option)) }
     }
 
     private val dao = FakePreferencesDao()
@@ -166,6 +170,25 @@ class PreferencesRepositoryImplTest {
             dao.settingsFlow.emit(CalculationSettings(ChosenGradePercentage.Middle))
             expectNoEvents()
         }
+    }
+
+    @Test
+    fun shownDecimals_delegateToDao_andKeepTheOtherSetting() = runTest {
+        repository.setChosenGradePercentage(ChosenGradePercentage.Middle)
+
+        assertEquals(Some(Unit), repository.setShownDecimals(ShownDecimals.One))
+
+        assertEquals(
+            CalculationSettings(ChosenGradePercentage.Middle, ShownDecimals.One),
+            repository.getCalculationSettings().first(),
+        )
+    }
+
+    @Test
+    fun shownDecimals_failure_isReturnedUnchanged() = runTest {
+        dao.shouldFail = true
+        assertTrue(repository.setShownDecimals(ShownDecimals.Whole).isNone())
+        assertEquals(CalculationSettings(), repository.getCalculationSettings().first())
     }
 
     @Test

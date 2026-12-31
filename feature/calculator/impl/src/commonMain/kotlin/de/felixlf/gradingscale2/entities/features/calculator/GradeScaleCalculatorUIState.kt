@@ -5,9 +5,9 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.PointedGrade
 import de.felixlf.gradingscale2.entities.models.toPointedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
-import de.felixlf.gradingscale2.utils.gradedPercentText
-import de.felixlf.gradingscale2.utils.gradedPointsText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -24,6 +24,7 @@ internal data class GradeScaleCalculatorUIState(
     val currentPercentage: Double?,
     val totalPoints: Double?,
     val gradeScalesNamesWithId: ImmutableList<GradeScaleNameWithId>,
+    val rounding: ResultRounding = CalculationStrategies.defaultRounding,
 ) {
     val hasSelectedGradeScale: Boolean = selectedGradeScale != null
     val selectedGradeScaleId: String? = selectedGradeScale?.id
@@ -53,13 +54,12 @@ internal data class GradeScaleCalculatorUIState(
     val gradeName: String = currentGrade?.namedGrade ?: ""
 
     val earnedPoints: Double? = currentGrade?.points
-    val earnedPointsString: String = currentGrade?.points?.let { selectedGradeScale?.gradedPointsText(it, totalPointsVal) } ?: ""
+    val earnedPointsString: String = earnedPoints?.let { rounding.pointsText(it, totalPointsVal, selectedGradeScale) } ?: ""
 
     val currentPercentageVal: Double = currentPercentage ?: 0.0
     val percentage100: Double = (currentPercentage ?: 0.0) * 100.0
 
-    /** Cut, not rounded: the text must not show a threshold that [currentGrade] has not reached. */
-    val percentageString: String = currentPercentage?.gradedPercentText() ?: ""
+    val percentageString: String = currentPercentage?.let { rounding.percentText(it, selectedGradeScale) } ?: ""
     val percentageFormattedWithSymbol: String = currentPercentage?.let { "$percentageString %" } ?: "- %"
 
     val availableGradeNames: ImmutableList<String> =

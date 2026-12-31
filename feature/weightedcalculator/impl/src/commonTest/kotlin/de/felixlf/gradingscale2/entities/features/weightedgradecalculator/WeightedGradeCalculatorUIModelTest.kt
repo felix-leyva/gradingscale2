@@ -8,6 +8,9 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
@@ -53,6 +56,8 @@ class WeightedGradeCalculatorUIModelTest {
         name = testGradeScaleName,
         id = testGradeScaleId,
     )
+
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
 
     // Track method calls
     private var getAllGradeScalesUseCaseCalled = false
@@ -137,6 +142,7 @@ class WeightedGradeCalculatorUIModelTest {
                 lastSavedSelectedGradeScaleId = id
                 Option(Unit)
             },
+            getResultRoundingUseCase = { roundings },
         )
     }
 
@@ -447,6 +453,29 @@ class WeightedGradeCalculatorUIModelTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun otherDecimalsChangeTheTextsAtOnceAndNoStoredGrade() = runTest {
+        val stored = WeightedGrade(percentage = 17.0 / 30.0, weight = 30.0, uuid = "exact")
+        grades.value = listOf(stored)
+        initSUT(initialSavedScaleId = testGradeScaleId)
+        val uiState = weightedGradeCalculatorUIModel.uiState
+        fun texts() = uiState.value.weightedGrades.single().percentText to uiState.value.weightedGradeSummary?.weightedPercentage
+        runCurrent()
+        assertEquals("56.67" to "56.67 %", texts())
+
+        roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+        runCurrent()
+
+        assertEquals("57" to "57 %", texts())
+        assertEquals(listOf(stored), grades.value)
+        assertEquals(stored, uiState.value.weightedGrades.single().grade)
+
+        roundings.value = CalculationStrategies.defaultRounding
+        runCurrent()
+        assertEquals("56.67" to "56.67 %", texts())
+    }
+
     @Test
     fun weightedGradesShouldBeEmptyWhenNoGradeScaleIsSelected() = runTest {
         initSUT()
@@ -549,6 +578,8 @@ class WeightedGradeCalculatorUIModelTest {
         var gradeScaleByIdCollections = 0
         var allWeightedGradesCalls = 0
         var allWeightedGradesCollections = 0
+        var roundingCalls = 0
+        var roundingCollections = 0
 
         val sut = WeightCalculatorUIModelWithEvents(
             stateProducer = TestStateProducer(backgroundScope),
@@ -566,6 +597,10 @@ class WeightedGradeCalculatorUIModelTest {
             },
             upsertWeightedGradeUseCase = upsertWeightedGradeUseCase,
             deleteWeightedGradeUseCase = deleteWeightedGradeUseCase,
+            getResultRoundingUseCase = {
+                roundingCalls++
+                roundings.onStart { roundingCollections++ }
+            },
             getLastSelectedGradeScaleIdUseCase = { null },
             setLastSelectedGradeScaleIdUseCase = { Option(Unit) },
         )
@@ -604,6 +639,8 @@ class WeightedGradeCalculatorUIModelTest {
             assertEquals(1, gradeScaleByIdCollections)
             assertEquals(1, allWeightedGradesCalls)
             assertEquals(1, allWeightedGradesCollections)
+            assertEquals(1, roundingCalls)
+            assertEquals(1, roundingCollections)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -632,6 +669,7 @@ class WeightedGradeCalculatorUIModelTest {
             deleteWeightedGradeUseCase = deleteWeightedGradeUseCase,
             getLastSelectedGradeScaleIdUseCase = { savedIdDeferred.await() },
             setLastSelectedGradeScaleIdUseCase = { Option(Unit) },
+            getResultRoundingUseCase = { roundings },
         )
 
         sut.uiState.test {

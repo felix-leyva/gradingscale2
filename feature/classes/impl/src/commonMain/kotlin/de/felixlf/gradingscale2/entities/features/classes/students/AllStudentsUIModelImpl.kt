@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.classes.students
 
 import de.felixlf.gradingscale2.entities.features.classes.common.NameDraft
 import de.felixlf.gradingscale2.entities.features.classes.common.NameWriters
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
@@ -38,6 +39,7 @@ internal class AllStudentsUIModelImpl(
     private val getStudentDetails: GetStudentDetailsUseCase,
     private val renameStudent: RenameStudentUseCase,
     private val studentActions: StudentActions,
+    getResultRounding: GetResultRoundingUseCase,
 ) : AllStudentsUIModel {
     private val local = MutableStateFlow(AllStudentsLocalState())
     private val deletion = StudentDeletion(scope, local, studentActions)
@@ -53,7 +55,7 @@ internal class AllStudentsUIModelImpl(
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     override val uiState: StateFlow<AllStudentsUIState> =
-        combine(stored, local, nameWriters.status, AllStudentsUIStateBuilder::of)
+        combine(stored, local, nameWriters.status, getResultRounding(), AllStudentsUIStateBuilder::of)
             .onEach { settleNameDraft() }
             .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), AllStudentsUIState.Loading)
 

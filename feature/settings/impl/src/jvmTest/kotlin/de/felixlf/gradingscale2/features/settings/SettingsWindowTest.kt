@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand
 import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand.ChooseGradePercentage
 import de.felixlf.gradingscale2.entities.features.settings.SettingsUIModel
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +123,13 @@ class SettingsWindowTest {
         onNodeWithText("Middle").assertIsSelected()
         onNodeWithText("Highest percentage").performClick()
 
-        assertEquals<List<SettingsCommand>>(listOf(ChooseGradePercentage(ChosenGradePercentage.Highest)), commands)
+        onNodeWithText("2 decimals").assertIsSelected()
+        onNodeWithText("Whole").performClick()
+
+        assertEquals(
+            listOf(ChooseGradePercentage(ChosenGradePercentage.Highest), SettingsCommand.ChooseDecimals(ShownDecimals.Whole)),
+            commands.toList(),
+        )
         assertEquals(0, dismissals)
     }
 

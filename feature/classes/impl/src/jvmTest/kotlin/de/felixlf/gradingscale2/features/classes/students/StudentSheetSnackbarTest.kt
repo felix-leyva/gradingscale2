@@ -23,6 +23,8 @@ import arrow.core.Some
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentError
@@ -96,6 +98,7 @@ class StudentSheetSnackbarTest {
                     }
                     single { GetStudentsUseCase { flowOf(ClassesTestFixtures.students()) } }
                     single { GetClassesUseCase { flowOf(ClassesTestFixtures.summaries()) } }
+                    single<GetResultRoundingUseCase> { GetResultRoundingUseCase { flowOf(CalculationStrategies.defaultRounding) } }
                     single { GetStudentDetailsUseCase { flowOf(details) } }
                     single { RemoveClassMemberUseCase { _, _ -> RemoveClassMemberError.Failed.left() } }
                     single { RestoreClassMemberUseCase { None } }

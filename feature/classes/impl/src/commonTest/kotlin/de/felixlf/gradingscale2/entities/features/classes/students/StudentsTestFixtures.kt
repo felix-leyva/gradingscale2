@@ -43,6 +43,7 @@ internal object StudentsTestFixtures {
         leftClass = false,
         hasGrades = hasGrades,
         status = status,
+        gradeScale = scale.takeIf { status != null },
     )
 
     fun details(student: Student, vararg evaluations: StudentEvaluationSummary): StudentDetails = StudentDetails(
