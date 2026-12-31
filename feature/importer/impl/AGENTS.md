@@ -49,7 +49,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - "Report or block" in the preview header (a flag on a phone, with its words on a wide window) opens the menu `composeApp` passes to `ImporterScreenEntry` as `ModerationSlots`; without them there is no button and no "Hidden and blocked". `SharedModerationHost` shows the chosen window only while its preview does: the preview is not saved across process death. This module knows nothing of `:feature:sharing`.
 - `SharedModeration` hides, blocks and takes back through the use cases, with "Undo" in the snackbar. Nothing is sent: `FakeSharedCatalog` fails on any report.
 - `SharedStateBuilder` leaves out what is hidden or blocked (list, preview) after the text search, so `hiddenCount` counts only what this search would have found. The state waits for the stored lists: nothing blocked shows, not even for a moment. `SharedReader` keeps the full lists, so "Undo" asks nothing.
-- "Hidden and blocked" covers the list inside the tab on a phone and is a dialog on a wide window. A failed "Show" or "Unblock" is said in it (`ModerationLists.hasFailed`), because a snackbar would be behind the dialog. It holds both parts and every country.
+- "Hidden and blocked" covers the list inside the tab on a phone and is a dialog on a wide window. A failed "Show" or "Unblock" is said in it (`ModerationLists.hasFailed`), because a snackbar would be behind the dialog. It holds both parts and every country. The phone screen is no modal, so it is wrapped in `ScreenReaderStep` for TalkBack to start at its title (#406, `HiddenAndBlockedScreenTest`).
 - "Official" rows cannot be reported, hidden or blocked.
 
 ### Sharing rules (#298)

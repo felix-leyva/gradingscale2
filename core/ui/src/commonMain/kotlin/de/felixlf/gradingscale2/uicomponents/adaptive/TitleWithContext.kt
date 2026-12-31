@@ -57,7 +57,8 @@ private const val TITLE_MAX_FONT_SCALE = 1.5f
  * A name longer than two lines (three above 130 % text) is cut, because the title stays while its screen scrolls;
  * screen readers get all of it. [titleMaxLines] sets another limit, where the room is scarce. [status] is the save state
  * behind the context, spoken when it changes, with [statusIcon] before it. Screen readers get [spokenStatus] instead, so that
- * words which change by themselves are not announced over what the user is doing.
+ * words which change by themselves are not announced over what the user is doing. [titleModifier] goes to the title's own
+ * text, as a screen reader must focus the node that carries the words.
  */
 @Composable
 fun TitleWithContext(
@@ -73,9 +74,12 @@ fun TitleWithContext(
     missingTitleColor: Color = MaterialTheme.colorScheme.error,
     contextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     titleMaxLines: Int = defaultTitleMaxLines(),
+    titleModifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        if (title != null) TitleText(title, layout, if (title.isBlank()) missingTitleColor else titleColor, titleMaxLines)
+        if (title != null) {
+            TitleText(title, layout, if (title.isBlank()) missingTitleColor else titleColor, titleMaxLines, titleModifier)
+        }
         if (context != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ContextText(context, contextColor, if (title == null) Modifier.semantics { heading() } else Modifier)
@@ -124,7 +128,7 @@ internal fun defaultTitleMaxLines(): Int =
     if (LocalDensity.current.fontScale > LARGE_TITLE_FONT_SCALE) TITLE_MAX_LINES_LARGE_FONT else TITLE_MAX_LINES
 
 @Composable
-private fun TitleText(title: String, layout: AdaptiveLayout, color: Color, maxLines: Int) {
+private fun TitleText(title: String, layout: AdaptiveLayout, color: Color, maxLines: Int, modifier: Modifier) {
     val isDesktop = layout == AdaptiveLayout.Desktop
     val sizeFactor = cappedFontScaleFactor(TITLE_MAX_FONT_SCALE)
     Text(
@@ -143,7 +147,7 @@ private fun TitleText(title: String, layout: AdaptiveLayout, color: Color, maxLi
         color = color,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.semantics { heading() },
+        modifier = modifier.semantics { heading() },
     )
 }
 
