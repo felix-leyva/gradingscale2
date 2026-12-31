@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.first
 
 /** Every rubric/classes DAO, wired for the contract suite. */
 internal class ClassesDaos(
@@ -38,6 +39,12 @@ internal class ClassesDaos(
     suspend fun seedEvaluation(id: String, rubricId: String, name: String, vararg students: Student): Option<Unit> = option {
         seedClass(ownClassId(id), "", *students).bind()
         evaluationDao.upsertEvaluation(Evaluation(id = id, rubricId = rubricId, name = name, classId = ownClassId(id))).bind()
+    }
+
+    /** As a teacher has to do it (#399): its evaluations one by one, then the rubric. */
+    suspend fun deleteRubricWithEvaluations(rubricId: String): Option<Unit> = option {
+        evaluationDao.getEvaluationsByRubricId(rubricId).first().forEach { evaluationDao.deleteEvaluation(it.id).bind() }
+        rubricDao.deleteRubric(rubricId).getOrNone().bind()
     }
 
     companion object {

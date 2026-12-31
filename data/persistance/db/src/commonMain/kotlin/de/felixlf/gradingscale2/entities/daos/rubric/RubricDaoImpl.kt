@@ -1,14 +1,20 @@
 package de.felixlf.gradingscale2.entities.daos.rubric
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import arrow.core.Either
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.getOrElse
+import arrow.core.left
 import arrow.core.raise.option
+import arrow.core.right
 import de.felixlf.gradingscale2.RubricQueries
 import de.felixlf.gradingscale2.entities.daos.RubricDao
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricStructureValidator
@@ -79,13 +85,10 @@ internal class RubricDaoImpl(
             }
         }
 
-    override suspend fun deleteRubric(rubricId: String): Option<Unit> =
+    override suspend fun deleteRubric(rubricId: String): Either<DeleteRubricError, Unit> =
         withContext(dispatcherProvider.io) {
-            Option.catch {
-                rubricQueries.transactionWithResult {
-                    syncExecutor.removeRubric(rubricId).also { syncTraces.removeWithoutOwner() }
-                }
-            }.filter { deletedRows -> deletedRows > 0L }.map {}
+            Either.catch { rubricQueries.transactionWithResult { removeUnusedRubric(rubricId) } }
+                .getOrElse { DeleteRubricError.WriteFailed.left() }
         }
 
     override fun getDescriptorsForRubric(rubricId: String): Flow<ImmutableList<Descriptor>> =
@@ -132,6 +135,14 @@ internal class RubricDaoImpl(
                 Unit
             }
         }
+
+    private suspend fun removeUnusedRubric(rubricId: String): Either<DeleteRubricError, Unit> {
+        val evaluationCount = rubricQueries.countEvaluationsForRubric(rubricId).awaitAsOne()
+        if (evaluationCount > 0L) return DeleteRubricError.UsedByEvaluations(evaluationCount.toInt()).left()
+        syncExecutor.removeRubric(rubricId)
+        syncTraces.removeWithoutOwner()
+        return Unit.right()
+    }
 
     private suspend fun targetsLeafCriteriaOnly(descriptors: List<Descriptor>): Boolean =
         descriptors.all { referenceValidator.isLeafCriterionOfRubric(it.rubricId, it.criterionId) }

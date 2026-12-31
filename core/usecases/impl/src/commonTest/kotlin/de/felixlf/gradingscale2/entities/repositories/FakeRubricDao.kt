@@ -1,8 +1,12 @@
 package de.felixlf.gradingscale2.entities.repositories
 
+import arrow.core.Either
 import arrow.core.Option
+import arrow.core.raise.either
+import arrow.core.raise.ensure
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.daos.RubricDao
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.collections.immutable.ImmutableList
@@ -60,22 +64,15 @@ internal class FakeRubricDao(
         }
     }
 
-    override suspend fun deleteRubric(rubricId: String): Option<Unit> = option {
-        ensure(!state.shouldFail)
-        val target = state.snapshot.value.rubrics.firstOrNull { it.id == rubricId }
-        ensure(target != null)
+    override suspend fun deleteRubric(rubricId: String): Either<DeleteRubricError, Unit> = either {
+        ensure(!state.shouldFail) { DeleteRubricError.WriteFailed }
+        val evaluationCount = state.snapshot.value.evaluations.count { it.rubricId == rubricId }
+        ensure(evaluationCount == 0) { DeleteRubricError.UsedByEvaluations(evaluationCount) }
         state.snapshot.update { current ->
-            val removedEvalIds = current.evaluations
-                .filter { it.rubricId == rubricId }
-                .map { it.id }
-                .toSet()
-            val removedCriterionIds = target.allCriterionIds
+            val removedCriterionIds = current.rubrics.filter { it.id == rubricId }.flatMap { it.allCriterionIds }.toSet()
             current.copy(
                 rubrics = current.rubrics.filterNot { it.id == rubricId }.toImmutableList(),
-                evaluations = current.evaluations.filterNot { it.rubricId == rubricId }.toImmutableList(),
-                grades = current.grades
-                    .filterNot { it.evaluationId in removedEvalIds || it.criterionId in removedCriterionIds }
-                    .toImmutableList(),
+                grades = current.grades.filterNot { it.criterionId in removedCriterionIds }.toImmutableList(),
             )
         }
     }

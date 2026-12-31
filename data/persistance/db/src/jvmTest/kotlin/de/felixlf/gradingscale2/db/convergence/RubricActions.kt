@@ -39,8 +39,10 @@ internal object RubricActions {
 
     private suspend fun TeacherAtDevice.delete(): String? {
         val rubric = pick("rubric") ?: return null
-        save { daos.rubricDao.deleteRubric(rubric) }
-        return rubric
+        val evaluations = ids("evaluation", "rubric_id = '$rubric'")
+        evaluations.forEach { save { daos.evaluationDao.deleteEvaluation(it) } }
+        save { daos.rubricDao.deleteRubric(rubric).getOrNone() }
+        return "$rubric $evaluations"
     }
 
     private fun TeacherAtDevice.editText(rubric: Rubric): Rubric? {

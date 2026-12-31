@@ -1,8 +1,10 @@
 package de.felixlf.gradingscale2.entities.repositories
 
+import arrow.core.Either
 import arrow.core.Option
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.daos.RubricDao
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.collections.immutable.ImmutableList
@@ -40,7 +42,7 @@ internal class RubricRepositoryImpl(
         rubric.id
     }
 
-    override suspend fun deleteRubric(rubricId: String): Option<Unit> =
+    override suspend fun deleteRubric(rubricId: String): Either<DeleteRubricError, Unit> =
         rubricDao.deleteRubric(rubricId)
 
     override fun getDescriptorsForRubric(rubricId: String): Flow<ImmutableList<Descriptor>> =

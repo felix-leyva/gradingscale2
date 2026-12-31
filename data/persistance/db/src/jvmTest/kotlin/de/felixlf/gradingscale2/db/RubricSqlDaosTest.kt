@@ -3,10 +3,14 @@ package de.felixlf.gradingscale2.db
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.cash.turbine.test
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
@@ -359,14 +363,53 @@ class RubricSqlDaosTest {
                 assertNotNull(h.evaluationDao.getEvaluationById("ev-1").first()).students,
             )
 
-            // Delete r-2 cascades ev-1 & ev-2 while leaving r-1, classes and students intact
-            assertTrue(h.rubricDao.deleteRubric(r2.id).isSome())
+            // Deleting r-2 after ev-1 & ev-2 leaves r-1, classes and students intact
+            assertTrue(h.daos.deleteRubricWithEvaluations(r2.id).isSome())
             assertTrue(h.evaluationDao.getAllEvaluations().first().isEmpty())
             assertNotNull(h.rubricDao.getRubricById(r1.id).first())
             assertEquals(listOf("class-9b", "class-10a"), h.daos.classDao.getAllClasses().first().map { it.id })
             assertEquals(listOf("st-1", "st-2", "st-3"), h.daos.studentDao.getAllStudents().first().map { it.id })
         }
         Unit
+    }
+
+    /** The evaluation of an archived class and the one without pupils are on no first look at the lists, and still count. */
+    @Test
+    fun a_rubric_is_deleted_only_when_no_evaluation_uses_it() = runBlocking {
+        createHarness().use { h ->
+            val used = sampleRubric("r-2", prefix = "r2-")
+            val other = sampleRubric("r-1")
+            listOf(other, used).forEach { assertTrue(h.rubricDao.upsertRubric(it).isSome()) }
+            assertTrue(h.daos.seedEvaluation("ev-other", other.id, "Other", Student("st-1", "Lena")).isSome())
+            assertTrue(h.daos.seedEvaluation("ev-archived", used.id, "Archived", Student("st-2", "Jonas")).isSome())
+            assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-archived", "st-2", "r2-c-exec", "g1")).isSome())
+            assertTrue(h.daos.classDao.setClassArchived(ClassesDaos.ownClassId("ev-archived"), true).isSome())
+            assertTrue(h.daos.seedEvaluation("ev-empty", used.id, "No pupils").isSome())
+            val stored = h.driver.dump()
+
+            assertEquals(DeleteRubricError.UsedByEvaluations(2).left(), h.rubricDao.deleteRubric(used.id))
+            assertEquals(Unit.right(), h.rubricDao.deleteRubric("unknown"))
+            assertEquals(stored, h.driver.dump())
+
+            assertTrue(h.evaluationDao.deleteEvaluation("ev-archived").isSome())
+            assertEquals(DeleteRubricError.UsedByEvaluations(1).left(), h.rubricDao.deleteRubric(used.id))
+            assertEquals(used, h.rubricDao.getRubricById(used.id).first())
+            assertTrue(h.partsOf(used).isNotEmpty())
+
+            assertTrue(h.evaluationDao.deleteEvaluation("ev-empty").isSome())
+            assertEquals(Unit.right(), h.rubricDao.deleteRubric(used.id))
+            assertEquals(listOf(other), h.rubricDao.getRubrics().first())
+            assertEquals(emptyList(), h.partsOf(used))
+            assertEquals(listOf("ev-other"), h.evaluationDao.getAllEvaluations().first().map { it.id })
+            assertEquals(3, h.daos.classDao.getAllClasses().first().size)
+            assertEquals(setOf("st-1", "st-2"), h.daos.studentDao.getAllStudents().first().map { it.id }.toSet())
+        }
+    }
+
+    /** What a deleted rubric must not leave behind: a criterion without its rubric is on no screen. */
+    private suspend fun SqlHarness.partsOf(rubric: Rubric): List<Map<String, String?>> {
+        val tables = driver.dump()
+        return listOf("criterion", "custom_level", "descriptor").flatMap(tables::getValue).filter { it["rubric_id"] == rubric.id }
     }
 
     @Test
@@ -417,7 +460,7 @@ class RubricSqlDaosTest {
     fun sql_write_daos_return_None_on_missing_schema_and_use_io_dispatcher() = runBlocking {
         createHarness(initializeSchema = false).use { h ->
             assertTrue(h.rubricDao.upsertRubric(sampleRubric("r-1")).isNone())
-            assertTrue(h.rubricDao.deleteRubric("r1").isNone())
+            assertEquals(DeleteRubricError.WriteFailed.left(), h.rubricDao.deleteRubric("r1"))
             assertTrue(h.rubricDao.upsertDescriptors(listOf(Descriptor("r1", "c1", "g1", "T"))).isNone())
             assertTrue(h.rubricDao.deleteDescriptorsForCriterion("r1", "c1").isNone())
             assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Exam", classId = "c1")).isNone())
@@ -442,7 +485,7 @@ class RubricSqlDaosTest {
             assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-io", "s1", "c-exec", "g1", 0.9)).isSome())
             assertTrue(h.gradeDao.deleteCriterionGrade("ev-io", "s1", "c-exec").isSome())
             assertTrue(h.evaluationDao.deleteEvaluation("ev-io").isSome())
-            assertTrue(h.rubricDao.deleteRubric(rubric.id).isSome())
+            assertEquals(Unit.right(), h.rubricDao.deleteRubric(rubric.id))
             assertTrue(countingIo.dispatchCount.get() >= 6)
         }
     }
@@ -480,7 +523,7 @@ class RubricSqlDaosTest {
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
             assertTrue(h.daos.seedEvaluation("ev-mig", rubric.id, "Migrated Exam", Student("s1", "Student")).isSome())
             assertEquals(rubric, h.rubricDao.getRubricById(rubric.id).first())
-            assertTrue(h.rubricDao.deleteRubric(rubric.id).isSome())
+            assertTrue(h.daos.deleteRubricWithEvaluations(rubric.id).isSome())
             assertNull(h.evaluationDao.getEvaluationById("ev-mig").first())
 
             // 3.sqm (migration) and Rubric.sq (fresh create) must declare identical fractional REAL columns.

@@ -1,14 +1,18 @@
 package de.felixlf.gradingscale2.entities.usecases.rubric
 
 import app.cash.turbine.test
+import arrow.core.Either
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
@@ -103,9 +107,29 @@ class RubricUseCasesTest {
         assertFalse(published.isDraft)
         assertEquals("gen-1", published.descriptors.single().rubricId)
 
-        assertTrue(harness.deleteRubric("gen-1").isSome())
+        assertEquals(Unit.right(), harness.deleteRubric("gen-1"))
         assertNull(harness.getRubric("gen-1").first())
-        assertTrue(harness.deleteRubric("missing").isNone())
+        assertEquals(listOf("r-dist"), harness.state.snapshot.value.rubrics.map { it.id })
+        assertEquals(Unit.right(), harness.deleteRubric("missing"))
+    }
+
+    @Test
+    fun deleteRubric_says_why_it_deleted_nothing() = runTest {
+        val harness = TestHarness(this)
+        listOf("r-dist", "r-1").forEach { id ->
+            val rubric = Rubric(id, id, gradeScaleId = "de", criteria = persistentListOf(Criterion("c-$id", "C", 1.0)))
+            assertTrue(harness.upsertRubric(rubric).isSome())
+        }
+        harness.state.seedClass("class-1", "9b", Student("s1", "Anna"))
+        mapOf("ev-dist" to "r-dist", "ev-1" to "r-1", "ev-2" to "r-1").forEach { (id, rubricId) ->
+            assertTrue(harness.upsertEvaluation(Evaluation(id, rubricId, id, classId = "class-1")).isSome())
+        }
+        val stored = harness.state.snapshot.value
+
+        assertEquals(DeleteRubricError.UsedByEvaluations(2).left(), harness.deleteRubric("r-1"))
+        harness.state.shouldFail = true
+        assertEquals(DeleteRubricError.WriteFailed.left(), harness.deleteRubric("r-1"))
+        assertEquals(stored, harness.state.snapshot.value)
     }
 
     @Test
@@ -263,7 +287,7 @@ class RubricUseCasesTest {
             override val rubrics: SharedFlow<ImmutableList<Rubric>> = MutableSharedFlow()
             override fun getRubricById(id: String): Flow<Rubric?> = flowOf(orphanSource)
             override suspend fun upsertRubric(rubric: Rubric): Option<String> = Some(rubric.id)
-            override suspend fun deleteRubric(rubricId: String): Option<Unit> = None
+            override suspend fun deleteRubric(rubricId: String): Either<DeleteRubricError, Unit> = Unit.right()
             override fun getDescriptorsForRubric(rubricId: String): Flow<ImmutableList<Descriptor>> = flowOf(persistentListOf())
             override suspend fun upsertDescriptor(descriptor: Descriptor): Option<Unit> = None
             override suspend fun upsertDescriptors(descriptors: List<Descriptor>): Option<Unit> = None

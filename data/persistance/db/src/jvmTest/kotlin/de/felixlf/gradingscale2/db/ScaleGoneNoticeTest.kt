@@ -219,7 +219,7 @@ class ScaleGoneNoticeTest {
     fun a_rubric_that_is_deleted_here_takes_its_entry_and_row_away() = syncedTest {
         pullDeletion()
 
-        world.daos.rubricDao.deleteRubric("r1").assertWritten()
+        world.daos.deleteRubricWithEvaluations("r1").assertWritten()
         assertEquals(listOf(talkGone), notices())
 
         assertPull(isNews = false)

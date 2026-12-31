@@ -25,8 +25,8 @@ internal class RubricSyncExecutor(
         insertDescriptors(rubric)
     }
 
-    /** The number of deleted rubrics. */
-    suspend fun removeRubric(rubricId: String): Long {
+    /** Takes its evaluations along, as a tombstone wants it. The rule for the teacher is in [RubricDaoImpl.deleteRubric]. */
+    suspend fun removeRubric(rubricId: String) {
         rubricQueries.deleteGradesForRubric(rubricId)
         rubricQueries.deleteStudentsByRubricId(rubricId)
         rubricQueries.deleteEvaluationsByRubricId(rubricId)
@@ -34,7 +34,7 @@ internal class RubricSyncExecutor(
         rubricQueries.deleteCustomLevelsByRubricId(rubricId)
         rubricQueries.deleteSubCriteriaByRubricId(rubricId)
         rubricQueries.deleteCriteriaByRubricId(rubricId)
-        return rubricQueries.deleteRubricById(rubricId)
+        rubricQueries.deleteRubricById(rubricId)
     }
 
     private suspend fun upsertRubricRow(rubric: Rubric) {
