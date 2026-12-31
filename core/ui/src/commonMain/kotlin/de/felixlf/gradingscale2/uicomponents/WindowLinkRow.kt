@@ -24,11 +24,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 
 /** What Material gives the text of a button that is off. */
 private const val DISABLED_ALPHA = 0.38f
+
+/**
+ * Title at the start and value at the end, with room between them even when they only just fit: then the value takes the
+ * next line, whole. `SpaceBetween` alone lets the two touch.
+ */
+private val ApartWithGap = object : Arrangement.Horizontal {
+    override val spacing = 8.dp
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) =
+        with(Arrangement.SpaceBetween) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+}
 
 /** A way on from a window, with its current value where there is one. Rows stand below each other, each with a line above it. */
 @Composable
@@ -44,7 +57,7 @@ fun WindowLinkRow(icon: ImageVector, title: String, value: String? = null, enabl
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = ApartWithGap,
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto))

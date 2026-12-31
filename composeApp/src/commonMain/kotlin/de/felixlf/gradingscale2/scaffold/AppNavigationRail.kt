@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.fittedLabelStyle
 import org.jetbrains.compose.resources.stringResource
 
 private val LabelPadding = 2.dp

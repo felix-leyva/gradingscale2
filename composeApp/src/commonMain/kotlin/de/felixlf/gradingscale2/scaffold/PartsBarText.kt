@@ -8,6 +8,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.felixlf.gradingscale2.uicomponents.atSize
+import de.felixlf.gradingscale2.uicomponents.selectedLabelFontSize
 import kotlinx.collections.immutable.toImmutableList
 
 /** The size of the words in [PartsBar] and the [layout] measured with it. */

@@ -20,12 +20,15 @@ import de.felixlf.gradingscale2.core.ui.resources.shared_search_scales
 import de.felixlf.gradingscale2.core.ui.resources.shared_search_scales_hint
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.features.import.examples.ImportPartSelector
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
-import de.felixlf.gradingscale2.uicomponents.adaptive.AppSegmentedButtonRow
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
 import de.felixlf.gradingscale2.uicomponents.country.CountrySelector
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
+
+/** The padding M3 gives a segment on both sides: a word breaks only if it is wider than what is left of the segment. */
+private val SEGMENT_PADDING = 24.dp
 
 /** The part, then the country first, then the text: stacked on a phone, country and text side by side when wide. */
 @Composable
@@ -54,11 +57,12 @@ internal fun SharedFilters(
 private fun PartSelector(part: ImportPart, onSelectPart: (ImportPart) -> Unit) {
     val scales = stringResource(Res.string.shared_part_scales)
     val rubrics = stringResource(Res.string.shared_part_rubrics)
-    AppSegmentedButtonRow(
+    ImportPartSelector(
         labels = remember(scales, rubrics) { persistentListOf(scales, rubrics) },
         selectedIndex = part.ordinal,
         onSelect = { onSelectPart(ImportPart.entries[it]) },
         groupLabel = stringResource(Res.string.shared_part_group),
+        segmentChrome = SEGMENT_PADDING,
     )
 }
 

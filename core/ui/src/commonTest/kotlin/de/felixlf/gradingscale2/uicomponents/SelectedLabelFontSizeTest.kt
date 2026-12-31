@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.scaffold
+package de.felixlf.gradingscale2.uicomponents
 
 import kotlin.math.ceil
 import kotlin.test.Test

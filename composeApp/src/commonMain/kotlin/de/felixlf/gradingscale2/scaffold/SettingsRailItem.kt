@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.fittedLabelStyle
 import org.jetbrains.compose.resources.stringResource
 
 private val ItemMinHeight = 48.dp

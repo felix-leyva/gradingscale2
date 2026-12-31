@@ -33,7 +33,8 @@ private val SEGMENT_CHROME = 50.dp
 
 /**
  * The segmented control of the app, or one option below the other where a word would be wider than its segment and break in
- * the middle, as a long German one does with large text on a narrow phone.
+ * the middle, as a long German one does with large text on a narrow phone. [segmentChrome] is what of a segment its label
+ * must leave free; by default the check keeps its place beside the label.
  */
 @Composable
 internal fun ImportPartSelector(
@@ -42,9 +43,10 @@ internal fun ImportPartSelector(
     onSelect: (index: Int) -> Unit,
     groupLabel: String,
     modifier: Modifier = Modifier,
+    segmentChrome: Dp = SEGMENT_CHROME,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (longestWordWidth(labels) <= maxWidth / labels.size - SEGMENT_CHROME) {
+        if (longestWordWidth(labels) <= maxWidth / labels.size - segmentChrome) {
             AppSegmentedButtonRow(labels = labels, selectedIndex = selectedIndex, onSelect = onSelect, groupLabel = groupLabel)
         } else {
             StackedOptions(labels, selectedIndex, onSelect, groupLabel)
