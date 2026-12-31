@@ -41,6 +41,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.test.Test
@@ -499,6 +500,23 @@ class SyncByItselfTest {
             if (!isAnswered) killIfDue()
         }
         phone.transport.after = { if (isAnswered) killIfDue() }
+    }
+
+    /**
+     * Nothing was sent when the data turns out to be an old copy (#117), so nobody may read "Synced", also while the end of the
+     * worker of the old device id is still on its way. Only until the new id is there: this account answers it with the same ack.
+     */
+    @Test
+    fun a_copy_found_by_the_ack_never_shows_synced() = twoDevices {
+        val ack = mapOf("seq" to 99, "at" to 1, "epoch" to 1).mapValues { JsonPrimitive(it.value) }
+        server.write("users/${phone.world.uid}/meta/acks/phone", JsonObject(ack + ("batch" to JsonPrimitive("of-the-original"))))
+        phone.ownerDelay = 50.milliseconds
+        phone.statuses.clear()
+
+        phone.world.saveStudents(listOf("cem", "dana", "eve"))
+        timeUntil(10.seconds) { phone.world.inStore { state.read() }.deviceId != "phone" }
+
+        assertEquals(listOf(SyncStatus(SyncPhase.Syncing, waitingChanges = 3)), phone.statuses.toList())
     }
 
     /** They try with growing waits, and neither the entries they move nor their refused batches wake anybody. */
