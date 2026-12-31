@@ -40,6 +40,12 @@ class QuickAdjustSteppersTest {
         }
     }
 
+    /** A button beside the label, with its other half under it, is harder to read than all of them below it. */
+    @Test
+    fun buttonsStartBelowTheLabel_whenTheyNeedTwoLines() = runSteppers(width = 254.dp, fontScale = 1f) {
+        assertTrue(labelBounds("Quick Adjust").bottom <= labelBounds("-1.0").top)
+    }
+
     @Test
     fun allButtonsShareOneLine_whenTheCardIsWide() = runSteppers(width = 600.dp, fontScale = 1f) {
         val top = labelBounds("-1.0").top

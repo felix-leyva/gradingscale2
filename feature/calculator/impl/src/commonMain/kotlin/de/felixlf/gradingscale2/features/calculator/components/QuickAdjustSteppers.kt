@@ -2,7 +2,9 @@ package de.felixlf.gradingscale2.features.calculator.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +47,8 @@ internal fun QuickAdjustSteppers(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING, Alignment.CenterHorizontally)) {
+        // As wide as one line of all four: it moves below the label before its pairs wrap beside it.
+        FlowRow(modifier = Modifier.width(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING)) {
             ChipPair {
                 StepChip("-1.0", canDecrement, onDecrementOne)
                 StepChip("-0.5", canDecrement, onDecrementHalf)
