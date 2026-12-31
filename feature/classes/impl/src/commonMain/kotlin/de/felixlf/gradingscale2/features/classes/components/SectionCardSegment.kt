@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -12,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +45,10 @@ internal fun SectionHeading(title: String, count: String, position: SegmentPosit
     }
 }
 
-/** A slice of the outer card (surfaceContainer, 16 dp) holding a slice of the raised inner list (12 dp). */
+/**
+ * A slice of the outer card (surfaceContainer, 16 dp) holding a slice of the raised inner list (12 dp). Clipped to its
+ * rounded ends, else the highlight of a tapped first or last row would stand out over them.
+ */
 @Composable
 internal fun InnerSegment(
     innerPosition: SegmentPosition,
@@ -55,7 +61,8 @@ internal fun InnerSegment(
             .fillMaxWidth()
             .outerSegment(outerPosition)
             .padding(start = 8.dp, end = 8.dp, bottom = if (outerPosition.roundsBottom) 8.dp else 0.dp)
-            .cardSegment(innerPosition, 12.dp, MaterialTheme.rubricColors.raisedCard, MaterialTheme.colorScheme.outlineVariant),
+            .cardSegment(innerPosition, INNER_RADIUS, MaterialTheme.rubricColors.raisedCard, MaterialTheme.colorScheme.outlineVariant)
+            .clip(innerPosition.innerShape()),
     ) {
         if (showsDivider) {
             HorizontalDivider(
@@ -67,6 +74,14 @@ internal fun InnerSegment(
         content()
     }
 }
+
+private fun SegmentPosition.innerShape(): Shape {
+    val top = if (roundsTop) INNER_RADIUS else 0.dp
+    val bottom = if (roundsBottom) INNER_RADIUS else 0.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+}
+
+private val INNER_RADIUS = 12.dp
 
 /** The outer card's slice for one lazy item (surfaceContainer, 16 dp corners). */
 @Composable

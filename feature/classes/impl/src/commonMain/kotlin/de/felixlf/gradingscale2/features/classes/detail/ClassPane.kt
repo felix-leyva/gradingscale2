@@ -13,10 +13,10 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The class as the desktop pane of the list of classes. Unkeyed ViewModel: one instance reused across class switches,
- * reset by Load. key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the list's
- * screen does). Export and Copy open windows of the list ([onExportGrades], [onCopyToNewClass]); Archive → [onClosed] with the id of
- * the closed class, which is not always [classId] (the event waits while the pane is off screen).
+ * The class as the desktop pane of the list of classes. Unkeyed ViewModel: one instance reused across class switches, reset by Load.
+ * key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the list's screen does). Export and Copy open
+ * windows of the list ([onExportGrades], [onCopyToNewClass]), and so does a student ([onOpenStudent]), whose dialog shows snackbars;
+ * Archive → [onClosed] with the id of the closed class, which is not always [classId] (the event waits while the pane is off screen).
  */
 @Composable
 internal fun ClassPane(
@@ -24,6 +24,7 @@ internal fun ClassPane(
     onClosed: (classId: String) -> Unit,
     onExportGrades: (classId: String) -> Unit,
     onCopyToNewClass: (classId: String) -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClassViewModel = koinViewModel(),
@@ -39,6 +40,7 @@ internal fun ClassPane(
             onCommand = viewModel::sendCommand,
             onExportGrades = { onExportGrades(classId) },
             onCopyToNewClass = { onCopyToNewClass(classId) },
+            onOpenStudent = onOpenStudent,
             onOpenEvaluation = onOpenEvaluation,
             modifier = modifier,
         )

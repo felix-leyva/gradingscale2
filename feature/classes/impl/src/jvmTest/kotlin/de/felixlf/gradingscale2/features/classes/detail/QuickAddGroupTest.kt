@@ -57,6 +57,7 @@ class QuickAddGroupTest {
                     onCommand = { if (it is ClassCommand.QuickAddQueryChanged) uiState = withSuggestions },
                     onBack = {},
                     onMoreActions = {},
+                    onOpenStudent = {},
                     onOpenEvaluation = {},
                 )
             }

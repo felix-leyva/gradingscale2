@@ -78,6 +78,7 @@ private fun ClassPhone(uiState: ClassUIState, snackbarHost: @Composable () -> Un
     onCommand = {},
     onBack = {},
     onMoreActions = {},
+    onOpenStudent = {},
     onOpenEvaluation = {},
     snackbarHost = snackbarHost,
 )

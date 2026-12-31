@@ -78,7 +78,14 @@ private fun Desktop(
     snackbarHost = snackbarHost,
 ) {
     if (pane != null) {
-        ClassDesktopContent(uiState = pane, onCommand = {}, onExportGrades = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
+        ClassDesktopContent(
+            uiState = pane,
+            onCommand = {},
+            onExportGrades = {},
+            onCopyToNewClass = {},
+            onOpenStudent = {},
+            onOpenEvaluation = {},
+        )
     } else {
         val students = if (list.studentCount == 0) StudentsPreviewData.noStudents else StudentsPreviewData.allStudents
         AllStudentsDesktopContent(uiState = students, isAddToExpanded = false, onToggleAddTo = {}, onCommand = {})
@@ -94,6 +101,7 @@ private fun ClassRoute(uiState: ClassUIState) = Surface(color = MaterialTheme.co
         onCommand = {},
         onExportGrades = {},
         onCopyToNewClass = {},
+        onOpenStudent = {},
         onOpenEvaluation = {},
     )
 }

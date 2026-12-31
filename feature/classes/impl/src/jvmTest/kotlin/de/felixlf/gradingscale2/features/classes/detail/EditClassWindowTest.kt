@@ -1,8 +1,5 @@
 package de.felixlf.gradingscale2.features.classes.detail
 
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -21,71 +19,36 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import arrow.core.None
-import arrow.core.Option
-import arrow.core.Some
-import arrow.core.right
-import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures
-import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
-import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
-import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
-import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
-import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
-import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.uitext.resolveString
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** "Edit class" over an evaluation, with the real module of the feature on one in-memory table of classes. */
+/** "Edit class" over an evaluation, with the real module of the feature on in-memory tables. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EditClassWindowTest {
-    private val classes = MutableStateFlow(ClassesTestFixtures.classes)
-    private val storedName get() = classes.value.first { it.id == CLASS_ID }.name
-    private val storedMembers get() = classes.value.first { it.id == CLASS_ID }.studentIds
-
-    /** Set = a slow database: every rename waits for it. */
-    private var renameGate: CompletableDeferred<Unit>? = null
-    private val snackbarHostState = SnackbarHostState()
-    private val appScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+    private val world = ClassesTestWorld()
+    private val storedName get() = world.classes.value.first { it.id == CLASS_ID }.name
+    private val storedMembers get() = world.classes.value.first { it.id == CLASS_ID }.studentIds
 
     private val evaluationScreen = object : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
@@ -94,92 +57,18 @@ class EditClassWindowTest {
     private var showsClassPage by mutableStateOf(false)
     private var classId by mutableStateOf(CLASS_ID)
 
-    private val koin = koinApplication().apply {
-        koin.loadModules(
-            listOf(
-                classesFeatureModule,
-                module {
-                    single { snackbarHostState }
-                    single<DispatcherProvider> {
-                        object : DispatcherProvider {
-                            override val main = Dispatchers.Main
-                            override val immediate = Dispatchers.Main.immediate
-                            override val io = Dispatchers.Main
-                        }
-                    }
-                    single {
-                        GetClassUseCase { id ->
-                            classes.map { all ->
-                                all.firstOrNull { it.id == id }?.let { ClassesTestFixtures.details(schoolClass = it, classes = all) }
-                            }
-                        }
-                    }
-                    single { GetClassesUseCase { classes.map { ClassesTestFixtures.summaries(it) } } }
-                    single { GetStudentsUseCase { classes.map { ClassesTestFixtures.students(classes = it) } } }
-                    single {
-                        RenameClassUseCase { id, name ->
-                            renameGate?.await()
-                            change(id) { it.copy(name = name) }
-                        }
-                    }
-                    single {
-                        AddClassMembersUseCase { id, studentIds, _ ->
-                            change(id) { it.copy(studentIds = it.studentIds.addingAll(studentIds)) }
-                            Some(AddedClassMembers(id, studentIds.toPersistentList(), persistentListOf()))
-                        }
-                    }
-                    single { UndoAddClassMembersUseCase { None } }
-                    single {
-                        RemoveClassMemberUseCase { id, studentId ->
-                            change(id) { it.copy(studentIds = it.studentIds.removing(studentId)) }
-                            RemovedClassMember(id, ClassesTestFixtures.mia).right()
-                        }
-                    }
-                    single {
-                        RestoreClassMemberUseCase { removed ->
-                            change(CLASS_ID) { it.copy(studentIds = it.studentIds.adding(removed.student.id)) }
-                        }
-                    }
-                    single {
-                        // As the app's: it lives longer than the window, and it suspends until the snackbar is gone.
-                        ShowTextSnackbarUseCase { message, onUndo ->
-                            appScope.launch {
-                                val undo = if (onUndo == null) null else "Undo"
-                                val result = snackbarHostState.showSnackbar(
-                                    message.resolveString(),
-                                    undo,
-                                    duration = SnackbarDuration.Indefinite,
-                                )
-                                if (result == SnackbarResult.ActionPerformed) onUndo?.invoke()
-                            }
-                        }
-                    }
-                    single { CreateClassUseCase { _, _ -> None } }
-                    single { DeleteClassUseCase { error("not used") } }
-                    single { SetClassArchivedUseCase { _, _ -> None } }
-                },
-            ),
-        )
-    }
-
-    private fun change(id: String, transform: (SchoolClass) -> SchoolClass): Option<Unit> {
-        classes.update { all -> all.map { if (it.id == id) transform(it) else it } }
-        return Some(Unit)
-    }
-
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun tearDown() {
         evaluationScreen.viewModelStore.clear()
-        appScope.cancel()
-        koin.close()
+        world.close()
         Dispatchers.resetMain()
     }
 
     @Composable
-    private fun Content() = KoinIsolatedContext(koin) {
+    private fun Content() = KoinIsolatedContext(world.koin) {
         AppTheme {
             if (showsClassPage) {
                 ClassScreen(classId = classId, onBack = {}, onOpenClass = {}, onOpenEvaluation = {}, exportWindow = { _, _ -> })
@@ -198,7 +87,7 @@ class EditClassWindowTest {
 
     /** The phone sheet and the dialog of a wide window. */
     private fun onBothLayouts(block: ComposeUiTest.() -> Unit) = listOf(PHONE, WIDE).forEach { widthDp ->
-        classes.value = ClassesTestFixtures.classes
+        world.reset()
         isWindowOpen = true
         evaluationScreen.viewModelStore.clear()
         runWindow(widthDp, block)
@@ -264,6 +153,83 @@ class EditClassWindowTest {
         onNodeWithText("Mia Koch").assertIsDisplayed()
     }
 
+    /** The window itself opened a student: its name field, its × and no second window. */
+    private fun ComposeUiTest.assertOnlyStudentOpen(name: String) {
+        onAllNodesWithText("Edit class").assertCountEquals(0)
+        onAllNodes(isDialog()).assertCountEquals(1)
+        onNode(hasSetTextAction() and hasText(name)).assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.assertOnlyEditClassOpen() {
+        onNode(hasText("Edit class") and isHeading()).assertIsDisplayed()
+        onAllNodes(isDialog()).assertCountEquals(1)
+        onAllNodesWithText("Delete student").assertCountEquals(0)
+        assertEquals(true, isWindowOpen)
+    }
+
+    @Test
+    fun `A tapped student replaces it, and closing the renamed student comes back to it`() = onBothLayouts {
+        onNodeWithText("Mia Koch").performClick()
+        waitForIdle()
+        assertOnlyStudentOpen("Mia Koch")
+
+        onNode(hasSetTextAction() and hasText("Mia Koch")).performTextReplacement("Mia Kochmann")
+        onNodeWithContentDescription("Close").performClick()
+        waitForIdle()
+
+        assertOnlyEditClassOpen()
+        listOf("Jonas Weber", "Mia Kochmann").forEach { onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `A deleted student leaves it with the Undo in reach`() = onBothLayouts {
+        onNodeWithText("Mia Koch").performClick()
+        onNodeWithText("Delete student").performScrollTo().performClick()
+        waitForIdle()
+
+        assertOnlyEditClassOpen()
+        onNodeWithText("Mia Koch").assertDoesNotExist()
+        onNodeWithText("Mia Koch deleted.").assertIsDisplayed()
+        onNodeWithText("Undo").performClick()
+        waitForIdle()
+
+        onNodeWithText("Mia Koch").assertIsDisplayed()
+        assertOnlyEditClassOpen()
+    }
+
+    /** A recreated activity forgets the open window, but not the ViewModels of the evaluation. */
+    @Test
+    fun `It starts with the class after it went away with an open student`() = onBothLayouts {
+        onNodeWithText("Mia Koch").performClick()
+        waitForIdle()
+        assertOnlyStudentOpen("Mia Koch")
+
+        runOnIdle { isWindowOpen = false }
+        waitForIdle()
+        runOnIdle { isWindowOpen = true }
+        waitForIdle()
+
+        assertOnlyEditClassOpen()
+    }
+
+    @Test
+    fun `The list is where it was after a student`() = onBothLayouts {
+        runOnIdle { world.addToClass(CLASS_ID, (10..40).map { Student("s$it", "Student $it") }) }
+        waitForIdle()
+        onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Student 30"))
+        waitForIdle()
+        val before = onNodeWithText("Student 30").fetchSemanticsNode().positionInRoot
+
+        onNodeWithText("Student 30").performClick()
+        waitForIdle()
+        assertOnlyStudentOpen("Student 30")
+        onNodeWithContentDescription("Close").performClick()
+        waitForIdle()
+
+        assertOnlyEditClassOpen()
+        assertEquals(before, onNodeWithText("Student 30").assertIsDisplayed().fetchSemanticsNode().positionInRoot)
+    }
+
     @Test
     fun `A name typed just before closing is saved`() = onBothLayouts {
         nameField().performTextReplacement("9c")
@@ -277,7 +243,7 @@ class EditClassWindowTest {
     /** The write is still running when the evaluation is left too, which clears the ViewModel. */
     @Test
     fun `A name is saved when the evaluation is closed right after the window`() = runWindow(PHONE) {
-        val gate = CompletableDeferred<Unit>().also { renameGate = it }
+        val gate = CompletableDeferred<Unit>().also { world.renameClassGate = it }
         nameField().performTextReplacement("9")
         waitForIdle()
         onNode(hasSetTextAction() and hasText("9")).performTextReplacement("10b")

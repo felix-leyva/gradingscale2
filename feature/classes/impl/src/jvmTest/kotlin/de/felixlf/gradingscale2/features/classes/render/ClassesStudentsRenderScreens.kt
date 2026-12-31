@@ -30,7 +30,8 @@ private val listStateVariants = ClassesRenderVariant.phoneStates
  * (desktop pane, Lena open) in the full matrices, plus the extra states: delete confirmation graded / in no class (sheet
  * and 480 dp dialog), the Undo snackbar after an ungraded delete, a student in no class without evaluations, the add
  * picker open, a blank name in every class, search with and without a match, no students, the panel hint (nothing
- * open or the student no longer exists), loading details and a pushed route at desktop width (its own Back).
+ * open or the student no longer exists), loading details, a pushed route at desktop width (its own Back) and the dialog of
+ * a student opened from a class (#403).
  */
 internal fun classesStudentsRenderScreens(): List<ClassesRenderScreen> = listOf(
     ClassesRenderScreen("58-phone-all-students", ClassesRenderFrame.Screen, ClassesRenderVariant.phone + ClassesRenderVariant.phoneTall) {
@@ -84,6 +85,20 @@ internal fun classesStudentsRenderScreens(): List<ClassesRenderScreen> = listOf(
     ) {
         Confirm(StudentsPreviewData.noClassConfirm, AdaptiveLayout.Desktop)
     },
+    ClassesRenderScreen(
+        "state-desktop-class-student-dialog",
+        ClassesRenderFrame.DesktopDialog(480),
+        ClassesRenderVariant.desktopStates + ClassesRenderVariant.desktopTight + ClassesRenderVariant.Desktop1280Large,
+    ) {
+        ClassStudentDialog(StudentsPreviewData.lena)
+    },
+    ClassesRenderScreen(
+        "state-desktop-class-student-dialog-blank",
+        ClassesRenderFrame.DesktopDialog(480),
+        ClassesRenderVariant.desktopStates,
+    ) {
+        ClassStudentDialog(StudentsPreviewData.blankEveryClass)
+    },
     ClassesRenderScreen("state-desktop-student-no-class", ClassesRenderFrame.Screen, ClassesRenderVariant.desktopStates) {
         DesktopTab(StudentsPreviewData.ninaOpen)
     },
@@ -121,6 +136,17 @@ private fun Sheet(student: SelectedStudentState, isAddToExpanded: Boolean = fals
     student = student,
     layout = AdaptiveLayout.Phone,
     isAddToExpanded = isAddToExpanded,
+    onToggleAddTo = {},
+    onCommand = {},
+    onClose = {},
+)
+
+/** The student opened from a class on desktop (#403): the panel's content with ×, on the colour of a dialog. */
+@Composable
+private fun ClassStudentDialog(student: SelectedStudentState) = StudentDetailsContent(
+    student = student,
+    layout = AdaptiveLayout.Desktop,
+    isAddToExpanded = false,
     onToggleAddTo = {},
     onCommand = {},
     onClose = {},

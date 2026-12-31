@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One student (board 59 sheet / board 65 panel): name saved on every change, class chips, evaluations with % and grade,
- * Delete student. Shared by both windows; [onClose] = the phone sheet's ×, null on the desktop panel. Scrolls itself
+ * Delete student. Shared by all of its windows; [onClose] = × of the sheet or dialog, null on the desktop panel. Scrolls itself
  * (a sheet body must, spec §11). Callers wrap it in key(studentId), so the name field is created per student.
  */
 @Composable
