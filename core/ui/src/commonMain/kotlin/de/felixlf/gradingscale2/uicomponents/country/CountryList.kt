@@ -40,10 +40,11 @@ internal fun CountryList(
 @Composable
 private fun CountryListPreview() = AppTheme(darkTheme = false) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        val countries = localizedCountries()
         CountryList(
             typed = "",
-            suggested = listOfNotNull(Countries.byCode("ES"), Countries.byCode("DE")),
-            countries = Countries.all,
+            suggested = listOfNotNull(countries.byCode("ES"), countries.byCode("DE")),
+            countries = countries.all,
             selectedCode = "ES",
             onPick = {},
         )

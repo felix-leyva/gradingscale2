@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -26,11 +27,18 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.PRIVACY_POLICY_URL
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
+import java.util.Locale
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class ImportScreenTest {
+    private val deviceLocale = Locale.getDefault()
+
+    @AfterTest
+    fun resetLanguage() = Locale.setDefault(deviceLocale)
+
     /** The filter is read only, so it has no set-text action to find it by. */
     private val isFilterField = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
 
@@ -48,6 +56,21 @@ class ImportScreenTest {
         val sent = showScreen(selectedCountry = "Germany")
 
         chooseFromFilter("Spain")
+
+        assertEquals(listOf<ImportCommand>(ImportCommand.SelectCountry("Spain")), sent)
+    }
+
+    @Test
+    fun countriesAreShownInTheLanguage_andSentAsFiled() = runComposeUiTest {
+        Locale.setDefault(Locale.GERMAN)
+        val sent = showScreen(selectedCountry = "Germany")
+        waitUntil { onAllNodesWithText("Deutschland").fetchSemanticsNodes().isNotEmpty() }
+
+        onNode(isFilterField).assertTextContains("Deutschland")
+        onNode(isFilterField).performClick()
+        waitForIdle()
+        onNode(hasText("Spanien") and hasClickAction() and hasAnyAncestor(isPopup())).performClick()
+        waitForIdle()
 
         assertEquals(listOf<ImportCommand>(ImportCommand.SelectCountry("Spain")), sent)
     }

@@ -1,8 +1,8 @@
 package de.felixlf.gradingscale2.db.convergence
 
 /**
- * A teacher deleted the rubric [rubricId] on [device]. [outside]: evaluations with it that were anywhere else at that moment. [gone]: those that
- * bring nothing back, because the teacher had deleted them there before.
+ * A teacher deleted the rubric [rubricId] on [device]. [outside]: evaluations with it that were anywhere else at that moment.
+ * [gone]: those that bring nothing back, because the teacher had deleted them there before.
  */
 internal class RubricDeletion(
     val rubricId: String,

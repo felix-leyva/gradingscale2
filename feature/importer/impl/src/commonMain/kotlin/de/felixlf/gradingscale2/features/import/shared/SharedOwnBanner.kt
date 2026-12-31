@@ -17,21 +17,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.shared_full_months
 import de.felixlf.gradingscale2.core.ui.resources.shared_own_body
 import de.felixlf.gradingscale2.core.ui.resources.shared_own_body_dated
 import de.felixlf.gradingscale2.core.ui.resources.shared_own_title
 import de.felixlf.gradingscale2.entities.features.shared.OwnCopy
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringArrayResource
+import de.felixlf.gradingscale2.uicomponents.date.longDateText
 import org.jetbrains.compose.resources.stringResource
 
 /** The previewed item is on the device already; importing again stays possible. */
 @Composable
 internal fun SharedOwnBanner(own: OwnCopy, modifier: Modifier = Modifier) {
-    val months = stringArrayResource(Res.array.shared_full_months)
-    // The months load a frame late on web.
-    val date = own.importedAt?.takeIf { months.isNotEmpty() }?.let { dayMonthAndYear(it, months) }
+    val date = own.importedAt?.let { longDateText(it) }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,

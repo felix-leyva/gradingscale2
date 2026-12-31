@@ -28,12 +28,11 @@ import de.felixlf.gradingscale2.core.ui.resources.mine_not_in_search
 import de.felixlf.gradingscale2.core.ui.resources.mine_stop
 import de.felixlf.gradingscale2.core.ui.resources.mine_stop_cd
 import de.felixlf.gradingscale2.core.ui.resources.mine_waiting
-import de.felixlf.gradingscale2.core.ui.resources.shared_months
 import de.felixlf.gradingscale2.entities.sharing.OwnShare
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.country.Countries
-import org.jetbrains.compose.resources.stringArrayResource
+import de.felixlf.gradingscale2.uicomponents.country.countryName
+import de.felixlf.gradingscale2.uicomponents.date.shortDateText
 import org.jetbrains.compose.resources.stringResource
 
 /** Name, what and where it is, whether it still waits, and "Stop". */
@@ -66,9 +65,8 @@ private fun about(share: OwnShare): String {
     val kind = stringResource(
         if (share.type == SharedType.Rubrics) Res.string.mine_kind_rubric else Res.string.mine_kind_scale,
     )
-    val country = Countries.byCode(share.country)?.name ?: share.country
-    val months = stringArrayResource(Res.array.shared_months)
-    val date = months.takeIf { it.isNotEmpty() }?.let { dayMonthAndYear(share.createdAt, it) }
+    val country = countryName(share.country)
+    val date = shortDateText(share.createdAt)
     return listOfNotNull(kind, listOfNotNull(country, share.city).joinToString(", "), date).joinToString(" · ")
 }
 

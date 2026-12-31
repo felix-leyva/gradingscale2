@@ -503,6 +503,13 @@
     <string name="rubric_editor_use_scale_deleted">Sein Notenschlüssel wurde gelöscht, daher kann dieses Raster nicht für eine Bewertung genutzt werden.</string>
     <string name="rubric_editor_use_without_levels">Dieses Raster hat keine gültigen Stufen und kann nicht für eine Bewertung genutzt werden.</string>
     <string name="rubric_editor_copy_name">%1$s (Kopie)</string>
+    <string name="rubric_editor_note_updated">Von %1$s aktualisiert: %2$s.</string>
+    <string name="rubric_editor_note_combined">Mit Änderungen von %1$s zusammengeführt: %2$s.</string>
+    <string name="rubric_editor_note_name">Name</string>
+    <string name="rubric_editor_note_subject">Fach</string>
+    <string name="rubric_editor_note_levels">Stufen</string>
+    <string name="rubric_editor_note_criteria">Kriterien</string>
+    <string name="rubric_editor_note_descriptors">Beschreibungen</string>
     <string name="rubric_editor_duplicated_snackbar">Sie bearbeiten jetzt die Kopie.</string>
     <string name="rubric_editor_duplicate_failed_snackbar">Das Raster konnte nicht dupliziert werden. Versuchen Sie es erneut.</string>
     <string name="rubric_editor_not_found">Dieses Raster gibt es nicht mehr.</string>
@@ -1217,6 +1224,59 @@
         <item quantity="one">%1$d Bewertung</item>
         <item quantity="other">%1$d Bewertungen</item>
     </plurals>
+    <string name="share_menu">Kopie teilen…</string>
+    <string name="share_button_cd">Kopie teilen</string>
+    <string name="share_title">Kopie von „%1$s“ teilen</string>
+    <string name="share_note">Andere erhalten eine Kopie. Spätere Änderungen bleiben bei Ihnen. Alle können sie sehen, nennen Sie also keine Schülernamen.</string>
+    <string name="share_scale_goes_along">Der zugehörige Notenschlüssel „%1$s“ wird unter diesem Namen ebenfalls geteilt.</string>
+    <string name="share_name">Name</string>
+    <string name="share_country">Land</string>
+    <string name="share_city">Ort (optional)</string>
+    <string name="share_city_placeholder">Berlin</string>
+    <string name="share_subject">Fach (optional)</string>
+    <string name="share_shared_by">Geteilt von (optional)</string>
+    <string name="share_shared_by_placeholder">Leer: wird nicht angezeigt</string>
+    <string name="share_include_descriptors">Beschreibungen einschließen</string>
+    <string name="share_include_descriptors_hint">Ausschalten, wenn dort Notizen zu Ihrer Klasse stehen.</string>
+    <string name="share_submit">Für alle teilen</string>
+    <string name="share_sending">Wird geteilt…</string>
+    <string name="share_cancel">Abbrechen</string>
+    <string name="share_close">Schließen</string>
+    <string name="share_done">Fertig</string>
+    <string name="share_sign_in">Anmelden</string>
+    <string name="share_signed_out_title">Sie sind nicht angemeldet</string>
+    <string name="share_signed_out">Es erscheint nach einer Prüfung in der Suche. Nur dieses Gerät kann das Teilen beenden, und nicht mehr, nachdem Sie die App gelöscht haben.</string>
+    <string name="share_expired_title">Ihre Anmeldung ist beendet</string>
+    <string name="share_expired">Melden Sie sich erneut an, um zu teilen.</string>
+    <string name="share_error_unreachable">Der Server ist nicht erreichbar. Zum Teilen ist eine Verbindung nötig; es wird nicht später von selbst gesendet.</string>
+    <string name="share_error_too_soon">Bitte warten Sie einen Moment, bevor Sie erneut teilen.</string>
+    <string name="share_error_too_large">Das ist zum Teilen zu lang.</string>
+    <string name="share_error_too_large_rubric">Das ist zum Teilen zu lang. Lassen Sie die Beschreibungen weg.</string>
+    <string name="share_error_disabled">Teilen ist zurzeit ausgeschaltet.</string>
+    <string name="share_error_update_app">Zum Teilen bitte die App aktualisieren.</string>
+    <string name="share_error_other">Das hat nicht funktioniert. Versuchen Sie es erneut.</string>
+    <string name="share_error_name">Verwenden Sie 1 bis 120 Zeichen.</string>
+    <string name="share_error_short_text">Verwenden Sie höchstens 80 Zeichen.</string>
+    <string name="share_blocked_title">Das kann nicht geteilt werden</string>
+    <string name="share_blocked_missing">Es existiert nicht mehr.</string>
+    <string name="share_blocked_unreadable">Es konnte nicht gelesen werden. Versuchen Sie es erneut.</string>
+    <string name="share_blocked_draft">Dieses Raster ist ein Entwurf. Stellen Sie es fertig, verwenden Sie es für eine Bewertung und teilen Sie es dann.</string>
+    <string name="share_blocked_no_scale">Der Notenschlüssel fehlt. Wählen Sie zuerst einen Schlüssel.</string>
+    <string name="share_blocked_damaged">Etwas darin ist beschädigt oder unvollständig. Prüfen Sie es und versuchen Sie es erneut.</string>
+    <string name="share_blocked_no_grades">Fügen Sie zuerst eine Note hinzu.</string>
+    <string name="share_done_title">Ihre Kopie ist online</string>
+    <string name="share_done_review_title">Wartet auf Prüfung</string>
+    <string name="share_done_scale">Andere finden „%1$s“ unter Import › Notenschlüssel › %2$s. Wenn Sie den Schlüssel später ändern, teilen Sie ihn erneut.</string>
+    <string name="share_done_rubric">Andere finden „%1$s“ unter Import › Raster › %2$s. Wenn Sie das Raster später verbessern, teilen Sie es erneut.</string>
+    <string name="share_done_review_scale">„%1$s“ ist hochgeladen. Andere finden den Schlüssel nach der Prüfung unter Import › Notenschlüssel › %2$s.</string>
+    <string name="share_done_review_rubric">„%1$s“ ist hochgeladen. Andere finden das Raster nach der Prüfung unter Import › Raster › %2$s.</string>
+    <string name="share_done_review_hint">Geteiltes aus einem Konto erscheint sofort.</string>
+    <string name="share_error_blocked_word">„%1$s“ kann nicht geteilt werden. Ändern Sie es und versuchen Sie es erneut.</string>
+    <string name="share_error_blocked_word_rubric">„%1$s“ im Raster kann nicht geteilt werden. Ändern Sie es dort und versuchen Sie es erneut.</string>
+    <string name="share_error_blocked_word_scale">„%1$s“ im Notenschlüssel kann nicht geteilt werden. Ändern Sie es dort und versuchen Sie es erneut.</string>
+    <string name="share_contact">Fragen, oder soll etwas entfernt werden? Schreiben Sie an</string>
+    <string name="share_rules_line">Mit dem Teilen akzeptieren Sie die %1$s.</string>
+    <string name="share_rules_line_link">Regeln zum Teilen</string>
     <string name="old_app_import_failed">Ihre Daten aus der vorherigen Version konnten nicht geladen werden. Sie sind noch auf diesem Gerät, und die App versucht es beim nächsten Start erneut.</string>
     <string name="export_save_dialog_title">Datei speichern</string>
     <string name="export_results_title">Ergebnisse exportieren</string>
@@ -1467,11 +1527,11 @@
         <item quantity="other">Gelöschte Noten können nicht wiederhergestellt werden.</item>
     </plurals>
     <string name="sync_set_aside_delete_confirm">Löschen</string>
-    <!-- The sharing rules step (#298); the other sharing texts are not translated yet. "Shared by" is the label on screen. -->
+    <!-- The sharing rules step (#298). "Geteilt von" is the label of share_shared_by on screen. -->
     <string name="rules_title">Regeln zum Teilen</string>
     <string name="rules_changed">Die Regeln haben sich geändert</string>
     <string name="rules_public">Alles, was Sie teilen, ist öffentlich. Andere dürfen es für ihren Unterricht kostenlos kopieren und ihre Kopie ändern. Diese Kopien bleiben, auch wenn Sie das Teilen beenden.</string>
-    <string name="rules_linked">Was Sie teilen, ist durch einen zufälligen Code miteinander verknüpft, damit andere Sie blockieren können. Ein Name unter „Shared by“ bei einem Eintrag verrät auch, wer die anderen geteilt hat.</string>
+    <string name="rules_linked">Was Sie teilen, ist durch einen zufälligen Code miteinander verknüpft, damit andere Sie blockieren können. Ein Name unter „Geteilt von“ bei einem Eintrag verrät auch, wer die anderen geteilt hat.</string>
     <string name="rules_adult">Zum Teilen müssen Sie mindestens 18 Jahre alt sein.</string>
     <string name="rules_own_work">Teilen Sie nur, was Sie selbst geschrieben haben oder weitergeben dürfen.</string>
     <string name="rules_no_people">Keine Namen von Schülerinnen, Schülern oder anderen Personen und keine Angaben zu ihnen.</string>
@@ -1482,6 +1542,175 @@
     <string name="rules_cancel">Abbrechen</string>
     <string name="rules_close">Schließen</string>
     <string name="rules_not_saved">Das konnte nicht gespeichert werden. Versuchen Sie es noch einmal.</string>
+    <string name="share_snackbar_online">„%1$s“ ist online.</string>
+    <string name="share_snackbar_review">„%1$s“ ist hochgeladen und wartet auf Prüfung.</string>
+    <string name="share_snackbar_failed">„%1$s“ konnte nicht geteilt werden.</string>
+    <string name="mine_menu">Meine geteilten Inhalte</string>
+    <string name="mine_title">Meine geteilten Inhalte</string>
+    <string name="mine_note">Kopien, die Sie online gestellt haben. Wenn Sie Ihr eigenes Raster oder Ihren Notenschlüssel ändern, ändern sie sich nicht. Beenden Sie das Teilen, behalten alle, die schon importiert haben, ihre Kopie.</string>
+    <string name="mine_empty">Hier ist nichts. Angezeigt wird nur, was von diesem Gerät oder mit Ihrem Konto geteilt wurde.</string>
+    <string name="mine_loading">Ihre geteilten Inhalte werden geladen</string>
+    <string name="mine_kind_scale">Notenschlüssel</string>
+    <string name="mine_kind_rubric">Raster</string>
+    <string name="mine_waiting">Wartet auf Prüfung</string>
+    <string name="mine_not_in_search">noch nicht in der Suche</string>
+    <string name="mine_stop">Beenden</string>
+    <string name="mine_stop_cd">Teilen von „%1$s“ beenden</string>
+    <string name="mine_stop_title">Teilen von „%1$s“ beenden?</string>
+    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
+    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigenes Raster bleibt, wie es ist.</string>
+    <string name="mine_stop_confirm">Teilen beenden</string>
+    <string name="mine_stopping">Wird beendet…</string>
+    <string name="mine_stop_failed">Das Teilen konnte nicht beendet werden. Versuchen Sie es später erneut.</string>
+    <string name="mine_sign_in_again">Ihre Anmeldung ist beendet. Melden Sie sich erneut an.</string>
+    <string name="mine_snackbar_stopped">„%1$s“ wird nicht mehr geteilt.</string>
+    <string name="mine_snackbar_stop_failed">Das Teilen von „%1$s“ konnte nicht beendet werden.</string>
+    <string name="report_title_scale">Diesen Notenschlüssel melden</string>
+    <string name="report_title_rubric">Dieses Raster melden</string>
+    <string name="report_reason_person">Nennt Schüler oder andere Personen</string>
+    <string name="report_reason_person_hint">Diese prüfen wir zuerst.</string>
+    <string name="report_reason_offensive">Ist beleidigend oder Spam</string>
+    <string name="report_reason_other">Etwas anderes</string>
+    <string name="report_send">Meldung senden</string>
+    <string name="report_sending">Wird gesendet…</string>
+    <string name="report_sent">Meldung gesendet. Danke.</string>
+    <string name="report_already">Sie haben das bereits gemeldet.</string>
+    <string name="report_failed">Die Meldung konnte nicht gesendet werden.</string>
+    <string name="report_person_about">%1$s (hat „%2$s“ geteilt)</string>
+    <string name="report_person_about_unnamed">Die Person, die „%1$s“ geteilt hat</string>
+    <string name="report_person_reason_person">Teilt Namen von Schülern oder anderen Personen</string>
+    <string name="report_person_reason_offensive">Teilt Beleidigendes oder Spam</string>
+    <string name="moderation_action">Melden oder blockieren</string>
+    <string name="moderation_hide_scale">Diesen Notenschlüssel ausblenden</string>
+    <string name="moderation_hide_rubric">Dieses Raster ausblenden</string>
+    <string name="moderation_report_person">Diese Person melden</string>
+    <string name="moderation_block_person">Diese Person blockieren</string>
+    <string name="moderation_block_hint">Blendet aus, was sie teilt</string>
+    <string name="moderation_no_name">Kein Name angegeben</string>
+    <string name="moderation_block_title">Diese Person blockieren?</string>
+    <string name="moderation_block_body_scale">Blendet auf diesem Gerät aus, was vom selben Konto oder von derselben Installation wie dieser Notenschlüssel geteilt wurde. Schon importierte Kopien bleiben. Die Person erfährt nichts davon.</string>
+    <string name="moderation_block_body_rubric">Blendet auf diesem Gerät aus, was vom selben Konto oder von derselben Installation wie dieses Raster geteilt wurde. Schon importierte Kopien bleiben. Die Person erfährt nichts davon.</string>
+    <string name="moderation_block_report_hint">Damit etwas für alle entfernt wird, melden Sie es.</string>
+    <string name="moderation_block_confirm">Blockieren</string>
+    <string name="moderation_hidden_snackbar">„%1$s“ ist ausgeblendet.</string>
+    <string name="moderation_blocked_snackbar">%1$s ist blockiert.</string>
+    <string name="moderation_blocked_unnamed_snackbar">Diese Person ist blockiert.</string>
+    <string name="moderation_not_saved">Das konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
+    <plurals name="moderation_hidden_count">
+        <item quantity="one">%1$d Inhalt ist ausgeblendet.</item>
+        <item quantity="other">%1$d Inhalte sind ausgeblendet.</item>
+    </plurals>
+    <string name="moderation_list_title">Ausgeblendet und blockiert</string>
+    <string name="moderation_list_link_count">Ausgeblendet und blockiert (%1$d)</string>
+    <string name="moderation_list_blocked_from">Blockiert über „%1$s“ · %2$s</string>
+    <string name="moderation_list_hidden_on">%1$s · ausgeblendet am %2$s</string>
+    <string name="moderation_list_unblock">Entsperren</string>
+    <string name="moderation_list_unblock_cd">Blockierung von %1$s aufheben, blockiert über „%2$s“</string>
+    <string name="moderation_list_show">Einblenden</string>
+    <string name="moderation_list_show_cd">„%1$s“ wieder einblenden</string>
+    <string name="moderation_list_note">Nur auf diesem Gerät ausgeblendet.</string>
+    <string name="moderation_list_empty">Nichts ausgeblendet oder blockiert</string>
+    <string name="moderation_list_done">Fertig</string>
+    <string name="country_field_label">Land</string>
+    <string name="country_field_placeholder">Land wählen</string>
+    <string name="country_field_missing">Bitte ein Land angeben</string>
+    <string name="country_search_label">Suchen</string>
+    <string name="country_search_empty">Kein Land gefunden</string>
+    <string name="shared_import_title">Import</string>
+    <string name="shared_rules_link">Regeln zum Teilen</string>
+    <string name="shared_part_group">Was importieren</string>
+    <string name="shared_part_scales">Notenschlüssel</string>
+    <string name="shared_part_rubrics">Raster</string>
+    <string name="shared_search_scales">Nach Name oder Ort suchen</string>
+    <string name="shared_search_rubrics">Nach Name, Fach oder Ort suchen</string>
+    <string name="shared_search_scales_hint">Zum Beispiel: Punkte</string>
+    <string name="shared_search_rubrics_hint">Zum Beispiel: mündlich</string>
+    <string name="shared_section_official">Offiziell</string>
+    <string name="shared_section_teachers">Von Lehrkräften geteilt</string>
+    <string name="shared_no_account">Kein Konto nötig.</string>
+    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was Lehrkräfte geteilt haben.</string>
+    <string name="shared_empty">Für dieses Land wurde noch nichts geteilt</string>
+    <string name="shared_nothing_found">Nichts gefunden</string>
+    <string name="shared_error_unreachable">Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.</string>
+    <string name="shared_error_not_found">Dieser Inhalt wird nicht mehr geteilt</string>
+    <string name="shared_error_newer_app">Zum Öffnen bitte die App aktualisieren</string>
+    <string name="shared_error_other">Etwas ist schiefgelaufen</string>
+    <string name="shared_close">Schließen</string>
+    <string name="shared_retry">Erneut versuchen</string>
+    <string name="shared_context_scale">Geteilter Notenschlüssel · %1$s</string>
+    <string name="shared_context_rubric">Geteiltes Raster · %1$s</string>
+    <string name="shared_by">Geteilt von %1$s</string>
+    <string name="shared_criteria_header">Kriterien</string>
+    <string name="shared_grades_header">Noten</string>
+    <string name="shared_scale_card">Notenschlüssel: %1$s</string>
+    <string name="shared_descriptors">Beschreibungen</string>
+    <string name="shared_descriptors_written">%1$d von %2$d ausgefüllt</string>
+    <string name="shared_descriptor_empty">Nicht ausgefüllt</string>
+    <string name="shared_preview_hint">Wählen Sie einen Eintrag, um ihn hier zu sehen.</string>
+    <string name="shared_back">Zurück</string>
+    <string name="shared_find_title">Geteilte Raster finden</string>
+    <string name="shared_find_body">Sehen, was andere Lehrkräfte teilen</string>
+    <plurals name="shared_rubric_count">
+        <item quantity="one">%1$d geteiltes Raster</item>
+        <item quantity="other">%1$d geteilte Raster</item>
+    </plurals>
+    <plurals name="shared_grade_count">
+        <item quantity="one">%1$d Note</item>
+        <item quantity="other">%1$d Noten</item>
+    </plurals>
+    <plurals name="shared_criteria_count">
+        <item quantity="one">%1$d Kriterium</item>
+        <item quantity="other">%1$d Kriterien</item>
+    </plurals>
+    <plurals name="shared_level_count">
+        <item quantity="one">%1$d Stufe</item>
+        <item quantity="other">%1$d Stufen</item>
+    </plurals>
+    <string name="date_day_month">%1$s. %2$s</string>
+    <string name="date_day_month_year">%1$s. %2$s %3$s</string>
+    <string name="date_day_long_month_year">%1$s. %2$s %3$s</string>
+    <string-array name="shared_months">
+        <item>Jan.</item>
+        <item>Feb.</item>
+        <item>März</item>
+        <item>Apr.</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>Aug.</item>
+        <item>Sept.</item>
+        <item>Okt.</item>
+        <item>Nov.</item>
+        <item>Dez.</item>
+    </string-array>
+    <string name="shared_import_copy">Kopie importieren</string>
+    <string name="shared_import_again">Erneut importieren</string>
+    <string name="shared_open_mine">Meine Kopie öffnen</string>
+    <string name="shared_own_title">Das haben Sie schon</string>
+    <string name="shared_own_body_dated">Importiert am %1$s. Ihre Kopie kann inzwischen anders sein.</string>
+    <string name="shared_own_body">Ihre Kopie kann inzwischen anders sein.</string>
+    <string name="shared_scale_reused">Sie haben ihn schon. Er wird nicht doppelt hinzugefügt.</string>
+    <string name="shared_import_not_saved">Die Kopie konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
+    <string name="shared_imported">Importiert. Diese Kopie können Sie ändern.</string>
+    <string name="shared_imported_open">Öffnen</string>
+    <string name="shared_provenance_place">Herkunft: %1$s, %2$s</string>
+    <string name="shared_provenance_country">Herkunft: %1$s</string>
+    <string name="shared_provenance_scale">Aus einem geteilten Notenschlüssel importiert</string>
+    <string name="shared_provenance_rubric">Aus einem geteilten Raster importiert</string>
+    <string-array name="shared_full_months">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>März</item>
+        <item>April</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>August</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Dezember</item>
+    </string-array>
 
     <!-- Example rubrics (#350). content_language is never shown: it is the language of this file, by which the app asks for texts from elsewhere. -->
     <string name="content_language">de</string>

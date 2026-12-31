@@ -27,7 +27,7 @@ import de.felixlf.gradingscale2.core.ui.resources.share_done_scale
 import de.felixlf.gradingscale2.core.ui.resources.share_done_title
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.country.Countries
+import de.felixlf.gradingscale2.uicomponents.country.countryName
 import de.felixlf.gradingscale2.uicomponents.sharing.SharingContactLine
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -35,13 +35,13 @@ import org.jetbrains.compose.resources.stringResource
 /** Where others find the copy, or that it waits for a review. */
 @Composable
 internal fun ShareDoneContent(done: ShareUIState.Done, onDone: () -> Unit = {}, onMySharedItems: () -> Unit = {}) {
-    val countryName = Countries.byCode(done.country)?.name ?: done.country
+    val country = countryName(done.country)
     ShareColumn(
         title = stringResource(if (done.waitsForReview) Res.string.share_done_review_title else Res.string.share_done_title),
         icon = if (done.waitsForReview) Icons.Rounded.Sync else Icons.Rounded.Check,
     ) {
         Text(
-            text = stringResource(placeOf(done), done.name, countryName),
+            text = stringResource(placeOf(done), done.name, country),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )

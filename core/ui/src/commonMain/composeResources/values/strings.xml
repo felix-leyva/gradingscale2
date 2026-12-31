@@ -1458,6 +1458,10 @@
         <item quantity="one">%1$d level</item>
         <item quantity="other">%1$d levels</item>
     </plurals>
+    <!-- Dates: day as a number, the name of the month (from the two month lists), year. -->
+    <string name="date_day_month">%1$s %2$s</string>
+    <string name="date_day_month_year">%1$s %2$s %3$s</string>
+    <string name="date_day_long_month_year">%1$s %2$s %3$s</string>
     <string-array name="shared_months">
         <item>Jan</item>
         <item>Feb</item>

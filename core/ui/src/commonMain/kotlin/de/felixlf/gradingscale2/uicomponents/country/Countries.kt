@@ -1,39 +1,28 @@
 package de.felixlf.gradingscale2.uicomponents.country
 
-import de.felixlf.gradingscale2.entities.sharing.SearchKey
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-
+/** ISO 3166-1. A share stores the code; the name is the one in the language of the app's texts. */
 object Countries {
-    /** By name, with accented letters where their base letter is. */
-    val all: ImmutableList<CountryOption> = countryTable.sortedBy { SearchKey.of(it.name) }.toImmutableList()
+    private val english by lazy { CountryCatalog(countryTable) }
+    private val german by lazy { CountryCatalog(namedBy(germanCountryNames)) }
+    private val spanish by lazy { CountryCatalog(namedBy(spanishCountryNames)) }
 
-    private val byCode: Map<String, CountryOption> = countryTable.associateBy { it.code }
+    private val codes: Set<String> = countryTable.map { it.code }.toSet()
 
-    private val nameKeys: Map<String, String> = countryTable.associate { it.code to countrySearchKey(it.name) }
-
-    private val aliasKeys: Map<String, List<String>> = countryAliases.mapValues { (_, aliases) -> aliases.map(::countrySearchKey) }
-
-    fun byCode(code: String): CountryOption? = byCode[code]
-
-    /** The country which [name] is the whole name of, or another name of; null for anything else. */
-    fun named(name: String): CountryOption? {
-        val key = countrySearchKey(name)
-        return all.find { nameKeys.getValue(it.code) == key || key in aliasKeys[it.code].orEmpty() }
+    /** [language] is the `content_language` of the texts, never the device's by itself; English for any other. */
+    fun inLanguage(language: String): CountryCatalog = when (language) {
+        "de" -> german
+        "es" -> spanish
+        else -> english
     }
+
+    fun isCountry(code: String): Boolean = code in codes
 
     /**
-     * The countries for what was typed, whatever its case and accents: first one which is also known by exactly that
-     * ("UK"), then names which start with it, then names which contain it.
+     * The country which [name] is the whole English name of, or another name of ([countryAliases]); null for anything
+     * else. Not by the app's language: the older public grade scales are filed under English names.
      */
-    fun matching(query: String): ImmutableList<CountryOption> {
-        val key = countrySearchKey(query)
-        if (key.isEmpty()) return all
-        val known = all.filter { key in aliasKeys[it.code].orEmpty() }
-        val starting = all.filter { country -> keysOf(country).any { it.startsWith(key) } }
-        val containing = all.filter { key in nameKeys.getValue(it.code) }
-        return (known + starting + containing).distinct().toImmutableList()
-    }
+    fun named(name: String): CountryOption? = english.named(name)
 
-    private fun keysOf(country: CountryOption): List<String> = listOf(nameKeys.getValue(country.code)) + aliasKeys[country.code].orEmpty()
+    private fun namedBy(names: Map<String, String>): List<CountryOption> =
+        countryTable.map { CountryOption(it.code, names.getValue(it.code)) }
 }

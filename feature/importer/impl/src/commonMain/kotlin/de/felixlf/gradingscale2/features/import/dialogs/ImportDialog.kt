@@ -32,6 +32,7 @@ import de.felixlf.gradingscale2.entities.models.remote.GradeDTO
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import de.felixlf.gradingscale2.uicomponents.country.localizedCountries
 import de.felixlf.gradingscale2.utils.fractionToPercentText
 import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
@@ -83,7 +84,11 @@ internal fun ImportDialogContent(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = stringResource(Res.string.import_dialog_country_scale, gradeScale.country, gradeScale.gradeScaleName),
+                text = stringResource(
+                    Res.string.import_dialog_country_scale,
+                    localizedCountries().shownName(gradeScale.country),
+                    gradeScale.gradeScaleName,
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
