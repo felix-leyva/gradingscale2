@@ -178,7 +178,8 @@ class SdkSignInMethodsTest {
         val sut = signedIn()
         val answers = mapOf(
             "popup-closed-by-user" to ChangeSignInError.Cancelled,
-            "web-context-canceled" to ChangeSignInError.Cancelled,
+            "user-cancelled" to ChangeSignInError.Cancelled,
+            "browser-not-opened" to ChangeSignInError.Failed(AccountError.Unexpected("browser-not-opened")),
             "popup-blocked" to ChangeSignInError.PopupBlocked,
             "requires-recent-login" to ChangeSignInError.NeedsFreshSignIn,
             "email-already-in-use" to ChangeSignInError.UsedByAnotherAccount,

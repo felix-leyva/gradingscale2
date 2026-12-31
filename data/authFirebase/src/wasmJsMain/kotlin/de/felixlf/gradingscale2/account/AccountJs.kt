@@ -27,7 +27,7 @@ internal fun googleJsClientId(auth: AccountJsAuth): String? = js("String(auth.ap
 
 /**
  * Adds the script which asks Google. Not in index.html, because that is in every build and the file only in one with
- * accounts. Adding it again after a failed load tries again, and does nothing if it is there.
+ * accounts. Adding it again after a failed load tries again (seen in Chromium only), and does nothing if it is there.
  */
 internal fun loadGoogleJs(): Unit = js(
     """{
@@ -44,9 +44,12 @@ internal fun isGoogleJsLoaded(): Boolean = js("Boolean(window.gradingScaleGoogle
 /** Opens Google's page before it returns, so call it straight from the click. The proof is for [googleJsCredential]. */
 internal fun askGoogleJs(clientId: String): Promise<JsAny?> = js("window.gradingScaleGoogle.askGoogle(clientId)")
 
-/** From what [askGoogleJs] gave: the ID token was checked there, so it says nothing about the person but the email. */
-internal fun googleJsCredential(proof: JsAny?): JsAny = js(
-    "new firebase.auth.OAuthProvider('google.com').credential({ idToken: proof.idToken, rawNonce: proof.rawNonce })",
+/**
+ * From what [askGoogleJs] gives: the ID token was checked there, so it says nothing about the person but the email. Made
+ * within the promise, so that an exception of the SDK is a rejection.
+ */
+internal fun googleJsCredential(proof: Promise<JsAny?>): Promise<JsAny?> = js(
+    """proof.then(({ idToken, rawNonce }) => new firebase.auth.OAuthProvider('google.com').credential({ idToken, rawNonce }))""",
 )
 
 /**

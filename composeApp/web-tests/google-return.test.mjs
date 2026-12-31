@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { appAddress } from '../src/accountWebResources/google-return-app.js';
 import { returnTexts } from '../src/accountWebResources/page-texts.js';
 
 const read = (file) => readFileSync(new URL(`../src/accountWebResources/${file}`, import.meta.url), 'utf8');
@@ -13,8 +14,12 @@ const script = read('google-return.js').replaceAll('import(', 'load(');
  * Runs the script for an answer which the page that asked takes or not, in a browser which cannot load
  * `missing` and still waits for `loading`.
  */
-async function open({ languages = ['en'], isTaken = true, missing = [], loading = [] } = {}) {
-    const elements = { message: { textContent: '' }, 'without-texts': { hidden: true } };
+async function open({
+    languages = ['en'], isTaken = true, missing = [], loading = [], state = 'web.s', hostname = 'localhost',
+} = {}) {
+    const taps = [];
+    const button = { textContent: 'GradingScale', hidden: true, addEventListener: (type, tap) => { taps.push(tap); } };
+    const elements = { message: { textContent: '' }, 'without-texts': { hidden: true }, 'to-app': button };
     const document = { documentElement: { lang: 'en' }, title: 'GradingScale', getElementById: (id) => elements[id] };
     const steps = [];
     const window = { close: () => { steps.push('close'); } };
@@ -23,14 +28,20 @@ async function open({ languages = ['en'], isTaken = true, missing = [], loading 
         if (missing.includes(file)) throw new TypeError('not loaded');
         if (loading.includes(file)) await new Promise(() => {});
         const module = await import(`../src/accountWebResources/${file}`);
-        return file === './google-signin.js' ? { handOver: async () => isTaken } : module;
+        if (file !== './google-signin.js') return module;
+        return { handOver: async () => { steps.push('page'); return isTaken; } };
     };
     vm.runInNewContext(script, {
         document,
         window,
         load,
         navigator: { languages },
-        location: { hash: '#state=web.s&id_token=a.b.c', pathname: '/google-return.html' },
+        location: {
+            hash: `#state=${state}&id_token=a.b.c`,
+            pathname: '/google-return.html',
+            hostname,
+            set href(address) { steps.push(address); },
+        },
         history: { replaceState: (state, title, address) => { steps.push(address); } },
     });
     await new Promise((resolve) => { setTimeout(resolve, 50); });
@@ -40,13 +51,15 @@ async function open({ languages = ['en'], isTaken = true, missing = [], loading 
         hasFallback: !elements['without-texts'].hidden,
         language: document.documentElement.lang,
         title: document.title,
+        button: button.hidden ? null : button.textContent,
+        tap: () => { taps.forEach((tap) => tap()); return steps.at(-1); },
     };
 }
 
 test('the address loses the answer before anything is loaded', async () => {
     const { steps } = await open();
 
-    assert.deepEqual(steps, ['/google-return.html', 'load', 'load', 'load', 'close']);
+    assert.deepEqual(steps, ['/google-return.html', 'load', 'load', 'load', 'load', 'page', 'close']);
 });
 
 test('speaks the first of its languages which the browser prefers', async () => {
@@ -91,4 +104,68 @@ test('without its texts the page still hands the answer over, and says in all la
     }
     const fallback = /<div id="without-texts" hidden>([\s\S]*?)<\/div>/.exec(read('google-return.html'))[1];
     for (const language of ['en', 'de', 'es']) assert.match(fallback, new RegExp(`<p lang="${language}">\\S`));
+});
+
+const intent = (parameters, app) =>
+    `intent://google-return.invalid/answer?${parameters}#Intent;scheme=https;package=${app};end`;
+
+test('an answer to the app goes to the app at once and with each tap, and to no page', async () => {
+    const address = intent('state=app.s&id_token=a.b.c', 'de.felixlf.gradingscale.dev');
+    for (const language of ['en', 'de', 'es']) {
+        const shown = await open({ state: 'app.s', languages: [language] });
+
+        assert.deepEqual(shown.steps, ['/google-return.html', 'load', 'load', address]);
+        assert.equal(shown.button, returnTexts[language].toApp);
+        assert.equal(shown.message, returnTexts[language].appDoesNotOpen);
+        assert.equal(shown.hasFallback, false);
+        shown.steps.length = 0;
+        assert.equal(shown.tap(), address);
+    }
+});
+
+test('the way to the app does not wait for the texts', async () => {
+    for (const texts of [{ missing: ['./page-texts.js'] }, { loading: ['./page-texts.js'] }]) {
+        const shown = await open({ state: 'app.s', ...texts });
+
+        assert.match(shown.steps.at(-1), /^intent:/);
+        assert.equal(shown.button, 'GradingScale');
+        assert.equal(shown.hasFallback, false);
+    }
+});
+
+test('an answer to a page shows no way to the app', async () => {
+    for (const state of ['web.s', 'webapp.s', 'App.s']) {
+        const shown = await open({ state, isTaken: false });
+
+        assert.equal(shown.button, null, state);
+        assert.equal(shown.steps.some((step) => step.startsWith('intent:')), false, state);
+    }
+});
+
+test('only the page on this computer names the development app', () => {
+    const apps = {
+        'gradingscale2.web.app': 'de.felixlf.gradingscale',
+        'localhost.example.com': 'de.felixlf.gradingscale',
+        'example.localhost': 'de.felixlf.gradingscale',
+        '': 'de.felixlf.gradingscale',
+        localhost: 'de.felixlf.gradingscale.dev',
+        '127.0.0.1': 'de.felixlf.gradingscale.dev',
+    };
+    for (const [hostname, app] of Object.entries(apps)) {
+        assert.equal(appAddress('#state=app.s&id_token=a.b.c', hostname), intent('state=app.s&id_token=a.b.c', app), hostname);
+    }
+});
+
+test('the app gets the state with the token or the error, and nothing which could change the way', () => {
+    const app = 'de.felixlf.gradingscale';
+    const address = (fragment) => appAddress(fragment, 'gradingscale2.web.app');
+
+    assert.equal(address('#authuser=0&state=app.s&error=access_denied&id_token=a.b.c'), intent('state=app.s&error=access_denied', app));
+    assert.equal(
+        address('#state=app.s%3Bpackage%3Dcom.other%23Intent&id_token=a%26b%3Bend'),
+        intent('state=app.s%3Bpackage%3Dcom.other%23Intent&id_token=a%26b%3Bend', app),
+    );
+    for (const nobodys of ['#state=web.app.s&id_token=a.b.c', '#state=app.s', '#id_token=a.b.c', '#app.', '']) {
+        assert.equal(address(nobodys), null, nobodys);
+    }
 });

@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.AuthInitializerImpl
 import de.felixlf.gradingscale2.AuthTokenProviderImpl
 import de.felixlf.gradingscale2.account.ForegroundActivity
 import de.felixlf.gradingscale2.account.GitLiveAccountGateway
+import de.felixlf.gradingscale2.account.PendingGoogleAnswer
 import de.felixlf.gradingscale2.account.SdkAccountService
 import de.felixlf.gradingscale2.account.accountAuth
 import de.felixlf.gradingscale2.account.accountScope
@@ -45,12 +46,17 @@ private fun provideForegroundActivity(context: Context): ForegroundActivity =
 private fun provideAccountService(
     context: Context,
     foreground: ForegroundActivity,
+    pendingGoogleAnswer: PendingGoogleAnswer,
     marker: SignedInAccountDao,
 ): AccountService {
     val auth = accountAuth(context)
     val native = nativeAccountAuth()
     return SdkAccountService(
-        gateway = GitLiveAccountGateway(auth, googleSignInOrNull(context, foreground, native), passwordRemoval(native)),
+        gateway = GitLiveAccountGateway(
+            auth,
+            googleSignInOrNull(context, foreground, pendingGoogleAnswer, native),
+            passwordRemoval(native),
+        ),
         marker = marker,
         scope = accountScope(),
     ).onlyTestAccounts()
@@ -62,5 +68,7 @@ internal actual fun authPlatformModule(): Module =
         single { create(::provideAuthTokenProvider) }
         // At start, or it would miss the first Activity
         single(createdAtStart = true) { create(::provideForegroundActivity) }
+        // One for the sign-in, which waits, and for the Activity, which gets the answer
+        single<PendingGoogleAnswer>()
         single { create(::provideAccountService) }
     }

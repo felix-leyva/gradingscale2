@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -18,6 +19,7 @@ class AccountWebResourcesTest {
         "desktop-signin.html",
         "google-return.html",
         "google-return.js",
+        "google-return-app.js",
         "google-signin.js",
         "google-signin-app.js",
         "google-signin-request.js",
@@ -43,6 +45,27 @@ class AccountWebResourcesTest {
         assertTrue("window.gradingScaleGoogle = " in script && "window.gradingScaleGoogle.askGoogle(" in signIn)
         assertFalse("google-signin" in File("src/wasmJsMain/resources/index.html").readText())
     }
+
+    /** The page opens the app with an address which the manifest and the state of each attempt have to repeat (#279). */
+    @Test
+    fun `the page for Google's answer and the Android app agree on the way back`() {
+        val page = File("src/accountWebResources/google-return-app.js").readText()
+        val target = File("../androidApp/src/main/AndroidManifest.xml").readText()
+            .substringAfter(".account.GoogleReturnActivity\"").substringBefore("</activity>").substringAfter("<data")
+        val attempt = File("../data/authFirebase/src/androidMain/kotlin/de/felixlf/gradingscale2/account/GoogleAttempt.kt").readText()
+        val publishedId = File("../gradle/libs.versions.toml").readText().valueOf("""(?m)^androidApplicationId = "([^"]*)"""")
+        fun constant(name: String) = page.valueOf("const $name = '([^']*)'")
+        fun data(name: String) = target.valueOf("""android:$name="([^"]*)"""")
+
+        assertEquals(publishedId, constant("RELEASED_APP"))
+        assertEquals("$publishedId.dev", constant("DEVELOPMENT_APP"))
+        assertEquals(constant("APP_TARGET"), data("host") + data("path"))
+        assertEquals("https", data("scheme"))
+        assertTrue("#Intent;scheme=https;" in page)
+        assertTrue("\"${constant("APP_STATE")}\${" in attempt)
+    }
+
+    private fun String.valueOf(pattern: String): String = assertNotNull(Regex(pattern).find(this), pattern).groupValues[1]
 
     @Test
     fun `the pages are where the switch can leave them out`() {

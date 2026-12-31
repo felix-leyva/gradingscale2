@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
-        Lets Firebase Auth find a browser, so that Google's sign-in opens in a tab over the app and not in the browser
+        Lets the app find a browser, so that Google's sign-in opens in a tab over the app and not in the browser
         app (#279). Without it Android 11 and newer hide the browsers from the app.
     -->
     <queries>
@@ -44,6 +44,29 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Google's answer to the sign-in, from google-return.html of the web app (#279; google-return-app.js there has the
+            same address). The page names this package, so only our app gets it, and nobody can own the host. Any page can
+            start this Activity: a build without accounts has it off, and verify<Variant>GoogleReturn checks that.
+        -->
+        <activity
+            android:name="de.felixlf.gradingscale2.account.GoogleReturnActivity"
+            android:enabled="${accountFeatures}"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="google-return.invalid"
+                    android:path="/answer"
+                    android:scheme="https" />
             </intent-filter>
         </activity>
     </application>

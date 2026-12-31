@@ -152,19 +152,20 @@ curl -I http://localhost:8082/your-app.wasm
 The web app's Google sign-in (only in a build with accounts) does not use `/__/auth/`. It asks Google itself, as the page of the desktop app does, and needs the two settings of the next section. `nginx.conf` still forwards `/__/auth/` to the Firebase project's pages, for the links in Firebase's emails (confirm an address, set a new password) when they lead to this domain.
 
 - Firebase console → Authentication → Settings → Authorized domains: add the public domain of the web app.
-- The redirect URIs which end in `/__/auth/handler` on Google's OAuth web client: the web app no longer needs one. Leave those which are there: the Android app still signs in with Google through Firebase's own page.
+- The redirect URIs which end in `/__/auth/handler` on Google's OAuth web client: no app of this version needs one, Android neither. Leave those which are there for apps built earlier.
 
 nginx looks up `gradingscale-9380c.firebaseapp.com` when it starts, so the container needs DNS and will not start without it.
 
-## Sign-in of the desktop app (`/desktop-signin`)
+## Sign-in of the desktop and the Android app (`/desktop-signin`, `/google-return.html`)
 
 The desktop app signs in with Google on a page of this site, which hands the sign-in back to the app on the teacher's computer. The page is part of the web build only with `-Pgradingscale.accountFeatures=true`; without it `/desktop-signin` is a 404. Do not use that property for a release (#225).
 
 - The page reads `firebase-config.js`, which must be there. It asks Google itself, for the email address only, and does not use `/__/auth/`. This is also what the web app's own Google sign-in needs:
   1. `googleClientId` in `firebase-config.js`: the client id of Google's OAuth web client. Without it the page says "Sign-in is not set up on this website." and the web app has no Google button.
   2. That client's authorized redirect URIs: add `https://<domain>/google-return.html`. Google sends its answer there, so an older copy of that page must not stay on the server.
+- The Android app opens Google's page in a browser tab and gets the answer through `/google-return.html` of this site, which opens the app again. So publish the site with accounts before an Android build which names it, and use the same OAuth client: the app takes it from `google-services.json`.
 - If the web API key is restricted to websites, allow this site and the `authDomain`, where the links in Firebase's emails lead.
-- The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` (environment variable, or `local.properties`; `https://…`) in a production build, which refuses an address of this computer. A development build accepts only an address of this computer. Without it the desktop app shows no Google button.
+- The desktop and the Android build take the site's address from `GRADINGSCALE_WEB_APP_URL` (environment variable, or `local.properties`; `https://…`) in a production build, which refuses an address of this computer. A development build accepts only an address of this computer. Without it these apps show no Google button.
 
 ## Security Considerations
 

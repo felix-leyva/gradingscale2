@@ -12,20 +12,18 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ForegroundActivityTest {
     private val sut = ForegroundActivity()
     private val app = Activity()
-    private val hidden = Activity()
-    private val cancelled = SdkFailure("cancelled").left()
+    private val other = Activity()
+    private var returns = 0
 
-    private suspend fun shownOn(): Either<SdkFailure, Activity> = sut.showDialog { it.right() }
+    private suspend fun shownOn(): Either<SdkFailure, Activity> = sut.show(onReturn = { returns++ }) { it.right() }
 
-    private fun TestScope.openDialog(answer: CompletableDeferred<String>) =
-        async { sut.showDialog { answer.await().right() } }.also { runCurrent() }
+    private fun TestScope.openPage(answer: CompletableDeferred<String>) =
+        async { sut.show(onReturn = { returns++ }) { answer.await().right() } }.also { runCurrent() }
 
     @Test
     fun no_activity_shows_nothing() = runTest {
@@ -52,56 +50,91 @@ class ForegroundActivityTest {
     }
 
     @Test
-    fun an_activity_on_top_does_not_end_the_dialog() = runTest {
+    fun the_asked_activity_has_returned_once_something_covered_it() = runTest {
         sut.onActivityResumed(app)
         val answer = CompletableDeferred<String>()
-        val dialog = openDialog(answer)
+        val page = openPage(answer)
 
-        sut.onActivityResumed(hidden)
-        runCurrent()
-        assertFalse(dialog.isCompleted)
-        sut.onActivityDestroyed(hidden)
-        runCurrent()
-        assertFalse(dialog.isCompleted)
+        sut.onActivityResumed(app)
+        assertEquals(0, returns, "nothing covered it")
+        sut.onActivityPaused(app)
+        assertEquals(0, returns, "still away")
+        sut.onActivityResumed(app)
+        assertEquals(1, returns)
 
         answer.complete("token")
-        assertEquals("token".right(), dialog.await())
+        assertEquals("token".right(), page.await(), "the page alone decides how it ends")
+    }
+
+    /** The call waited in the queue while the teacher left the app; Android may then not open the browser at all. */
+    @Test
+    fun an_activity_which_was_away_from_the_start_has_returned_when_it_resumes() = runTest {
+        sut.onActivityResumed(app)
+        sut.onActivityPaused(app)
+        val page = openPage(CompletableDeferred())
+        assertEquals(0, returns, "still away")
+
+        sut.onActivityResumed(other)
+        assertEquals(0, returns, "another one")
+        sut.onActivityResumed(app)
+
+        assertEquals(1, returns)
+        page.cancel()
     }
 
     @Test
-    fun destroying_the_asked_activity_ends_the_dialog_even_below_another() = runTest {
+    fun an_activity_which_came_back_before_the_page_is_not_away() = runTest {
         sut.onActivityResumed(app)
-        var isAsking = false
-        val dialog = async {
-            sut.showDialog<Unit> {
-                isAsking = true
-                try {
-                    CompletableDeferred<Nothing>().await()
-                } finally {
-                    isAsking = false
-                }
-            }
-        }
-        runCurrent()
-        assertTrue(isAsking)
-        sut.onActivityResumed(hidden)
+        sut.onActivityPaused(app)
+        sut.onActivityResumed(app)
+        val page = openPage(CompletableDeferred())
 
-        sut.onActivityDestroyed(app)
+        sut.onActivityPaused(other)
+        sut.onActivityResumed(app)
 
-        assertEquals(cancelled, dialog.await())
-        assertFalse(isAsking, "the dialog itself was cancelled too")
+        assertEquals(0, returns)
+        page.cancel()
     }
 
     @Test
-    fun a_token_that_arrived_survives_the_end_of_the_activity() = runTest {
+    fun another_activity_is_no_return() = runTest {
         sut.onActivityResumed(app)
-        val answer = CompletableDeferred<String>()
-        val dialog = openDialog(answer)
+        val page = openPage(CompletableDeferred())
 
-        answer.complete("token")
-        runCurrent()
+        sut.onActivityPaused(other)
+        sut.onActivityResumed(other)
+        sut.onActivityDestroyed(other)
+
+        assertEquals(0, returns)
+        page.cancel()
+    }
+
+    @Test
+    fun a_destroyed_activity_counts_as_returned_even_below_another() = runTest {
+        sut.onActivityResumed(app)
+        val page = openPage(CompletableDeferred())
+        sut.onActivityPaused(app)
+        sut.onActivityResumed(other)
+
+        sut.onActivityDestroyed(app)
         sut.onActivityDestroyed(app)
 
-        assertEquals("token".right(), dialog.await())
+        assertEquals(1, returns)
+        page.cancel()
+    }
+
+    @Test
+    fun a_page_which_ended_hears_nothing_more() = runTest {
+        sut.onActivityResumed(app)
+        val answer = CompletableDeferred<String>()
+        val page = openPage(answer)
+        answer.complete("token")
+        page.await()
+
+        sut.onActivityPaused(app)
+        sut.onActivityResumed(app)
+        sut.onActivityDestroyed(app)
+
+        assertEquals(0, returns)
     }
 }

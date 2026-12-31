@@ -62,7 +62,7 @@ class SdkAccountProfileTest {
         service()
         gateway.giveProfile(MAIL)
 
-        // As the SDK does for a browser tab whose caller has given up
+        // As the SDK does for a call whose caller has given up
         gateway.switchUser(MAIL)
 
         assertFalse(gateway.hasProfile(MAIL))
