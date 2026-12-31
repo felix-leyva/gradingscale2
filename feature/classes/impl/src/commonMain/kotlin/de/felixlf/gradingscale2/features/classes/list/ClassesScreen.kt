@@ -13,9 +13,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesCommand
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesSelection
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIEvent
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsCommand
 import de.felixlf.gradingscale2.features.classes.detail.ClassPane
 import de.felixlf.gradingscale2.features.classes.newclass.NewClassOverlayHost
 import de.felixlf.gradingscale2.features.classes.students.AllStudentsPane
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsViewModel
+import de.felixlf.gradingscale2.features.classes.students.ClassStudentWindows
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
@@ -26,8 +29,9 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The list of classes, first screen of the part Classes. Phone: the class cards, taps push routes (guarded). Desktop:
- * left navigation + the stateful pane of the selection. Owns the part's only snackbar host and the New class window;
- * ClassCreated (async, not guarded) closes the window and, on the phone, opens the new class.
+ * left navigation + the stateful pane of the selection. Owns the part's only snackbar host and the New class window.
+ * On desktop the student opened in a class is a dialog of this screen. ClassCreated (async, not
+ * guarded) closes the window and, on the phone, opens the new class.
  */
 @Composable
 internal fun ClassesScreen(
@@ -68,6 +72,9 @@ internal fun ClassesScreen(
             snackbarHost = snackbarHost,
         )
     } else {
+        // Keyed: AllStudentsPane has the unkeyed one in the same store, and a tap in a class must not open the student there.
+        val studentViewModel: AllStudentsViewModel = koinViewModel(key = "class-student")
+        val studentState by studentViewModel.uiState.collectAsStateWithLifecycle()
         ClassesDesktopContent(
             uiState = uiState,
             isArchivedExpanded = isArchivedExpanded,
@@ -75,7 +82,7 @@ internal fun ClassesScreen(
             onToggleArchived = { isArchivedExpanded = !isArchivedExpanded },
             onNewClass = { overlay = ClassesOverlay.NewClass(copyFromClassId = null) },
             modifier = modifier,
-            snackbarHost = snackbarHost,
+            snackbarHost = { if (studentState.selected == null) snackbarHost() },
         ) { selection ->
             when (selection) {
                 is ClassesSelection.Class -> ClassPane(
@@ -83,11 +90,13 @@ internal fun ClassesScreen(
                     onClosed = { viewModel.sendCommand(ClassesCommand.SelectNextActive(it)) },
                     onExportGrades = { overlay = ClassesOverlay.ExportGrades(it) },
                     onCopyToNewClass = { overlay = ClassesOverlay.NewClass(copyFromClassId = it) },
+                    onOpenStudent = { studentViewModel.sendCommand(AllStudentsCommand.Select(it)) },
                     onOpenEvaluation = { if (isResumed()) onOpenEvaluation(it) },
                 )
                 ClassesSelection.AllStudents -> AllStudentsPane()
             }
         }
+        ClassStudentWindows(studentState, layout, studentViewModel::sendCommand, snackbarHost)
     }
     when (val open = overlay) {
         null -> Unit

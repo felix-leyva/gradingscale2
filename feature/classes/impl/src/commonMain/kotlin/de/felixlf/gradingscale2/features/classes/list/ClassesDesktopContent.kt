@@ -72,6 +72,7 @@ private fun ClassesDesktopContentPreview(darkTheme: Boolean) = AppTheme(darkThem
                 onCommand = {},
                 onExportGrades = {},
                 onCopyToNewClass = {},
+                onOpenStudent = {},
                 onOpenEvaluation = {},
             )
         }

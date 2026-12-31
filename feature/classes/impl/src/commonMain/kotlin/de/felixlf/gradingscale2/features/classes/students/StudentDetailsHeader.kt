@@ -39,7 +39,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
-/** Title 22/28 (blank → "Name missing" in italic error colour) over "In 2 classes · grades in 2 evaluations"; phone ×. */
+/** Title 22/28 (blank → "Name missing" in italic error colour) over "In 2 classes · grades in 2 evaluations"; × of a sheet or dialog. */
 @Composable
 internal fun StudentDetailsHeader(student: SelectedStudentState, onClose: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

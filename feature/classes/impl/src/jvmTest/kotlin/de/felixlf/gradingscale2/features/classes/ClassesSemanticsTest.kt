@@ -3,10 +3,13 @@ package de.felixlf.gradingscale2.features.classes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.entities.features.classes.detail.SuggestionItem
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
@@ -35,8 +39,10 @@ import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopHeader
 import de.felixlf.gradingscale2.features.classes.detail.ClassPhoneContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassRouteDesktopContent
 import de.felixlf.gradingscale2.features.classes.detail.EvaluationRow
+import de.felixlf.gradingscale2.features.classes.detail.MembersTable
 import de.felixlf.gradingscale2.features.classes.detail.NewStudentRow
 import de.felixlf.gradingscale2.features.classes.detail.SuggestionRow
+import de.felixlf.gradingscale2.features.classes.detail.studentsCardItems
 import de.felixlf.gradingscale2.features.classes.list.AllStudentsCard
 import de.felixlf.gradingscale2.features.classes.list.ClassCard
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -54,7 +60,7 @@ class ClassesSemanticsTest {
     }
 
     private fun ComposeUiTest.showPhone(uiState: ClassUIState) = show {
-        ClassPhoneContent(uiState = uiState, onCommand = {}, onBack = {}, onMoreActions = {}, onOpenEvaluation = {})
+        ClassPhoneContent(uiState = uiState, onCommand = {}, onBack = {}, onMoreActions = {}, onOpenStudent = {}, onOpenEvaluation = {})
     }
 
     @Test
@@ -77,6 +83,33 @@ class ClassesSemanticsTest {
             "Add “So” as a new student",
         )
         texts.forEach { onNodeWithText(it).assertHasClickAction().assert(isButton) }
+    }
+
+    /** On both layouts: the row says what a tap does, and × stays its own button beside it. */
+    @Test
+    fun memberRow_opensTheStudent_andRemoveIsItsOwnButton() {
+        val member = ClassesPreviewData.classNineB.members[1]
+        val taps = mutableListOf<String>()
+        val onCommand: (ClassCommand) -> Unit = { taps += "$it" }
+        val phone: @Composable () -> Unit = {
+            LazyColumn { studentsCardItems(ClassesPreviewData.classNineB, onCommand, onOpenStudent = { taps += it }) }
+        }
+        val desktop: @Composable () -> Unit = {
+            MembersTable(ClassesPreviewData.classNineB, onCommand, onOpenStudent = { taps += it })
+        }
+        listOf(phone, desktop).forEach { content ->
+            taps.clear()
+            runComposeUiTest {
+                show(content)
+                onNodeWithText(member.name).assert(isButton).assert(opensStudent).performClick()
+                onNodeWithContentDescription("Remove ${member.name} from 9b").assert(isButton).performClick()
+            }
+            assertEquals(listOf(member.studentId, "${ClassCommand.RemoveMember(member.studentId)}"), taps)
+        }
+    }
+
+    private val opensStudent = SemanticsMatcher("click label is Open student") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open student"
     }
 
     @Test
@@ -120,7 +153,14 @@ class ClassesSemanticsTest {
                 ClassActionsSheetContent(state, onExportGrades = { taps++ }, onCopyToNewClass = {}, onSetArchived = {})
             }
             val desktop: @Composable () -> Unit = {
-                ClassDesktopContent(state, onCommand = {}, onExportGrades = { taps++ }, onCopyToNewClass = {}, onOpenEvaluation = {})
+                ClassDesktopContent(
+                    state,
+                    onCommand = {},
+                    onExportGrades = { taps++ },
+                    onCopyToNewClass = {},
+                    onOpenStudent = {},
+                    onOpenEvaluation = {},
+                )
             }
             runComposeUiTest {
                 show(sheet)
@@ -167,6 +207,7 @@ class ClassesSemanticsTest {
                 onCommand = {},
                 onExportGrades = {},
                 onCopyToNewClass = {},
+                onOpenStudent = {},
                 onOpenEvaluation = {},
             )
         }
@@ -207,6 +248,7 @@ class ClassesSemanticsTest {
                 onCommand = {},
                 onExportGrades = {},
                 onCopyToNewClass = {},
+                onOpenStudent = {},
                 onOpenEvaluation = {},
             )
         }

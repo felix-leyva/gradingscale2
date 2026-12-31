@@ -18,13 +18,18 @@ import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
 import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentError
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -61,6 +66,10 @@ class ClassesTabTest {
                     }
                 }
                 single { GetStudentsUseCase { flowOf(persistentListOf()) } }
+                single { GetStudentDetailsUseCase { flowOf(null) } }
+                single { RenameStudentUseCase { _, _ -> None } }
+                single { DeleteStudentUseCase { _, _ -> DeleteStudentError.NotFound.left() } }
+                single { RestoreStudentUseCase { None } }
                 single { ShowTextSnackbarUseCase { _, _ -> } }
                 single { AddClassMembersUseCase { _, _, _ -> None } }
                 single { UndoAddClassMembersUseCase { None } }
