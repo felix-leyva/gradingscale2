@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.core.ui.di
 import androidx.compose.material3.SnackbarHostState
 import de.felixlf.gradingscale2.entities.examples.BundledExampleRubric
 import de.felixlf.gradingscale2.entities.examples.ResourceBundledExampleRubric
+import de.felixlf.gradingscale2.entities.examples.ShippedExamples
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.util.AppLanguage
@@ -26,5 +27,5 @@ val coreUiModule = module {
     single<ShowTextSnackbarUseCaseImpl>() bind ShowTextSnackbarUseCase::class
     single<ResourceGradeScaleGenerator>() binds arrayOf(GradeScaleGenerator::class, RetiredGradeScales::class)
     single<ResourceAppLanguage>() bind AppLanguage::class
-    single<ResourceBundledExampleRubric>() bind BundledExampleRubric::class
+    single<ResourceBundledExampleRubric>() binds arrayOf(BundledExampleRubric::class, ShippedExamples::class)
 }
