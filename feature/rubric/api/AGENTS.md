@@ -19,7 +19,7 @@ All in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/rubric/api/`.
 - The two lists (rubrics, evaluations) have entries but no route here: the app shows them as parts of its own destination.
 - `newClassWindow` / `editClassWindow` are composables of the classes feature, passed in by the app, so rubric never depends on that feature; `exportWindow(evaluationId, onDismiss)` is the same for the export feature.
 - `GradeStudentRoute.studentId` is only the start student: the screen switches students itself and leaves the key unchanged.
-- `EvaluationScreenEntry.onBack` also answers a successful "Delete evaluation". An `onStartGrading` with a null student (editor only) means the class is empty: open the evaluation instead.
+- `EvaluationScreenEntry.onBack` also answers a successful "Delete evaluation", `EditRubricScreenEntry.onBack` a successful "Delete rubric" (#399); both can come while the screen is hidden. An `onStartGrading` with a null student (editor only) means the class is empty: open the evaluation instead.
 
 ## Depends on / used by
 - Depends on no project module; `kmp-compose-feature-api` adds Compose runtime/UI, Navigation 3 and kotlinx.serialization.

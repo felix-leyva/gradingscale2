@@ -21,8 +21,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The coloured title with "Duplicate" (outlined) and "Use for an evaluation" (filled), both 40 dp and disabled while an
- * action runs. A row below, outside the colour, says why a rubric cannot be used.
+ * The coloured title with "Duplicate" (outlined) and "Use for an evaluation" (filled), both 40 dp, then "⋮"; all
+ * disabled while an action runs. A row below, outside the colour, says why a rubric cannot be used.
  */
 @Composable
 internal fun EditRubricDesktopHeader(
@@ -31,6 +31,7 @@ internal fun EditRubricDesktopHeader(
     onBack: () -> Unit,
     onDuplicate: () -> Unit,
     onUseForEvaluation: () -> Unit,
+    onDeleteRubric: () -> Unit,
     modifier: Modifier = Modifier,
     onShare: (() -> Unit)? = null,
 ) {
@@ -52,6 +53,7 @@ internal fun EditRubricDesktopHeader(
                     isFilled = true,
                     enabled = canUseForEvaluation && !uiState.isBusy,
                 )
+                EditorMoreMenu(onDeleteRubric = onDeleteRubric, enabled = !uiState.isBusy)
             }
         }
         if (showsActions && evaluationBlocker != null) {
@@ -75,6 +77,7 @@ private fun EditRubricDesktopHeaderPreview(darkTheme: Boolean, uiState: EditRubr
             onBack = {},
             onDuplicate = {},
             onUseForEvaluation = {},
+            onDeleteRubric = {},
         )
     }
 }

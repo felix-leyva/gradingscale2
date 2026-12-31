@@ -27,9 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIEvent
-import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationCommand
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIEvent
@@ -38,11 +36,8 @@ import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIM
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationPreviewData
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -225,14 +220,6 @@ class UseForEvaluationTest {
         waitForIdle()
         block()
         koin.close()
-    }
-
-    private class FakeEditRubricUIModel(state: EditRubricUIState) : EditRubricUIModel {
-        override val scope = CoroutineScope(Dispatchers.Unconfined)
-        override val events = Channel<EditRubricUIEvent>(Channel.BUFFERED)
-        override val uiState = MutableStateFlow(state)
-
-        override fun sendCommand(command: EditRubricCommand) = Unit
     }
 
     private companion object {

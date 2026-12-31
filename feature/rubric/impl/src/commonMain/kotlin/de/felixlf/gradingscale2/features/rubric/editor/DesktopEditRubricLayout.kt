@@ -71,6 +71,7 @@ internal fun DesktopEditRubricLayout(
                 onDuplicate = callbacks.onDuplicate,
                 onUseForEvaluation = callbacks.onUseForEvaluation,
                 onShare = callbacks.onShare,
+                onDeleteRubric = callbacks.onDeleteRubric,
             )
             Box(modifier = Modifier.weight(1f).fillMaxWidth().belowEditingTopBar()) {
                 val structure: @Composable (Modifier) -> Unit = { paneModifier ->

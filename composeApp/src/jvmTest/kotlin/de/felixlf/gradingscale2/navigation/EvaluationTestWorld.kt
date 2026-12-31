@@ -234,12 +234,18 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         return Some(NEW_EVALUATION_ID)
     }
 
-    /** Like the real one: a removed criterion takes its grades along, and Undo brings them back unchanged. */
+    /**
+     * Like the real one: a rubric that is not stored is inserted, a removed criterion takes its grades along, and Undo
+     * brings them back unchanged.
+     */
     private suspend fun save(rubric: Rubric, restoreGrades: List<CriterionGrade>): Option<EditedRubricSave> {
         savedRubrics += rubric
         slowSave?.await()
         if (failsToSave) return None
-        rubrics.update { stored -> stored.map { if (it.id == rubric.id) rubric else it }.toImmutableList() }
+        rubrics.update { stored ->
+            if (stored.none { it.id == rubric.id }) return@update (stored + rubric).toImmutableList()
+            stored.map { if (it.id == rubric.id) rubric else it }.toImmutableList()
+        }
         val (kept, removed) = grades.value.partition { it.criterionId in rubric.leafCriterionIds }
         grades.value = restoreGrades.filter { it.criterionId in rubric.leafCriterionIds }.fold(kept) { stored, grade -> stored.with(grade) }
         return Some(EditedRubricSave(removed = removed.toImmutableList(), notRestored = persistentListOf()))
