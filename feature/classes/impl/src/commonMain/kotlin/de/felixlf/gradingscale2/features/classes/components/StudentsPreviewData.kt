@@ -105,7 +105,14 @@ internal object StudentsPreviewData {
     /** Graded but in no class (e.g. after the class was deleted): the "keep the student" wording. */
     val noClassConfirm = ninaNoClass.copy(
         evaluations = persistentListOf(
-            StudentEvaluationItem("e4", "Final oral exam", "8b · 2025/26", null, StudentGradingStatus.InProgress(3, 6), percentText = null),
+            StudentEvaluationItem(
+                "e4",
+                "Final oral exam",
+                "8b · 2025/26",
+                null,
+                StudentGradingStatus.InProgress(3, 6),
+                percentText = null,
+            ),
         ),
         gradedEvaluationCount = 1,
         deleteConfirmation = DeleteConfirmation("Nina Lang", persistentListOf(), 1),

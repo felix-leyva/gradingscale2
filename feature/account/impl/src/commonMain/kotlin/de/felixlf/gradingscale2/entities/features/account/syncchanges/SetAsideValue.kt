@@ -5,7 +5,10 @@ import de.felixlf.gradingscale2.utils.fractionToPercentText
 
 /** What a set-aside grade was, as far as the teacher needs it to enter it again. */
 internal sealed interface SetAsideValue {
-    /** [exactPercentText] is written as it was typed, whatever decimals the teacher chose. Only for a grade typed as a percentage: the level alone would not give it back. */
+    /**
+     * [exactPercentText] is written as it was typed, whatever decimals the teacher chose. Only for a grade typed as a
+     * percentage: the level alone would not give it back.
+     */
     data class Level(val name: String, val exactPercentText: String?) : SetAsideValue
 
     /** The level has no name that anybody knows. */
