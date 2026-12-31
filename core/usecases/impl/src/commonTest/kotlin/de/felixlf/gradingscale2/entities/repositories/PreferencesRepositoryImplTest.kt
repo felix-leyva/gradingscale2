@@ -1,10 +1,14 @@
 package de.felixlf.gradingscale2.entities.repositories
 
+import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -57,6 +61,14 @@ class PreferencesRepositoryImplTest {
 
         override suspend fun setAcceptedSharingRules(version: Int): Option<Unit> =
             if (shouldFail) None else Some(Unit).also { sharingRulesFlow.value = version }
+
+        /** Not a state flow: like the stored file it emits after every write, also of another preference. */
+        val settingsFlow = MutableSharedFlow<CalculationSettings>(replay = 1).apply { tryEmit(CalculationSettings()) }
+
+        override fun getCalculationSettings(): Flow<CalculationSettings> = settingsFlow
+
+        override suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit> =
+            if (shouldFail) None else Some(Unit).also { settingsFlow.emit(CalculationSettings(chosenGrade = option)) }
     }
 
     private val dao = FakePreferencesDao()
@@ -140,5 +152,26 @@ class PreferencesRepositoryImplTest {
         dao.shouldFail = true
         assertTrue(repository.setAcceptedSharingRules(1).isNone())
         assertEquals(null, repository.getAcceptedSharingRules().first())
+    }
+
+    @Test
+    fun calculationSettings_emitAChangeAndNotEveryWrite() = runTest {
+        repository.getCalculationSettings().test {
+            assertEquals(CalculationSettings(), awaitItem())
+
+            dao.settingsFlow.emit(CalculationSettings())
+            assertEquals(Some(Unit), repository.setChosenGradePercentage(ChosenGradePercentage.Middle))
+
+            assertEquals(CalculationSettings(ChosenGradePercentage.Middle), awaitItem())
+            dao.settingsFlow.emit(CalculationSettings(ChosenGradePercentage.Middle))
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun chosenGradePercentage_failure_isReturnedUnchanged() = runTest {
+        dao.shouldFail = true
+        assertTrue(repository.setChosenGradePercentage(ChosenGradePercentage.Highest).isNone())
+        assertEquals(CalculationSettings(), repository.getCalculationSettings().first())
     }
 }

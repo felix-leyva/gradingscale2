@@ -5,16 +5,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import java.util.Locale
 import kotlin.test.Test
 
-/** PNGs of the settings for the pull request (#396); renders only when PREVIEW_OUTPUT_DIR is set. */
+/** PNGs of the settings for the pull request (#397); renders only when PREVIEW_OUTPUT_DIR is set. */
 class SettingsPreviewRenderTest {
     private data class Render(
         val layout: AdaptiveLayout,
@@ -31,20 +34,33 @@ class SettingsPreviewRenderTest {
         listOf(Render(AdaptiveLayout.Phone, 390, dark = dark), Render(AdaptiveLayout.Desktop, 440, dark = dark))
     } + Render(AdaptiveLayout.Phone, 320, language = "de", fontScale = 2f) + Render(AdaptiveLayout.Phone, 390, language = "es")
 
+    /** Spanish and German devices write a comma. */
+    @Composable
+    private fun RenderedTheme(render: Render, content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalDecimalSeparator provides if (render.language == "en") '.' else ',') {
+            AppTheme(darkTheme = render.dark, content = content)
+        }
+
     @Test
     fun renderPreviews() {
         val before = Locale.getDefault()
         try {
-            ComposePreviewRenderer.renderIfEnabled(subdir = "issue-396") {
+            ComposePreviewRenderer.renderIfEnabled(subdir = "issue-397") {
                 renders.forEach { render ->
                     Locale.setDefault(Locale.forLanguageTag(render.language))
-                    val heightDp = if (render.fontScale > 1f) 480 else 280
+                    val heightDp = if (render.fontScale > 1f) 1000 else 460
                     render(PreviewRenderConfig(render.name, render.widthDp, heightDp, density = 1.5f, fontScale = render.fontScale)) {
-                        AppTheme(darkTheme = render.dark) {
+                        RenderedTheme(render) {
                             // The colours that sheet and dialog give it.
                             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                                    SettingsContent(render.layout, BuildConfigs.VERSION_NAME, onOpenPrivacyPolicy = {}, onClose = {})
+                                    SettingsContent(
+                                        uiState = settingsPreviewState(),
+                                        layout = render.layout,
+                                        version = BuildConfigs.VERSION_NAME,
+                                        onOpenPrivacyPolicy = {},
+                                        onClose = {},
+                                    )
                                 }
                             }
                         }

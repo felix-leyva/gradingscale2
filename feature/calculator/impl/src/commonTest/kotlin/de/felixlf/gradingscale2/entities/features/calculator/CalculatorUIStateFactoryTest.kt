@@ -3,6 +3,9 @@ package de.felixlf.gradingscale2.entities.features.calculator
 import app.cash.turbine.test
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.TestStateProducer
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
@@ -11,6 +14,7 @@ import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
@@ -31,6 +35,8 @@ class CalculatorUIStateFactoryTest {
         flowOf(mockGradeScales.toImmutableList())
     }
 
+    private val strategies = MutableStateFlow(CalculationStrategies.default)
+
     private lateinit var factory: CalculatorUIModel
 
     private fun TestScope.setupSUT(
@@ -43,6 +49,7 @@ class CalculatorUIStateFactoryTest {
             getGradeScaleByIdUseCase = gradeScaleByIdUseCase,
             getLastSelectedGradeScaleIdUseCase = getLastSelectedGradeScaleIdUseCase,
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
+            getChosenGradeStrategyUseCase = { strategies },
         )
     }
 
@@ -163,6 +170,46 @@ class CalculatorUIStateFactoryTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `another option for a chosen grade changes nothing until a grade is chosen again`() = runTest {
+        setupSUT()
+        val scale = mockGradeScales.first()
+        val gradeName = scale.gradeByPercentage(0.9).namedGrade
+        factory.uiState.test {
+            awaitItem()
+            factory.sendCommand(CalculatorUIEvent.SelectGradeScale(awaitItem().gradeScalesNames.first()))
+            awaitItem()
+            factory.sendCommand(CalculatorUIEvent.SetGradeName(gradeName))
+            assertEquals(0.9, awaitItem().currentPercentage)
+
+            choose(ChosenGradePercentage.Highest)
+            runCurrent()
+            expectNoEvents()
+            assertEquals(0.9, factory.uiState.value.currentPercentage)
+
+            // The grade that is selected already can be chosen again.
+            factory.sendCommand(CalculatorUIEvent.SetGradeName(gradeName))
+            with(awaitItem()) {
+                assertEquals(0.9499, currentPercentage)
+                assertEquals("94.99", percentageString)
+                // 9.499 of 10: "9.5" would already earn the next grade.
+                assertEquals("9.49", earnedPointsString)
+                assertEquals(gradeName, currentGrade?.namedGrade)
+            }
+
+            choose(ChosenGradePercentage.Middle)
+            runCurrent()
+            expectNoEvents()
+            factory.sendCommand(CalculatorUIEvent.SetGradeName(gradeName))
+            assertEquals(0.92, awaitItem().currentPercentage)
+        }
+    }
+
+    private fun choose(option: ChosenGradePercentage) {
+        strategies.value = CalculationStrategies.chosenGrade(CalculationSettings(chosenGrade = option))
+    }
+
     @Test
     fun `recompositions on local state updates do not recreate or re-collect flows`() = runTest {
         var allGradeScalesCalls = 0
@@ -185,6 +232,7 @@ class CalculatorUIStateFactoryTest {
             getGradeScaleByIdUseCase = countingScaleByIdUseCase,
             getLastSelectedGradeScaleIdUseCase = GetLastSelectedGradeScaleIdUseCase { null },
             setLastSelectedGradeScaleIdUseCase = SetLastSelectedGradeScaleIdUseCase { Option(Unit) },
+            getChosenGradeStrategyUseCase = { strategies },
         )
 
         sut.uiState.test {

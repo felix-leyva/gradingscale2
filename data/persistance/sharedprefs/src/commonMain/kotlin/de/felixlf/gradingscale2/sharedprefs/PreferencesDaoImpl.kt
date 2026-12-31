@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.sharedprefs
 
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -33,4 +35,14 @@ class PreferencesDaoImpl(
     override suspend fun setAcceptedSharingRules(version: Int): Option<Unit> = Option.catch {
         preferencesStore.update { (it ?: AppPreferences.default).copy(acceptedSharingRules = version) }
     }
+
+    override fun getCalculationSettings(): Flow<CalculationSettings> =
+        preferencesStore.updates.map { it?.chosenGradePercentage.toCalculationSettings() }
+
+    override suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit> = Option.catch {
+        preferencesStore.update { (it ?: AppPreferences.default).copy(chosenGradePercentage = option.name) }
+    }
+
+    private fun String?.toCalculationSettings(): CalculationSettings =
+        ChosenGradePercentage.entries.firstOrNull { it.name == this }?.let(::CalculationSettings) ?: CalculationSettings()
 }

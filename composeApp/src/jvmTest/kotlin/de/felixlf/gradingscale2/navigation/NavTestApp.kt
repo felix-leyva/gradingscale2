@@ -31,9 +31,14 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.AppShell
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
+import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetSeenCoachMarksUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetCoachMarksSeenUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
@@ -45,7 +50,10 @@ import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -67,6 +75,9 @@ internal class NavTestApp(
     /** What App() reads from the device. */
     private val decimalSeparator: Char = '.',
 ) {
+    /** What the device has stored, so it outlives a process. At first as on a new device. */
+    private val calculationSettings = MutableStateFlow(CalculationSettings())
+
     /**
      * The release switch is off and nothing syncs, as in a release, unless a test brings its own. All help marks count as
      * seen, or they would cover the first screen of every test.
@@ -78,6 +89,12 @@ internal class NavTestApp(
             single { GetSeenCoachMarksUseCase { flowOf(CoachMarkScreen.entries.toImmutableSet()) } }
             single { SetCoachMarksSeenUseCase { Some(Unit) } }
             single<SyncSetup> { SyncSetupOff }
+            // The calculators and the settings window look at the same.
+            single { GetCalculationSettingsUseCase { calculationSettings } }
+            single {
+                SetChosenGradePercentageUseCase { option -> Some(calculationSettings.update { it.copy(chosenGrade = option) }) }
+            }
+            single { GetChosenGradeStrategyUseCase { calculationSettings.map(CalculationStrategies::chosenGrade) } }
             // The rubric screens ask for it in every build; without sync it says nothing.
             single<GetSyncWordUseCase> { GetSyncWordUseCase { flowOf(SyncWord.Unsaid) } }
         },

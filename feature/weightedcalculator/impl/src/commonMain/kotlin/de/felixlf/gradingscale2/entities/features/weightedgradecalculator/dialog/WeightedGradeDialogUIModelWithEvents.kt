@@ -1,24 +1,34 @@
 package de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ChosenGradeStrategy
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModelWithEvents
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
+import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
 import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 
 internal class WeightedGradeDialogUIModelWithEvents(
     override val stateProducer: StateProducer,
+    private val getChosenGradeStrategyUseCase: GetChosenGradeStrategyUseCase,
 ) : MoleculeUIModelWithEvents<WeightedGradeDialogUIState, WeightedGradeDialogCommand, WeightedGradeDialogEvent> {
     override val events: Channel<WeightedGradeDialogEvent> = Channel()
     private var gradeScale: GradeScale? by mutableStateOf(null)
     private var percentage: Double? by mutableStateOf(null)
     private var weight: Double? by mutableStateOf(null)
 
+    // Not observed state: a changed setting must not touch what is on screen, it counts from the next choice on.
+    private var chosenGrade: ChosenGradeStrategy = CalculationStrategies.default
+
     override val uiState: StateFlow<WeightedGradeDialogUIState> by stateProducer {
+        LaunchedEffect(Unit) { getChosenGradeStrategyUseCase().collect { chosenGrade = it } }
+
         WeightedGradeDialogUIState(
             gradeScale = gradeScale,
             percentage = percentage,
@@ -35,8 +45,8 @@ internal class WeightedGradeDialogUIModelWithEvents(
             }
 
             is WeightedGradeDialogCommand.SelectGradeName -> {
-                val newPercentage = gradeScale?.getPercentageOrNull(command.name) ?: return
-                percentage = newPercentage
+                val currentScale = gradeScale ?: return
+                percentage = chosenGrade.percentageOrNull(currentScale, command.name) ?: return
             }
 
             is WeightedGradeDialogCommand.SetPercentage -> {

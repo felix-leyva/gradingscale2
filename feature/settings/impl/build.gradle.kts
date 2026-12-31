@@ -11,6 +11,8 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.feature.settings.api)
             implementation(projects.core.domain)
+            implementation(projects.core.usecases.api)
+            implementation(projects.core.presentation)
             implementation(projects.core.ui)
         }
         jvmTest.dependencies {

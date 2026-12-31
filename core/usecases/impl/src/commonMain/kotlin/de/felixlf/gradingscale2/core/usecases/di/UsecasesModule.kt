@@ -49,6 +49,10 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
@@ -73,6 +77,8 @@ import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.SetCoachMarksSeenUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetCoachMarksSeenUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
@@ -268,6 +274,9 @@ val usecasesModule = module {
     single<SetGradingAutoAdvanceUseCaseImpl>() bind SetGradingAutoAdvanceUseCase::class
     single<GetGradingAxesSwappedUseCaseImpl>() bind GetGradingAxesSwappedUseCase::class
     single<SetGradingAxesSwappedUseCaseImpl>() bind SetGradingAxesSwappedUseCase::class
+    single<GetCalculationSettingsUseCaseImpl>() bind GetCalculationSettingsUseCase::class
+    single<SetChosenGradePercentageUseCaseImpl>() bind SetChosenGradePercentageUseCase::class
+    single<GetChosenGradeStrategyUseCaseImpl>() bind GetChosenGradeStrategyUseCase::class
     single<GetSeenCoachMarksUseCaseImpl>() bind GetSeenCoachMarksUseCase::class
     single<SetCoachMarksSeenUseCaseImpl>() bind SetCoachMarksSeenUseCase::class
     single<TrackErrorUseCaseImpl>() bind TrackErrorUseCase::class

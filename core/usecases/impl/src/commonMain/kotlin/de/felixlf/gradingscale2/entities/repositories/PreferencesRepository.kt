@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.repositories
 
 import arrow.core.Option
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import kotlinx.coroutines.flow.Flow
 
 internal interface PreferencesRepository {
@@ -33,4 +35,10 @@ internal interface PreferencesRepository {
 
     /** None when the preference could not be written; the old value then stays. */
     suspend fun setAcceptedSharingRules(version: Int): Option<Unit>
+
+    /** Emits only when one of these settings changes, not at every write of another preference. */
+    fun getCalculationSettings(): Flow<CalculationSettings>
+
+    /** None when the preference could not be written; the old value then stays. */
+    suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit>
 }

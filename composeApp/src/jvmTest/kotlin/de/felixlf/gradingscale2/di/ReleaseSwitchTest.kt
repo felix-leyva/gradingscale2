@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.di
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import arrow.core.Some
 import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.account.AccountHost
 import de.felixlf.gradingscale2.account.AccountSlots
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
@@ -31,6 +33,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
@@ -49,6 +53,7 @@ import de.felixlf.gradingscale2.synchost.SyncTripwires
 import de.felixlf.gradingscale2.theme.AppTheme
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
@@ -116,11 +121,18 @@ class ReleaseSwitchTest {
         assertEquals(listOf<AccountSlots?>(null), handedOver.distinct())
     }
 
-    /** The settings are in every build (#396), so their window must not reach for an account or for sync. */
+    /**
+     * The settings are in every build (#396), so their window must not reach for an account or for sync. It rightly reads the
+     * settings (#397), which lie in the store that the tripwires guard, so only here the use cases answer without it.
+     */
     @Test
     fun aDefaultBuildOpensTheSettings_andTouchesNothingOfAccountsOrSync() = runComposeUiTest {
         val tripwires = SyncTripwires()
-        koinSetup().koin.loadModules(listOf(accountTripwires, tripwires.module))
+        val settings = module {
+            single { GetCalculationSettingsUseCase { flowOf(CalculationSettings()) } }
+            single { SetChosenGradePercentageUseCase { Some(Unit) } }
+        }
+        koinSetup().koin.loadModules(listOf(accountTripwires, tripwires.module, settings))
         lateinit var openSettings: () -> Unit
 
         setContent { AppTheme { SettingsHost { _, onOpen -> openSettings = onOpen } } }
