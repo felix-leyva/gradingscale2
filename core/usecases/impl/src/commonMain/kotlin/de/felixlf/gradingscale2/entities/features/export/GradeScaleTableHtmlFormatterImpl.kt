@@ -6,6 +6,10 @@ import de.felixlf.gradingscale2.entities.models.TableHeaders
 
 /**
  * Default implementation of [GradeScaleTableHtmlFormatter].
+ *
+ * The cells have no more padding left and right than `cellpadding`: LibreOffice Writer sizes a pasted column from its
+ * text plus `cellpadding` and then applies the padding inside it, so a wider one takes the room from the words and
+ * breaks them.
  */
 internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
 
@@ -18,10 +22,10 @@ internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
         // Header
         sb.append("  <thead>\n")
         sb.append("    <tr style=\"background-color: #f2f2f2;\">\n")
-        sb.append("      <th style=\"border: 1px solid #999999; padding: 6px 14px; font-weight: bold; text-align: center;\">${headers.gradeTitle.escapeHtml()}</th>\n")
-        sb.append("      <th style=\"border: 1px solid #999999; padding: 6px 14px; font-weight: bold; text-align: center;\">${headers.pointsTitle.escapeHtml()}</th>\n")
+        sb.append("      <th style=\"border: 1px solid #999999; padding: 6px; font-weight: bold; text-align: center;\">${headers.gradeTitle.escapeHtml()}</th>\n")
+        sb.append("      <th style=\"border: 1px solid #999999; padding: 6px; font-weight: bold; text-align: center;\">${headers.pointsTitle.escapeHtml()}</th>\n")
         if (options.includePercentage) {
-            sb.append("      <th style=\"border: 1px solid #999999; padding: 6px 14px; font-weight: bold; text-align: center;\">${headers.percentageTitle.escapeHtml()}</th>\n")
+            sb.append("      <th style=\"border: 1px solid #999999; padding: 6px; font-weight: bold; text-align: center;\">${headers.percentageTitle.escapeHtml()}</th>\n")
         }
         sb.append("    </tr>\n")
         sb.append("  </thead>\n")
@@ -36,15 +40,15 @@ internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
             }
 
             sb.append("    <tr>\n")
-            sb.append("      <td style=\"border: 1px solid #999999; padding: 6px 14px; font-weight: bold; text-align: center;\">${row.gradeName.escapeHtml()}</td>\n")
-            sb.append("      <td style=\"border: 1px solid #999999; padding: 6px 14px; text-align: center;\">$pointsText</td>\n")
+            sb.append("      <td style=\"border: 1px solid #999999; padding: 6px; font-weight: bold; text-align: center;\">${row.gradeName.escapeHtml()}</td>\n")
+            sb.append("      <td style=\"border: 1px solid #999999; padding: 6px; text-align: center;\">$pointsText</td>\n")
             if (options.includePercentage) {
                 val percentageText = if (options.showAsRange) {
                     "${(row.minPercentage * 100).tableText(decimalSeparator)}% – ${(row.maxPercentage * 100).tableText(decimalSeparator)}%"
                 } else {
                     "≥ ${(row.minPercentage * 100).tableText(decimalSeparator)}%"
                 }
-                sb.append("      <td style=\"border: 1px solid #999999; padding: 6px 14px; text-align: center;\">$percentageText</td>\n")
+                sb.append("      <td style=\"border: 1px solid #999999; padding: 6px; text-align: center;\">$percentageText</td>\n")
             }
             sb.append("    </tr>\n")
         }

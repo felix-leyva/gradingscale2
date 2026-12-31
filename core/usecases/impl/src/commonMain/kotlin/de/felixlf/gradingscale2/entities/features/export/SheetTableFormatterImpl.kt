@@ -1,6 +1,10 @@
 package de.felixlf.gradingscale2.entities.features.export
 
-private const val CELL_STYLE = "border: 1px solid #999999; padding: 6px 14px; text-align: center;"
+/**
+ * No more padding left and right than `cellpadding`: LibreOffice Writer sizes a pasted column from its text plus
+ * `cellpadding` and then applies the padding inside it, so a wider one takes the room from the words and breaks them.
+ */
+private const val CELL_STYLE = "border: 1px solid #999999; padding: 6px; text-align: center;"
 
 /** The look of the grade scale's table (GradeScaleTableHtmlFormatterImpl), so both paste alike. */
 internal class SheetTableFormatterImpl : SheetTableFormatter {

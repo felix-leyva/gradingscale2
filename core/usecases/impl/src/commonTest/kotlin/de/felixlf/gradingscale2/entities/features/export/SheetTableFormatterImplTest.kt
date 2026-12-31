@@ -49,6 +49,11 @@ class SheetTableFormatterImplTest {
     }
 
     @Test
+    fun no_cell_has_more_padding_beside_its_words_than_writer_leaves_room_for() {
+        assertPaddingLeavesRoomForTheWords(sut.html(table, '.'), cells = 6)
+    }
+
+    @Test
     fun thresholds_keep_their_signs_and_follow_the_separator() {
         val thresholds = SheetTable(
             persistentListOf(text("x")),

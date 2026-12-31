@@ -16,11 +16,11 @@ internal class ExamTableSaver(
 
     /** Waits until the message is gone. After a share sheet nothing is said: the app which took the file has shown what it did. */
     suspend fun tellAbout(place: SavedPlace) {
-        val message = when (place) {
-            SavedPlace.Chosen -> Res.string.export_saved
-            SavedPlace.Downloads -> Res.string.export_download_started
-            SavedPlace.Shared -> return
+        when (place) {
+            SavedPlace.Chosen -> showSnackbar(Res.string.export_saved, actionLabel = null, duration = null)
+            SavedPlace.Downloads ->
+                showSnackbar(Res.string.export_download_started, actionLabel = null, duration = ShowSnackbarUseCase.SnackbarDuration.Long)
+            SavedPlace.Shared -> Unit
         }
-        showSnackbar(message = message, actionLabel = null, duration = null)
     }
 }

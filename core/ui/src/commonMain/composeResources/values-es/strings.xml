@@ -1312,6 +1312,7 @@
     <string name="export_error_no_space">No hay espacio suficiente. Libera espacio o elige otro lugar.</string>
     <string name="export_error_no_permission">No hay permiso para guardar ahí. Elige otro lugar.</string>
     <string name="export_error_not_saved">No se pudo guardar el archivo.</string>
+    <string name="export_answer_lost">El archivo no se ha guardado. Vuelve a exportar.</string>
     <string name="export_error_older_incomplete">Si has reemplazado un archivo anterior, puede que ahora esté incompleto.</string>
     <string name="export_error_not_copied">No se pudo copiar la tabla.</string>
     <string name="export_error_not_read">No se pudieron leer tus datos.</string>

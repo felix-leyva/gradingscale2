@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.lin
 import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
@@ -44,6 +45,20 @@ internal class ExportTestRun {
     val copies = mutableListOf<List<String>>()
     var canCopy = true
     val messages = mutableListOf<String>()
+
+    /** Those of [messages] which stay longer. */
+    val longMessages = mutableListOf<String>()
+
+    private val showSnackbar = object : ShowTextSnackbarUseCase {
+        override fun invoke(message: UiText, onUndo: (suspend () -> Unit)?) {
+            messages += (message as UiText.Dynamic).value
+        }
+
+        override fun showLong(message: UiText) {
+            invoke(message, onUndo = null)
+            longMessages += (message as UiText.Dynamic).value
+        }
+    }
 
     private val formatter = object : SheetTableFormatter {
         override fun html(table: SheetTable, decimalSeparator: Char) = "html $decimalSeparator ${table.lines()}"
@@ -89,7 +104,7 @@ internal class ExportTestRun {
         formatter = formatter,
         saver = saver,
         clipboard = clipboard,
-        showSnackbar = { message, _ -> messages += (message as UiText.Dynamic).value },
+        showSnackbar = showSnackbar,
         texts = exportTexts,
     )
 
