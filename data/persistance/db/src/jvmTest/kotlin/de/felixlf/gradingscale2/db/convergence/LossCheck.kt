@@ -26,11 +26,8 @@ internal class LossCheck(private val ledger: TeacherLedger) {
             )
         }
 
-    private fun isReturnExplained(rubricId: String): Boolean {
-        val evaluations = ledger.rubricsOf.filterValues { rubricId in it }.keys
-        val deletions = ledger.rubricDeletions.filter { it.rubricId == rubricId }
-        return ledger.hasFalseOldCopy || deletions.any { (evaluations - it.knownEvaluations).isNotEmpty() }
-    }
+    private fun isReturnExplained(rubricId: String): Boolean =
+        ledger.hasFalseOldCopy || ledger.rubricDeletions.isReturnExplained(rubricId)
 
     private fun isExplained(key: RowKey): Boolean = when (key.collection) {
         SyncCollectionType.CriterionGrades -> isGradeExplained(key)

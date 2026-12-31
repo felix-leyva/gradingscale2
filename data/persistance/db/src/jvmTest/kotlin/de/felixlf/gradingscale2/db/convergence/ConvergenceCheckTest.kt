@@ -292,6 +292,89 @@ class ConvergenceCheckTest {
         assertEquals(emptySet(), checks())
     }
 
+    private suspend fun Settled.deleteRubric2() = teacher.save { daos.rubricDao.deleteRubric("r2").getOrNone() }
+
+    /** As a fault of the engine would do it, on all devices. */
+    private suspend fun Settled.forceRubric2Back() {
+        assertTrue(first.daos.rubricDao.upsertRubric(CaptureWorld.rubric2).isSome())
+        Settling(group.devices, server).settle()
+        group.look(ledger)
+        assertTrue(group.worlds.all { "r2" in StoredTables.of(it).rubrics })
+    }
+
+    private suspend fun TeacherAtDevice.giveRubric(evaluation: String, rubric: String, classId: String) =
+        save(LossReason.RUBRIC_CHANGED) { daos.evaluationDao.upsertEvaluation(Evaluation(evaluation, rubric, "Moved", classId)) }
+
+    /** That an evaluation once had the rubric is no reason for ever. */
+    @Test
+    fun a_deleted_rubric_that_is_back_after_all_evaluations_left_it_is_found() = settledTest {
+        TeacherAtDevice(second, ledger, choices).giveRubric("e3", "r1", "k1")
+        Settling(group.devices, server).settle()
+        group.look(ledger)
+        deleteRubric2()
+        Settling(group.devices, server).settle()
+        group.look(ledger)
+        assertEquals(emptySet(), checks())
+        forceRubric2Back()
+        assertEquals(setOf(Check.DELETED_STAYS), checks())
+    }
+
+    /** The deleting device knows the evaluation, but not that it has this rubric now. */
+    @Test
+    fun a_rubric_may_come_back_with_an_evaluation_that_another_device_moved_to_it() = settledTest {
+        TeacherAtDevice(second, ledger, choices).giveRubric("e2", "r2", "k2")
+        teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+        deleteRubric2()
+        Settling(group.devices, server).settle()
+        assertTrue("r2" in StoredTables.of(first).rubrics)
+        assertEquals(emptySet(), checks())
+    }
+
+    @Test
+    fun a_deleted_rubric_that_is_back_is_not_explained_by_its_use_afterwards() = settledTest {
+        teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+        deleteRubric2()
+        Settling(group.devices, server).settle()
+        group.look(ledger)
+        forceRubric2Back()
+        group.worlds.map { TeacherAtDevice(it, ledger, choices) }.forEachIndexed { index, atDevice ->
+            atDevice.save { daos.evaluationDao.upsertEvaluation(Evaluation("e9$index", "r2", "New", "k1")) }
+            atDevice.giveRubric("e$index", "r2", "k$index")
+        }
+        Settling(group.devices, server).settle()
+        assertEquals(setOf(Check.DELETED_STAYS), checks())
+    }
+
+    /** Its deletion wins over the edit, so the rubric has nothing to come back for. */
+    @Test
+    fun a_deleted_rubric_that_is_back_is_not_explained_by_an_edit_of_a_deleted_evaluation() = settledTest {
+        teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+        deleteRubric2()
+        assertTrue(TeacherAtDevice(second, ledger, choices).save { daos.evaluationDao.renameEvaluation("e3", "Edited") })
+        Settling(group.devices, server).settle()
+        group.look(ledger)
+        assertEquals(emptySet(), checks())
+        forceRubric2Back()
+        assertEquals(setOf(Check.DELETED_STAYS), checks())
+    }
+
+    /** What a restore of the account took was deleted by nobody: an offline edit keeps it, and its rubric. */
+    @Test
+    fun an_edit_of_an_evaluation_explains_its_rubric_after_a_restore_but_not_after_a_deletion() =
+        listOf(RubricDeletions.RESTORE to true, "d1" to false).forEach { (device, isExplained) ->
+            settledTest {
+                val deletions = RubricDeletions().also { it.evaluationsOutside = { _, _ -> setOf("e3") } }
+                val before = StoredTables.of(first)
+                teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+                deleteRubric2()
+                deletions.record(device, before, StoredTables.of(first))
+                assertFalse(deletions.isReturnExplained("r2"), device)
+                assertTrue(second.daos.evaluationDao.renameEvaluation("e3", "Edited").isSome())
+                deletions.record("d2", before, StoredTables.of(second))
+                assertEquals(isExplained, deletions.isReturnExplained("r2"), device)
+            }
+        }
+
     /** A grade that is entered again after it was cleared has no reason to go any more. */
     @Test
     fun a_reason_ends_when_the_same_device_enters_the_grade_again() = settledTest {

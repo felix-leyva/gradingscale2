@@ -8,9 +8,11 @@ import kotlinx.coroutines.Dispatchers
 /** The devices `d1`, `d2`… of one teacher that sync when a test says so. */
 internal class DeviceGroup private constructor(val devices: List<ConvergenceDevice>, val server: ConvergenceServer) : AutoCloseable {
     val worlds: List<SyncWorld> = devices.map { it.world }
+    val evaluationPlaces = EvaluationPlaces(worlds, server)
 
     /** The first device has the start data and all others got it by sync. */
     suspend fun start(ledger: TeacherLedger, choices: Choices) {
+        ledger.rubricDeletions.evaluationsOutside = evaluationPlaces::outside
         StartData.store(TeacherAtDevice(worlds.first(), ledger, choices))
         devices.forEach { it.round() }
         look(ledger)

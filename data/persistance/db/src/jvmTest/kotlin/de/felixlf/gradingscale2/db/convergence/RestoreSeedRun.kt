@@ -72,9 +72,10 @@ internal class RestoreSeedRun(
         if ((restored.keys - now.keys).isNotEmpty()) tally.count(Tally.RESTORE_REVIVED)
         rubricsAtRisk = rubricsAtRisk(now, restored, reader)
         TeacherLedger().also { ledger ->
+            ledger.rubricDeletions.evaluationsOutside = group.evaluationPlaces::outside
             // First what there was, or nobody could say later to which scale a deleted grade belonged
-            ledger.record("restore", now, now, LossReason.NONE)
-            LossReason.entries.forEach { ledger.record("restore", now, restored, it) }
+            ledger.record(RubricDeletions.RESTORE, now, now, LossReason.NONE)
+            LossReason.entries.forEach { ledger.record(RubricDeletions.RESTORE, now, restored, it) }
             group.look(ledger)
         }
     }

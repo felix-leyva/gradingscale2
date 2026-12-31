@@ -32,6 +32,7 @@ internal class WorkerRun private constructor(
     private val teacher = RandomTeacher(ledger, choices, tally) { passSome() }
 
     private suspend fun problems(): List<ConvergenceProblem> {
+        ledger.rubricDeletions.evaluationsOutside = EvaluationPlaces(worlds, server)::outside
         StartData.store(TeacherAtDevice(phone.world, ledger, choices))
         phone.open()
         pass(5.seconds)

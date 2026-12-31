@@ -26,7 +26,7 @@ internal enum class Check {
     /** A rubric that was deleted and is back has all its criteria, levels and texts. */
     RETURNED_WHOLE,
 
-    /** Only an evaluation that the deleting device did not know brings a rubric back. */
+    /** Only an evaluation brings a rubric back: one that was elsewhere at the deletion, or that a teacher made or changed later. */
     DELETED_STAYS,
     RUBRICS_LOAD,
     ROSTER_IS_CLASS,

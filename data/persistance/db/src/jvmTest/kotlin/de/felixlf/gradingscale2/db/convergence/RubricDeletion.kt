@@ -1,4 +1,30 @@
 package de.felixlf.gradingscale2.db.convergence
 
-/** A teacher deleted a rubric on a device that had or had deleted [knownEvaluations]. */
-internal class RubricDeletion(val rubricId: String, val knownEvaluations: Set<String>)
+/**
+ * A teacher deleted a rubric on [device]. [outside]: evaluations with it that were anywhere else at that moment. [gone]: those that
+ * bring nothing back, because the teacher had deleted them there before.
+ */
+internal class RubricDeletion(
+    val rubricId: String,
+    device: String,
+    outside: Set<String>,
+    private val gone: Set<String>,
+) {
+    private val outside = outside.toMutableSet()
+    private val lostOn = mutableSetOf(device)
+
+    /** Only an evaluation can explain that the rubric is back. */
+    fun isReturnExplained(): Boolean = outside.isNotEmpty()
+
+    fun noteLost(device: String) {
+        lostOn += device
+    }
+
+    /**
+     * A teacher wrote [evaluationId] with the rubric on [device]. On a device that had lost the rubric this explains nothing: the
+     * teacher could do it only because the rubric was back already.
+     */
+    fun noteUse(device: String, evaluationId: String) {
+        if (device !in lostOn && evaluationId !in gone) outside += evaluationId
+    }
+}
