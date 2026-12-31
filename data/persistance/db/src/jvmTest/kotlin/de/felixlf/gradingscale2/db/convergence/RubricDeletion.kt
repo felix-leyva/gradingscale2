@@ -1,12 +1,12 @@
 package de.felixlf.gradingscale2.db.convergence
 
 /**
- * A teacher deleted a rubric on [device]. [outside]: evaluations with it that were anywhere else at that moment. [gone]: those that
+ * A teacher deleted the rubric [rubricId] on [device]. [outside]: evaluations with it that were anywhere else at that moment. [gone]: those that
  * bring nothing back, because the teacher had deleted them there before.
  */
 internal class RubricDeletion(
     val rubricId: String,
-    device: String,
+    val device: String,
     outside: Set<String>,
     private val gone: Set<String>,
 ) {
@@ -26,5 +26,10 @@ internal class RubricDeletion(
      */
     fun noteUse(device: String, evaluationId: String) {
         if (device !in lostOn && evaluationId !in gone) outside += evaluationId
+    }
+
+    /** The server kept [evaluationIds] alive under the dead rubric, although [device] had asked it to delete them. */
+    fun noteRefused(evaluationIds: Set<String>) {
+        outside += evaluationIds
     }
 }

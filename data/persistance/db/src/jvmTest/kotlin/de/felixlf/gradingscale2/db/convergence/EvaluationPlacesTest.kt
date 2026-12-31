@@ -17,7 +17,16 @@ import kotlin.test.assertEquals
 /** Each place counts alone, and only with the rubric that is asked for. `d1` is the device that deletes. */
 class EvaluationPlacesTest {
     private class Devices(val first: SyncWorld, val second: SyncWorld, val server: FakeConvergenceServer) {
-        suspend fun outside() = EvaluationPlaces(listOf(first, second), server).outside("d1", "r1")
+        private val sut = EvaluationPlaces(listOf(first, second), server)
+
+        suspend fun outside() = sut.outside("d1", "r1")
+
+        suspend fun refusedDeletions() = sut.refusedDeletions("d1", "r1")
+
+        fun putRubricOnServer(isDeleted: Boolean) {
+            val content = if (isDeleted) "deletedAt" to JsonPrimitive(1) else "v" to JsonObject(emptyMap())
+            server.fake.write("users/uid-1/rows/rubrics~r1", JsonObject(mapOf(content)))
+        }
 
         fun putOnServer(id: String, rubricId: String, isDeleted: Boolean = false) {
             val row = JsonObject(rowOf(id, rubricId) + if (isDeleted) mapOf("deletedAt" to JsonPrimitive(1)) else emptyMap())
@@ -79,6 +88,40 @@ class EvaluationPlacesTest {
         putOnServer("gone", "r1", isDeleted = true)
         putOnServer("here", "r1")
         assertEquals(setOf("here"), outside())
+    }
+
+    private suspend fun SyncWorld.note(id: String, status: String, error: String?, collection: String = "evaluations") = driver.sql(
+        "INSERT INTO syncable (collection, k1, status, last_error, created_at) " +
+            "VALUES ('$collection', '$id', '$status', ${error?.let { "'$it'" }}, 1)",
+    )
+
+    /** The server has all of them alive with this rubric, unless the name says otherwise. */
+    private suspend fun Devices.deleteMany() {
+        first.driver.sql("PRAGMA foreign_keys = OFF")
+        first.note("failed", "FAILED", "REFUSED_DELETE")
+        first.note("again", "PENDING", "REFUSED_DELETE")
+        first.note("for good", "PENDING", "REFUSED")
+        first.note("waits", "PENDING", null)
+        first.note("on its way", "SENDING", "REFUSED_DELETE")
+        first.note("student", "FAILED", "REFUSED_DELETE", collection = "students")
+        first.store("edited", "r1")
+        first.note("edited", "FAILED", "REFUSED_UPSERT")
+        second.note("of another device", "FAILED", "REFUSED_DELETE")
+        listOf("other rubric", "gone", "not there").forEach { first.note(it, "FAILED", "REFUSED_DELETE") }
+        listOf("failed", "again", "for good", "waits", "on its way", "student", "edited", "of another device", "no entry")
+            .forEach { putOnServer(it, "r1") }
+        putOnServer("other rubric", "r2")
+        putOnServer("gone", "r1", isDeleted = true)
+    }
+
+    @Test
+    fun a_refused_deletion_counts_while_the_rubric_is_dead_and_the_evaluation_lives() = placesTest {
+        deleteMany()
+        assertEquals(emptySet(), refusedDeletions(), "the server never had the rubric")
+        putRubricOnServer(isDeleted = false)
+        assertEquals(emptySet(), refusedDeletions(), "the rubric lives")
+        putRubricOnServer(isDeleted = true)
+        assertEquals(setOf("failed", "again", "for good"), refusedDeletions())
     }
 
     private companion object {

@@ -1,15 +1,20 @@
 package de.felixlf.gradingscale2.db.convergence
 
 import de.felixlf.gradingscale2.db.CaptureWorld
+import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.convergence.RubricEdits.editRubric
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * The conflicts named in #118 and #407. What a merge does with them is proven in `TwoDevicesTest`; here real rounds, a third device and
@@ -74,6 +79,61 @@ class HardCasesTest {
             }
         }
         assertEquals(emptyList(), problems)
+    }
+
+    /**
+     * The laptop deletes an evaluation and then its rubric, and the server refuses only the first. So the evaluation lives under a
+     * dead rubric, and brings it back like any other one: the grades that the phone adds meanwhile have a place. When the server
+     * takes the deletion later, the rubric stays until the teacher deletes it again.
+     */
+    @Test
+    fun a_rubric_deleted_with_an_evaluation_that_the_server_would_not_delete() = SeedSuite.limited {
+        val ledger = TeacherLedger()
+        val choices = Choices(Random(seed = 0))
+        val server = FakeConvergenceServer()
+        DeviceGroup.open(server, uid = "refused-deletion", size = 3).use { group ->
+            group.start(ledger, choices)
+            val (laptop, phone, _) = group.devices
+            val (atLaptop, atPhone) = listOf(laptop, phone).map { TeacherAtDevice(it.world, ledger, choices) }
+            suspend fun rounds(first: ConvergenceDevice) = (listOf(first) + (group.devices - first)).forEach {
+                it.round()
+                group.look(ledger)
+            }
+            suspend fun TeacherAtDevice.grade(pupil: String) = listOf("n1", "n2").forEach { criterion ->
+                assertTrue(save { daos.gradeDao.upsertCriterionGrade(CriterionGrade("e9", pupil, criterion, "l1")) })
+            }
+            suspend fun tables() = group.worlds.map { StoredTables.of(it) }
+
+            val texts = persistentListOf(Descriptor("r9", "n2", "l2", "Text"))
+            atLaptop.save { daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(id = "r9", criteria = two, descriptors = texts)) }
+            atLaptop.save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r9", "New", "k1")) }
+            atLaptop.grade("ana")
+            rounds(first = laptop)
+            val rubric = tables().map { it.rubrics.getValue("r9").parts }.distinct().single()
+
+            atLaptop.save { daos.evaluationDao.deleteEvaluation("e9") }
+            atLaptop.save { daos.rubricDao.deleteRubric("r9").getOrNone() }
+            atPhone.grade("cem")
+            server.fake.refusesRow = { rowKey, _ -> rowKey == "evaluations~e9" }
+            repeat(2) { rounds(first = laptop) }
+            server.fake.refusesRow = { _, _ -> false }
+
+            val refused = mapOf("k1" to "e9", "status" to "FAILED", "last_error" to "REFUSED_DELETE")
+            assertEquals(listOf(refused), laptop.world.driver.rows("SELECT k1, status, last_error FROM syncable"))
+            assertEquals(List(3) { rubric }, tables().map { it.rubrics["r9"]?.parts })
+            // The laptop's deletion took the grades that it knew, and the server took that
+            val grades = listOf("n1", "n2").map { SyncRowSamples.key(SyncCollectionType.CriterionGrades, "e9", "cem", it) }.toSet()
+            val stored = tables().map { device -> device.gradeValues.keys.filter { it.components.first() == "e9" }.toSet() }
+            assertEquals(listOf(emptySet(), grades, grades), stored)
+
+            assertTrue(laptop.world.notices.tryAgain(SyncRowSamples.key(SyncCollectionType.Evaluations, "e9")).isSome())
+            assertEquals(emptyList(), group.ending(ledger, Tally()).problems())
+            tables().forEach { assertEquals(listOf(false, true), listOf("e9" in it.rubricOfEvaluation, "r9" in it.rubrics)) }
+
+            atLaptop.save { daos.rubricDao.deleteRubric("r9").getOrNone() }
+            assertEquals(emptyList(), group.ending(ledger, Tally()).problems())
+            tables().forEach { assertFalse("r9" in it.rubrics) }
+        }
     }
 
     private companion object {

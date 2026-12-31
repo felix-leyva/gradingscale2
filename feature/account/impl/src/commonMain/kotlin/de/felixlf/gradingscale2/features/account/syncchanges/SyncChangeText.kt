@@ -3,13 +3,15 @@ package de.felixlf.gradingscale2.features.account.syncchanges
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_another_device
-import de.felixlf.gradingscale2.core.ui.resources.sync_changes_back_deleted_here
-import de.felixlf.gradingscale2.core.ui.resources.sync_changes_back_deleted_somewhere
-import de.felixlf.gradingscale2.core.ui.resources.sync_changes_back_deleted_there
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_class_deleted_here
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_class_deleted_there
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deletion_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_levels_gone_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_not_uploaded_safe
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_others_synced
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_rubric_deleted_here
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_rubric_deleted_somewhere
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_rubric_deleted_there
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_scale_gone_locked_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_scale_gone_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_sentence
@@ -69,9 +71,9 @@ private fun SyncNotice.GradesSetAside.text(): String {
 private fun SyncNotice.ClassIsBack.text(): String {
     val evaluation = thingPhrase(SyncCollectionType.Evaluations, evaluationName, evaluationName = null)
     return if (wasDeletedHere) {
-        stringResource(Res.string.sync_changes_back_deleted_here, evaluation, deviceName())
+        stringResource(Res.string.sync_changes_class_deleted_here, evaluation, deviceName())
     } else {
-        stringResource(Res.string.sync_changes_back_deleted_there, deviceName(), evaluation)
+        stringResource(Res.string.sync_changes_class_deleted_there, deviceName(), evaluation)
     }
 }
 
@@ -79,9 +81,9 @@ private fun SyncNotice.ClassIsBack.text(): String {
 private fun SyncNotice.RubricIsBack.text(): String {
     val evaluation = thingPhrase(SyncCollectionType.Evaluations, evaluationName, evaluationName = null)
     return when (deleted) {
-        DeletedWhere.HERE -> stringResource(Res.string.sync_changes_back_deleted_here, evaluation, deviceName())
-        DeletedWhere.ELSEWHERE -> stringResource(Res.string.sync_changes_back_deleted_there, deviceName(), evaluation)
-        DeletedWhere.UNKNOWN -> stringResource(Res.string.sync_changes_back_deleted_somewhere, evaluation, deviceName())
+        DeletedWhere.HERE -> stringResource(Res.string.sync_changes_rubric_deleted_here, evaluation, deviceName())
+        DeletedWhere.ELSEWHERE -> stringResource(Res.string.sync_changes_rubric_deleted_there, deviceName(), evaluation)
+        DeletedWhere.UNKNOWN -> stringResource(Res.string.sync_changes_rubric_deleted_somewhere, evaluation, deviceName())
     }
 }
 

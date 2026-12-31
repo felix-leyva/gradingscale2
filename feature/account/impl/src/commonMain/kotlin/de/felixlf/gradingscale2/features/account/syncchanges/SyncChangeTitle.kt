@@ -2,13 +2,15 @@ package de.felixlf.gradingscale2.features.account.syncchanges
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.sync_changes_back_title
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_class_back_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_class_back_unnamed
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_combined_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deleted_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deletion_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_levels_gone_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_not_uploaded_title
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_rubric_back_title
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_rubric_back_unnamed
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_scale_gone_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_title
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
@@ -24,7 +26,7 @@ internal fun SyncChange.title(): String = when (val notice = notice) {
     is SyncNotice.DeletedElsewhere -> notice.title()
     is SyncNotice.GradesSetAside -> pluralStringResource(Res.plurals.sync_changes_set_aside_title, notice.grades.size, notice.grades.size)
     is SyncNotice.ClassIsBack ->
-        classText(notice.className)?.let { stringResource(Res.string.sync_changes_back_title, it) }
+        classText(notice.className)?.let { stringResource(Res.string.sync_changes_class_back_title, it) }
             ?: stringResource(Res.string.sync_changes_class_back_unnamed)
     is SyncNotice.RubricIsBack -> notice.title()
     is SyncNotice.RubricCombined -> notice.title()
@@ -44,8 +46,9 @@ private fun SyncNotice.DeletedElsewhere.title(): String {
 
 @Composable
 private fun SyncNotice.RubricIsBack.title(): String {
+    if (rubricName.isBlank()) return stringResource(Res.string.sync_changes_rubric_back_unnamed)
     val rubric = thingPhrase(SyncCollectionType.Rubrics, rubricName, evaluationName = null)
-    return stringResource(Res.string.sync_changes_back_title, rubric).startingWithCapital()
+    return stringResource(Res.string.sync_changes_rubric_back_title, rubric)
 }
 
 @Composable

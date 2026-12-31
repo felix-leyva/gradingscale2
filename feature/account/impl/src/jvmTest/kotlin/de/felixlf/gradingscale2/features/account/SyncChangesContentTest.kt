@@ -32,8 +32,8 @@ import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
-import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
 import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSetAside
@@ -42,6 +42,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -573,11 +574,8 @@ class SyncChangesContentTest {
 
     @Test
     fun aRubricThatIsBack_withoutNamesAndDevice() = runComposeUiTest {
-        show(
-            stateOf(
-                *DeletedWhere.entries.mapIndexed { index, deleted -> rubricBack(index + 1L, deleted, " ", "", device = null) }.toTypedArray(),
-            ),
-        )
+        val nameless = DeletedWhere.entries.mapIndexed { index, deleted -> rubricBack(index + 1L, deleted, " ", "", device = null) }
+        show(stateOf(*nameless.toTypedArray()))
 
         onAllNodesWithText("A rubric is back").assertCountEquals(3)
         assertTexts(
@@ -585,6 +583,49 @@ class SyncChangesContentTest {
             "It was deleted on another device, but an evaluation on this device uses it.",
             "It was deleted, but an evaluation on another device uses it.",
         )
+    }
+
+    /** In German a rubric is neuter and a class feminine: the text of one is wrong for the other. */
+    @Test
+    fun aRubricThatIsBack_inGermanAndSpanish() {
+        val texts = mapOf(
+            "de" to listOf(
+                "„Oral exam“ ist wieder da",
+                "Es wurde auf diesem Gerät gelöscht, aber „Reading test“ auf Windows verwendet es.",
+                "Es wurde auf Windows gelöscht, aber „Reading test“ auf diesem Gerät verwendet es.",
+                "Es wurde gelöscht, aber „Reading test“ auf Windows verwendet es.",
+                "Ein Raster ist wieder da",
+            ),
+            "es" to listOf(
+                "“Oral exam” ha vuelto",
+                "Se eliminó en este dispositivo, pero “Reading test” en Windows la usa.",
+                "Se eliminó en Windows, pero “Reading test” en este dispositivo la usa.",
+                "Se eliminó, pero “Reading test” en Windows la usa.",
+                "Ha vuelto una rúbrica",
+            ),
+        )
+        texts.forEach { (language, expected) ->
+            inLanguage(language) {
+                runComposeUiTest {
+                    val named = DeletedWhere.entries.mapIndexed { index, deleted -> rubricBack(index + 1L, deleted) }
+                    show(stateOf(*named.toTypedArray(), rubricBack(4, DeletedWhere.UNKNOWN, rubricName = "")))
+
+                    onAllNodesWithText(expected.first()).assertCountEquals(3)
+                    onAllNodesWithText(expected[3]).assertCountEquals(2)
+                    expected.drop(1).filter { it != expected[3] }.forEach { onAllNodesWithText(it).assertCountEquals(1) }
+                }
+            }
+        }
+    }
+
+    private fun inLanguage(language: String, block: () -> Unit) {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag(language))
+            block()
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 
     @Test

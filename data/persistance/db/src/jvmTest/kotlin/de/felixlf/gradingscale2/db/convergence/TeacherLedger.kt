@@ -87,6 +87,7 @@ internal class TeacherLedger {
     suspend fun look(world: SyncWorld) {
         rubrics.look(world)
         rubricDeletions.look(world.deviceId, world.driver.rows("SELECT id FROM rubric").map { it["id"]!! }.toSet())
+        rubricDeletions.lookAtRefusals(world.deviceId)
         world.inStore { setAsideGrades.all() }.forEach { setAside += it.grade.key }
         world.driver.rows("SELECT id, rubric_id FROM evaluation").forEach { noteRubric(it["id"]!!, it["rubric_id"]!!) }
     }

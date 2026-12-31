@@ -8,12 +8,12 @@ import de.felixlf.gradingscale2.entities.sync.device.AccountDeviceList
 import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
-import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
 import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
 import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.features.account.panel.previewPanelExpired
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList

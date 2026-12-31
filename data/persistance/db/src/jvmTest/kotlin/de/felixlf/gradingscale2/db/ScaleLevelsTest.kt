@@ -154,6 +154,53 @@ class ScaleLevelsTest {
         assertFalse(SyncCollectionType.GradeScales in collections)
     }
 
+    /**
+     * The rubric was changed on another device before it was deleted there with its scale, and stays because e2 needs it (#407).
+     * [kept] comes first, and the scale takes its levels from that version. Else a copy in the older version here would count as an
+     * edit of the teacher, and be merged.
+     */
+    private fun staysWhileItsScaleGoes(kept: SyncItem.Rubric, expected: SyncItem.Rubric, vararg notices: String) = syncedTest {
+        account.batch {
+            (grades + scale).forEach { delete(it, rev = 4) }
+            delete(talk.key, rev = 5, kept = kept)
+        }
+        assertPull()
+        assertEquals(ContentHash.of(expected), snapshot()[row(talk.key)])
+        assertEquals(notices.toList(), notices())
+        assertEquals(dead(5, kept), snapshot()[known(talk.key)])
+        assertEquals(listOf(talk.key), world.inStore { changes.pending() })
+    }
+
+    @Test
+    fun a_rubric_that_stays_gets_the_levels_into_the_version_that_was_deleted() {
+        val changed = talk.copy(
+            rubric = talk.rubric.copy(
+                name = "Talk 2",
+                criteria = persistentListOf(Criterion("d1", "Voice", 0.5), Criterion("d2", "Eyes", 0.5)),
+                descriptors = talk.rubric.descriptors.add(Descriptor("r2", "d2", "g1b", "Often")),
+            ),
+        )
+        staysWhileItsScaleGoes(
+            kept = changed,
+            expected = withLevels(changed),
+            "scale gone rubrics~r2 (Talk 2), locked: true",
+            "scale gone rubrics~r1 (Essay), locked: false",
+            "back rubrics~r2 (Talk 2, Talk), deleted: ELSEWHERE",
+        )
+    }
+
+    @Test
+    fun a_rubric_that_stays_gets_no_levels_of_a_scale_that_the_deleted_version_had_left() {
+        val moved = talk.copy(rubric = talk.rubric.copy(gradeScaleId = "g0", descriptors = persistentListOf()))
+        staysWhileItsScaleGoes(
+            kept = moved,
+            expected = moved,
+            "scale gone rubrics~r1 (Essay), locked: false",
+            "back rubrics~r2 (Talk, Talk), deleted: ELSEWHERE",
+            "levels rubrics~r2 (Talk): 1",
+        )
+    }
+
     /** As in the app: nothing can be copied, so the deletion goes on. */
     @Test
     fun what_cannot_be_read_does_not_stop_the_deletion() = listOf(

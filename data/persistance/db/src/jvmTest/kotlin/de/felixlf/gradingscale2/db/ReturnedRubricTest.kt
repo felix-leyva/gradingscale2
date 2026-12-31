@@ -297,7 +297,8 @@ class ReturnedRubricTest {
     /** The groups come back one after the other, and the notice names the device of the evaluation that the list names. */
     @Test
     fun of_two_evaluations_the_first_of_the_list_is_named_with_its_own_device() = devicesTest {
-        val first = SyncItem.Evaluation("e8", "r9", "First", "k0", sortKey = 39)
+        // The higher id, so that the order of the list is not that of the waiting rows
+        val first = SyncItem.Evaluation("f1", "r9", "First", "k0", sortKey = 39)
         val otherClass = SyncRowSamples.all.first { it is SyncItem.SchoolClass } as SyncItem.SchoolClass
         phone.edit(otherClass.copy(id = "k7"))
         listOf(phone, laptop, tablet).forEach { it.sync() }
@@ -460,6 +461,23 @@ class ReturnedRubricTest {
         assertEquals(dead(5, newer), snapshot()[known(rubric.key)])
         assertEquals(listOf(rubric.key), world.inStore { changes.pending() })
         assertEquals(emptyList(), world.inStore { parkedRows.all() + setAsideGrades.all() })
+    }
+
+    /** The device that deleted it did not write the content of the tombstone, so only the notice of the return names it. */
+    @Test
+    fun what_the_content_of_the_tombstone_changes_here_names_no_device() = syncedTest {
+        account.put(newer, rev = 3)
+        account.put(examRows + gradeOnNewer, rev = 1)
+        assertPull()
+        edit(newer.with { copy(name = "Here") })
+        account.delete(rubric.key, rev = 5, kept = rubric.with { copy(name = "There") }, by = "laptop")
+        assertPull()
+        val expected = listOf(
+            "aside rubrics~r9: [0.245]" to "restore",
+            "combined rubrics~r9 (Here): took [Criteria], overruled [Name]" to "restore",
+            "back rubrics~r9 (Here, New), deleted: ELSEWHERE" to "laptop",
+        )
+        assertEquals(expected, notices().reversed().zip(storedNotices().map { it.substringAfter(" ") }))
     }
 
     /** Both keep it and send it. The later one merges with what the first has sent, on the base of the tombstone's content. */

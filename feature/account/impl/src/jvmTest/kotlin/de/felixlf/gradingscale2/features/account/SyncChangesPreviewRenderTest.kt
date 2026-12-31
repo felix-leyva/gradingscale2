@@ -24,8 +24,8 @@ import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChange
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
-import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.features.account.syncchanges.SetAsideContent
 import de.felixlf.gradingscale2.features.account.syncchanges.SetAsideDeleteContent
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent

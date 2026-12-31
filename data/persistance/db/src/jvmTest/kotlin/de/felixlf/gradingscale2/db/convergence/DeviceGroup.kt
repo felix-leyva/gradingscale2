@@ -12,7 +12,7 @@ internal class DeviceGroup private constructor(val devices: List<ConvergenceDevi
 
     /** The first device has the start data and all others got it by sync. */
     suspend fun start(ledger: TeacherLedger, choices: Choices) {
-        ledger.rubricDeletions.evaluationsOutside = evaluationPlaces::outside
+        ledger.rubricDeletions.lookIn(evaluationPlaces)
         StartData.store(TeacherAtDevice(worlds.first(), ledger, choices))
         devices.forEach { it.round() }
         look(ledger)

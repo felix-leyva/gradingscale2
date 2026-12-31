@@ -28,7 +28,8 @@ import kotlin.test.assertTrue
 
 /** The check of the random runs finds what it is there for: each test breaks one thing on devices that were equal. */
 class ConvergenceCheckTest {
-    private val ledger = TeacherLedger()
+    /** New with each [settledTest]: a reason holds for good, so it would explain the next case too. */
+    private var ledger = TeacherLedger()
     private val choices = Choices(Random(seed = 1))
 
     private class Settled(val group: DeviceGroup, val server: FakeConvergenceServer, val teacher: TeacherAtDevice) {
@@ -38,6 +39,7 @@ class ConvergenceCheckTest {
 
     /** Two devices with [StartData], at rest. */
     private fun settledTest(block: suspend Settled.() -> Unit) = SeedSuite.limited {
+        ledger = TeacherLedger()
         val server = FakeConvergenceServer()
         DeviceGroup.open(server, uid = "uid-1", size = 2).use { group ->
             group.start(ledger, choices)
@@ -356,6 +358,53 @@ class ConvergenceCheckTest {
         assertEquals(emptySet(), checks())
         forceRubric2Back()
         assertEquals(setOf(Check.DELETED_STAYS), checks())
+    }
+
+    /**
+     * The server has the rubric deleted and its evaluation alive, although the first device deleted both. Only a refusal in
+     * `syncable` explains that: without one the engine would have sent the tombstone of the rubric first.
+     */
+    @Test
+    fun an_evaluation_whose_deletion_was_refused_explains_its_rubric_and_one_that_waits_does_not() = mapOf(
+        "status = 'FAILED'" to true,
+        "status = 'PENDING'" to true,
+        "status = 'PENDING', last_error = 'REFUSED'" to true,
+        "status = 'PENDING', last_error = NULL" to false,
+        "status = 'PENDING', last_error = 'OTHER'" to false,
+    ).forEach { (entry, isExplained) ->
+        settledTest {
+            teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+            deleteRubric2()
+            server.fake.refusesRow = { rowKey, _ -> rowKey == "evaluations~e3" }
+            group.devices.first().round()
+            server.fake.refusesRow = { _, _ -> false }
+            first.driver.sql("UPDATE syncable SET $entry WHERE k1 = 'e3' AND last_error = 'REFUSED_DELETE'")
+            group.look(ledger)
+            group.devices.last().round()
+            first.driver.sql("UPDATE syncable SET status = 'PENDING', last_error = NULL WHERE k1 = 'e3'")
+            Settling(group.devices, server).settle()
+
+            assertTrue(group.worlds.all { "r2" in StoredTables.of(it).rubrics && "e3" !in StoredTables.of(it).rubricOfEvaluation })
+            assertEquals(if (isExplained) emptySet() else setOf(Check.DELETED_STAYS), checks(), entry)
+        }
+    }
+
+    @Test
+    fun a_refusal_explains_only_with_an_evaluation_that_was_deleted_on_the_same_device() = settledTest {
+        val refused = mutableSetOf("e2")
+        val deletions = RubricDeletions().also {
+            it.evaluationsOutside = { _, _ -> emptySet() }
+            it.refusedDeletions = { device, rubricId -> if (device == "d1" && rubricId == "r2") refused else setOf("e2", "e3") }
+        }
+        val before = StoredTables.of(first)
+        teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+        deleteRubric2()
+        deletions.record("d1", before, StoredTables.of(first))
+        listOf("d1", "d2").forEach { deletions.lookAtRefusals(it) }
+        assertFalse(deletions.isReturnExplained("r2"))
+        refused += "e3"
+        deletions.lookAtRefusals("d1")
+        assertTrue(deletions.isReturnExplained("r2"))
     }
 
     /** What a restore of the account took was deleted by nobody: an offline edit keeps it, and its rubric. */

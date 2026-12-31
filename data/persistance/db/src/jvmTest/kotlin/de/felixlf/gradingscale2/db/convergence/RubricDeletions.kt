@@ -4,12 +4,21 @@ import de.felixlf.gradingscale2.db.SyncedTable
 
 /** Which rubrics teachers deleted, also those that came back and were deleted again, and which evaluations may bring them back. */
 internal class RubricDeletions {
-    /** From the run, which knows all devices and the server: [EvaluationPlaces.outside]. */
+    /** See [EvaluationPlaces.outside]. */
     var evaluationsOutside: suspend (device: String, rubricId: String) -> Set<String> = { _, _ -> error("The run named no places") }
+
+    /** See [EvaluationPlaces.refusedDeletions]. */
+    var refusedDeletions: suspend (device: String, rubricId: String) -> Set<String> = { _, _ -> error("The run named no places") }
 
     private val deletions = mutableListOf<RubricDeletion>()
     private val evaluationsDeletedOn = mutableMapOf<String, MutableSet<String>>()
     private val rubricsAtLastLook = mutableMapOf<String, Set<String>>()
+
+    /** By the run, which knows all devices and the server. */
+    fun lookIn(places: EvaluationPlaces) {
+        evaluationsOutside = places::outside
+        refusedDeletions = places::refusedDeletions
+    }
 
     /** One change of a teacher on [device]. */
     suspend fun record(device: String, before: StoredTables, after: StoredTables) {
@@ -34,6 +43,15 @@ internal class RubricDeletions {
     fun look(device: String, rubricIds: Set<String>) {
         val lost = rubricsAtLastLook.put(device, rubricIds).orEmpty() - rubricIds
         lost.flatMap(::of).forEach { it.noteLost(device) }
+    }
+
+    /**
+     * Whether the server refuses now what the teacher deleted on [device], the evaluation, while the rubric is dead there. That
+     * the deletion of the evaluation is merely not sent yet explains nothing: the engine may never send that of the rubric first.
+     */
+    suspend fun lookAtRefusals(device: String) = deletions.filter { it.device == device }.forEach { deletion ->
+        val deletedHere = evaluationsDeletedOn[device].orEmpty()
+        deletion.noteRefused(refusedDeletions(device, deletion.rubricId).filter { it in deletedHere }.toSet())
     }
 
     fun isReturnExplained(rubricId: String): Boolean = of(rubricId).any { it.isReturnExplained() }
