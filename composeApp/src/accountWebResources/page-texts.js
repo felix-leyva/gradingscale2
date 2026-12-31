@@ -126,12 +126,12 @@ export const returnTexts = {
         documentTitle: 'Mit Google anmelden - GradingScale',
         oneMoment: 'Einen Moment…',
         canClose: 'Sie können dieses Fenster schließen.',
-        ended: 'Diese Anmeldung ist beendet. Schließen Sie dieses Fenster und starten Sie erneut.',
+        ended: 'Diese Anmeldung ist nicht mehr gültig. Schließen Sie dieses Fenster und starten Sie erneut.',
     },
     es: {
         documentTitle: 'Iniciar sesión con Google - GradingScale',
         oneMoment: 'Un momento…',
         canClose: 'Ya puedes cerrar esta ventana.',
-        ended: 'Este inicio de sesión ha terminado. Cierra esta ventana y vuelve a empezar.',
+        ended: 'Este inicio de sesión ya no es válido. Cierra esta ventana y vuelve a empezar.',
     },
 };

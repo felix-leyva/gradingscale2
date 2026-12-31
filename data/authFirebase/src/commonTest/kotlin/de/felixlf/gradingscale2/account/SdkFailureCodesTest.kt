@@ -83,6 +83,22 @@ class SdkFailureCodesTest {
         }
     }
 
+    /** The codes of google-signin.js besides those which the SDK has too: nobody can do anything about them. */
+    @Test
+    fun own_google_codes_are_the_general_error_everywhere() {
+        listOf("google-refused", "google-token-refused", "google-unavailable", "internal-error").forEach { code ->
+            val failure = SdkFailureCodes.failure("auth/$code", email = "t@school.org")
+            val error = AccountError.Unexpected(code)
+
+            assertEquals(ProviderSignInError.Failed(error), SdkFailureCodes.providerErrorOf(failure))
+            assertEquals(ConfirmSignInError.Failed(error), SdkFailureCodes.googleConfirmErrorOf(failure))
+            assertEquals(ChangeSignInError.Failed(error), SdkFailureCodes.changeErrorOf(failure))
+            assertFalse(SdkFailureCodes.endsSession(failure), code)
+            assertFalse(SdkFailureCodes.mayConcernOwnAccount(failure), code)
+            assertNull(failure.email, code)
+        }
+    }
+
     @Test
     fun address_is_kept_only_for_the_other_sign_in() {
         listOf("auth/network-request-failed", "cancelled", "ERROR_EMAIL_ALREADY_IN_USE", "17999")
@@ -104,7 +120,8 @@ class SdkFailureCodesTest {
             assertEquals(ConfirmSignInError.Failed(error), SdkFailureCodes.confirmErrorOf(SdkFailureCodes.failure(it)), it)
         }
         assertGoogle(ConfirmSignInError.OtherAccount, "auth/user-mismatch", "ERROR_USER_MISMATCH", "17024", "ERROR_USER_NOT_FOUND")
-        assertGoogle(ConfirmSignInError.Cancelled, "cancelled", "auth/popup-closed-by-user", "auth/cancelled-popup-request")
+        assertGoogle(ConfirmSignInError.Cancelled, "cancelled", "auth/popup-closed-by-user", "auth/user-cancelled")
+        assertGoogle(ConfirmSignInError.Cancelled, "auth/cancelled-popup-request")
         assertGoogle(ConfirmSignInError.PopupBlocked, "auth/popup-blocked")
         assertGoogle(ConfirmSignInError.Failed(AccountError.Offline), "auth/network-request-failed", "17020")
         assertGoogle(ConfirmSignInError.Failed(AccountError.Unexpected("invalid-credential")), "auth/invalid-credential", "17004")
@@ -160,6 +177,7 @@ class SdkFailureCodesTest {
     fun changing_the_ways_to_sign_in_has_errors_of_its_own() {
         val codes = mapOf(
             "auth/popup-closed-by-user" to ChangeSignInError.Cancelled,
+            "auth/user-cancelled" to ChangeSignInError.Cancelled,
             "auth/popup-blocked" to ChangeSignInError.PopupBlocked,
             "17014" to ChangeSignInError.NeedsFreshSignIn,
             "ERROR_CREDENTIAL_ALREADY_IN_USE" to ChangeSignInError.UsedByAnotherAccount,

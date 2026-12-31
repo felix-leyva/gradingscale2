@@ -9,7 +9,8 @@ const firebaseConfig = {
     storageBucket: "YOUR_PROJECT_ID.appspot.com",
     messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
     appId: "YOUR_APP_ID",
-    // Not Firebase's: the client id of Google's OAuth web client. Without it the sign-in page of the desktop app has no Google.
+    // Not Firebase's: the client id of Google's OAuth web client. Without it neither the web app nor the
+    // sign-in page of the desktop app offers Google.
     googleClientId: "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
 };
 

@@ -495,7 +495,7 @@ A build with an address of the other environment fails. The development folder i
   GRADINGSCALE_TEST_ACCOUNTS=first@example.com,second@example.com
   ```
 
-- `google-services.json` (Android and desktop), `firebase-config.js` (web, without a `databaseURL`; with `googleClientId` for the Google sign-in of the desktop app, whose OAuth web client needs the redirect address `http://localhost:8099/google-return.html`) and `GoogleService-Info.plist` (iOS).
+- `google-services.json` (Android and desktop), `firebase-config.js` (web, without a `databaseURL`; with `googleClientId` for the Google sign-in of the web and the desktop app, whose OAuth web client needs the redirect address `http://localhost:8099/google-return.html`) and `GoogleService-Info.plist` (iOS).
 
 **Both environments share the sign-ins of the Firebase project.** So a development app refuses to create an account with a password, send a password reset, delete an account, or add or remove a way to sign in, unless the account is in `GRADINGSCALE_TEST_ACCOUNTS`; without the list it refuses all of them, also with an emulator. Not refused are signing in and sending the confirmation mail to the signed-in account. The first Google sign-in with a new address creates a sign-in. Signing in also changes an existing one: like in the released app it removes name and picture from the sign-in, and signing in with Google may drop a password that was never confirmed. So sign in with test accounts only. The list is compiled into the app: do not pass a development build on.
 

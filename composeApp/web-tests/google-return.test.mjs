@@ -9,8 +9,11 @@ const read = (file) => readFileSync(new URL(`../src/accountWebResources/${file}`
 // Node's vm has no import() of its own.
 const script = read('google-return.js').replaceAll('import(', 'load(');
 
-/** Runs the script for an answer which the page that asked takes or not, in a browser which cannot load `missing`. */
-async function open({ languages = ['en'], isTaken = true, missing = [] } = {}) {
+/**
+ * Runs the script for an answer which the page that asked takes or not, in a browser which cannot load
+ * `missing` and still waits for `loading`.
+ */
+async function open({ languages = ['en'], isTaken = true, missing = [], loading = [] } = {}) {
     const elements = { message: { textContent: '' }, 'without-texts': { hidden: true } };
     const document = { documentElement: { lang: 'en' }, title: 'GradingScale', getElementById: (id) => elements[id] };
     const steps = [];
@@ -18,6 +21,7 @@ async function open({ languages = ['en'], isTaken = true, missing = [] } = {}) {
     const load = async (file) => {
         steps.push('load');
         if (missing.includes(file)) throw new TypeError('not loaded');
+        if (loading.includes(file)) await new Promise(() => {});
         const module = await import(`../src/accountWebResources/${file}`);
         return file === './google-signin.js' ? { handOver: async () => isTaken } : module;
     };
@@ -67,6 +71,14 @@ test('says that the sign-in has ended when a module of the hand-over does not lo
         assert.equal(shown.message, returnTexts.es.ended, file);
         assert.equal(shown.steps.includes('close'), false, file);
     }
+});
+
+test('the window closes as soon as the answer is taken, also while the texts are still loading', async () => {
+    const shown = await open({ loading: ['./page-texts.js'] });
+
+    assert.equal(shown.steps.at(-1), 'close');
+    assert.equal(shown.message, '');
+    assert.equal(shown.hasFallback, false);
 });
 
 test('without its texts the page still hands the answer over, and says in all languages what to do', async () => {
