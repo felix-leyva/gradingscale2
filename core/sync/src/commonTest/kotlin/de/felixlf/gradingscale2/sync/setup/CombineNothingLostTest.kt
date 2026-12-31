@@ -6,8 +6,11 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.alive
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.broken
+import de.felixlf.gradingscale2.sync.setup.AccountFixtures.newer
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.page
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
+import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.at
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.cell
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.evaluation
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.g
@@ -56,11 +59,98 @@ class CombineNothingLostTest {
 
     @Test
     fun rule_12_other_content_under_the_same_key_is_left_to_the_engine_which_keeps_the_one_here() {
-        val mine = listOf(schoolClass("k"), student("p"), member("k", "p", position = 1))
-        val theirs = listOf(schoolClass("k", "Other"), student("p", "Other"), member("k", "p", position = 2))
+        val mine = listOf(schoolClass("k"), student("p"))
+        val theirs = listOf(schoolClass("k", "Other"), student("p", "Other"))
         val run = PlanRun.of(local(mine), account(theirs))
 
         assertTrue(run.steps.isEmpty())
+    }
+
+    /** Two rows of each collection that has a place in a list, on both sides alike. */
+    private val onBothSides = listOf(
+        scale("other", g("1", 0.9), g("2", 0.0)),
+        scale("s", g("1", 0.9), g("2", 0.0)),
+        rubric("r", "s"),
+        schoolClass("l"),
+        schoolClass("k"),
+        student("q"),
+        student("p"),
+        member("k", "q"),
+        member("k", "p"),
+        evaluation("f", "r"),
+        evaluation("e", "r"),
+        roster("e", "q"),
+        roster("e", "p", leftClass = true),
+    ).let { SetupFixtures.itemsOf(arrayOf(it)) }
+
+    /** The last row of each collection but the rubrics, which have rules of their own. */
+    private val targets = onBothSides.filterNot { it is SyncItem.Rubric }.associateBy { it.key.collection }.values
+
+    private fun with(row: SyncItem) = onBothSides.map { if (it.key == row.key) row else it }
+
+    /** Else this device would send its own over what another one changes before the first pull here. */
+    @Test
+    fun a_row_that_only_stands_elsewhere_becomes_the_accounts_and_is_known() {
+        assertEquals(7, targets.size)
+        targets.forEach { target ->
+            listOf(2L, 8L).forEach { place ->
+                val theirs = target.at(place)
+                val run = PlanRun.of(local(with(target.at(5))), account(with(theirs)))
+
+                assertEquals(listOf(theirs), run.written)
+                assertTrue(run.removed.isEmpty(), "$theirs")
+                assertEquals(onBothSides.map { it.key }.toSet(), run.knownAlive())
+                assertEquals(SyncBase.of(theirs), run.known.single { it.key == theirs.key }.base)
+            }
+        }
+    }
+
+    @Test
+    fun a_row_in_the_same_place_is_only_known() = targets.forEach { target ->
+        val run = PlanRun.of(local(with(target.at(5))), account(with(target.at(5))))
+
+        assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+        assertEquals(onBothSides.map { it.key }.toSet(), run.knownAlive())
+    }
+
+    /** Which one is newer nobody can tell, so the one here is sent as it is, with its place. */
+    @Test
+    fun a_row_that_also_differs_in_content_stays_as_it_is() {
+        val differing = listOf(
+            schoolClass("k", "Other"),
+            schoolClass("k").copy(archived = true),
+            student("p", "Other"),
+            evaluation("e", "r", name = "Other"),
+            roster("e", "p", leftClass = false),
+        )
+
+        differing.forEach { theirs ->
+            val run = PlanRun.of(local(onBothSides), account(with(theirs.at(8))))
+
+            assertTrue(run.written.isEmpty() && run.removed.isEmpty(), "$theirs")
+            assertEquals(onBothSides.map { it.key }.toSet() - theirs.key, run.knownAlive())
+        }
+    }
+
+    /** Known would mean that this app has all of it. */
+    @Test
+    fun a_row_that_only_stands_elsewhere_is_left_alone_if_this_app_cannot_read_all_of_the_accounts() = targets.forEach { target ->
+        val others = onBothSides - target
+        listOf(newer(target.at(8)), unreadable(target.key)).forEach { theirs ->
+            val run = PlanRun.of(local(onBothSides), account(others, theirs))
+
+            assertTrue(run.written.isEmpty() && run.removed.isEmpty(), "$target")
+            assertEquals(others.map { it.key }.toSet(), run.knownAlive())
+        }
+    }
+
+    @Test
+    fun a_row_that_the_account_deleted_in_another_place_is_only_known_as_deleted() {
+        val pupil = student("p")
+        val run = PlanRun.of(local(student("q"), pupil), account(student("q"), tombstone(pupil.key, kept = pupil.at(8))))
+
+        assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+        assertEquals(setOf(pupil.key), run.knownDeleted())
     }
 
     @Test

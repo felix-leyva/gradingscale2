@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.at
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,7 +34,9 @@ class CombinePlannerPropertyTest {
         var malformed = 0
         var copiedBuiltIns = 0
         var pinnedNewer = 0
-        var placed = 0
+        val placed = SyncCollectionType.entries.minus(SyncCollectionType.CriterionGrades).associateWith { 0 }.toMutableMap()
+        var movedFromDeleted = 0
+        var movedFromMissing = 0
         forEachSignIn { run, signIn, _ ->
             copies += run.written.count { it is SyncItem.Evaluation && it.id.startsWith("new-") }
             rubricTwins += run.written.count { it is SyncItem.Rubric && it.rubric.id.endsWith("-twin") }
@@ -45,12 +48,35 @@ class CombinePlannerPropertyTest {
             malformed += signIn.account.malformed.size
             copiedBuiltIns += run.written.count { it is SyncItem.GradeScale && it.id.startsWith("new-") && it.name.startsWith("Shipped") }
             pinnedNewer += signIn.local.damaged.map { scaleKey(it.gradeScaleId) }.toSet().count { it in signIn.account.newer }
-            placed += run.written.filterIsInstance<SyncItem.Rubric>().filter { it.key != example }
-                .count { (run.before.rowsByKey[it.key] as SyncItem.Rubric?)?.copy(sortKey = it.sortKey) == it }
+            run.written.filter { it.key != example && run.before.rowsByKey[it.key]?.at(0) == it.at(0) }
+                .forEach { placed[it.key.collection] = placed.getValue(it.key.collection) + 1 }
+            val (fromDeleted, fromMissing) = leftBehind(signIn)
+                .filter { it.scaleId !in builtInIds && it.key in run.before.rowsByKey && run.row(it.key) == null }
+                .partition { scaleKey(it.scaleId) in signIn.account.deleted }
+            movedFromDeleted += fromDeleted.size
+            movedFromMissing += fromMissing.size
         }
-        val counts =
-            listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, newer, malformed, copiedBuiltIns, pinnedNewer, placed)
-        assertTrue(counts.all { it > 20 }, "$counts")
+        val counts = listOf(
+            copies,
+            rubricTwins,
+            scaleTwins,
+            deletions,
+            revived,
+            stale,
+            newer,
+            malformed,
+            copiedBuiltIns,
+            pinnedNewer,
+            movedFromDeleted,
+            movedFromMissing,
+        )
+        assertTrue(counts.all { it > 20 } && placed.values.all { it > 20 }, "$counts $placed")
+    }
+
+    /** The grades of the account whose scale it does not have. */
+    private fun leftBehind(signIn: RandomSignIn): List<SyncItem.Grade> {
+        val scaleIds = signIn.account.rows.filterIsInstance<SyncItem.GradeScale>().map { it.id }.toSet()
+        return signIn.account.rows.filterIsInstance<SyncItem.Grade>().filterNot { it.scaleId in scaleIds }
     }
 
     /** As above, for the example: every way in which it is no rubric like the others. */
@@ -202,12 +228,22 @@ class CombinePlannerPropertyTest {
 
     /** Else this device would send its own over what another one changes before the first pull here. */
     @Test
-    fun a_rubric_with_the_accounts_content_is_the_accounts_row_and_known() = forEachSignIn { run, _, seed ->
-        run.all<SyncItem.Rubric>().forEach { rubric ->
-            val theirs = run.account.item(rubric.key) as SyncItem.Rubric?
-            if (rubric.copy(sortKey = 0) != theirs?.copy(sortKey = 0)) return@forEach
-            assertEquals(theirs, rubric, seed)
-            assertTrue(rubric.key in run.knownAlive(), "$seed: $rubric")
+    fun a_row_with_the_accounts_content_is_the_accounts_row_and_known() = forEachSignIn { run, _, seed ->
+        val known = run.knownAlive()
+        run.after.rows.forEach { row ->
+            val theirs = run.account.item(row.key)
+            if (row.at(0) != theirs?.at(0)) return@forEach
+            assertEquals(theirs, row, seed)
+            assertTrue(row.key in known, "$seed: $row")
+        }
+    }
+
+    /** Else the value there would be lost once the header comes back. */
+    @Test
+    fun no_grade_of_the_account_below_a_missing_header_is_written_over() = forEachSignIn { run, signIn, seed ->
+        leftBehind(signIn).forEach { theirs ->
+            val here = run.row(theirs.key) as SyncItem.Grade? ?: return@forEach
+            assertEquals(GradeContent.of(theirs), GradeContent.of(here), seed)
         }
     }
 
@@ -232,8 +268,13 @@ class CombinePlannerPropertyTest {
             signIn.account.asAccount(),
             newId = { error("$seed: copies again") },
         )
-        val removed = second.removed - mayGoAtASecondLook(signIn, second.before)
-        assertTrue(second.written.isEmpty() && removed.isEmpty(), "$seed: ${second.written} $removed")
+        val unpinned = mayGoAtASecondLook(signIn, second.before)
+        val removed = second.removed - unpinned
+        // Nor does an unpinned one stay where it was, if a newer app wrote the account's.
+        val written = second.written.filterNot {
+            it.key in unpinned && it.key in signIn.account.newer && second.before.rowsByKey[it.key]?.at(0) == it.at(0)
+        }
+        assertTrue(written.isEmpty() && removed.isEmpty(), "$seed: $written $removed")
     }
 
     /**

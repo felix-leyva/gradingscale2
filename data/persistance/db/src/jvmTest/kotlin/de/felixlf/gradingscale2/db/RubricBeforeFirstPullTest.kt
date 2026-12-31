@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.db.BeforeFirstPull.combineWithoutPull
+import de.felixlf.gradingscale2.db.BeforeFirstPull.startApp
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.rubric1
 import de.felixlf.gradingscale2.db.OldDatabase.rows
@@ -13,7 +15,6 @@ import de.felixlf.gradingscale2.db.SetupData.fill
 import de.felixlf.gradingscale2.db.SetupData.names
 import de.felixlf.gradingscale2.db.SetupDevice.Companion.setupTest
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
-import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupAnswer
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
@@ -24,8 +25,10 @@ import kotlin.test.assertEquals
  * list (#433), such as after a sign-out that kept the data.
  */
 class RubricBeforeFirstPullTest {
+    /** The evaluation stands in the same place on both sides, so that nothing here depends on it. */
     private suspend fun SyncWorld.storeRubricAt(place: Long) {
         storeTeacherData()
+        driver.sql("UPDATE evaluation SET sort_key = 1")
         driver.sql("UPDATE rubric SET sort_key = $place WHERE id = 'r1'")
     }
 
@@ -37,22 +40,6 @@ class RubricBeforeFirstPullTest {
     /** What hangs on the rubric, as it is stored. */
     private suspend fun SetupDevice.gradedRows() =
         listOf("evaluation", "evaluation_student", "criterion_grade").map { world.driver.rows("SELECT * FROM $it") }
-
-    /** The device belongs to the account now, and has not read what is in it. */
-    private suspend fun SetupDevice.combineWithoutPull() {
-        openApp(withSync = false)
-        assertEquals(SyncSetupAnswer.Done, setup.combine(question()))
-        pass()
-        assertEquals("uid-1", ownerUid())
-        assertEquals("0", world.driver.value("SELECT cursor FROM sync_state") ?: "0", "no pull yet")
-        killApp()
-    }
-
-    /** The first pull comes with the first start after the take-over. */
-    private suspend fun SetupDevice.startApp() {
-        openApp()
-        settle()
-    }
 
     private suspend fun SetupDevice.assertSameRubric(laptop: SyncWorld) {
         assertEquals(listOf("r1"), names("rubric", "id"))

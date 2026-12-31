@@ -266,11 +266,11 @@ class CombineExampleTest {
     }
 
     @Test
-    fun a_scale_that_is_here_already_is_not_written_for_the_example() {
+    fun a_scale_that_is_here_already_only_takes_the_accounts_place_beside_the_example() {
         val mine = ownScale.map { if (it is SyncItem.GradeScale) it.copy(sortKey = 9) else it }
         val run = PlanRun.of(local(mine, german()), account(ownScale, onOwnScale))
 
-        assertEquals(listOf<SyncItem>(onOwnScale), run.written)
+        assertEquals(listOf(ownScale.first(), onOwnScale), run.written)
     }
 
     /** Any unreadable grade may be one of this scale: with one less it would show wrong grades until the download. */
