@@ -142,6 +142,23 @@ class KeptParentTest {
         }
     }
 
+    /** A tombstone is another version of the server, which stands against an old change (#117), also if its content is known here. */
+    @Test
+    fun an_edit_of_an_old_copy_is_not_merged_into_a_rubric_that_stays() = listOf(rubric, version(rubric, 1)).forEach { last ->
+        syncedTest {
+            edit(version(rubric, 2))
+            world.inStore { changes.setAsOldCopy() }
+            account.delete(rubric.key, rev = 4, kept = last)
+            assertPull()
+            val after = snapshot()
+            assertEquals(ContentHash.of(last), after[row(rubric.key)])
+            assertEquals(PENDING, after[entry(rubric.key)])
+            assertEquals(dead(4, last), after[known(rubric.key)])
+            assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
+            assertNothingWaits()
+        }
+    }
+
     @Test
     fun the_tombstone_of_a_damaged_rubric_in_use_waits_while_nobody_knows_the_content() = syncedTest {
         world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")

@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
@@ -18,6 +19,7 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
+import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import kotlinx.serialization.json.JsonNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -173,6 +175,68 @@ class MissingRowsTest {
             assertTrue(isAliveOnServer(key(SyncCollectionType.ClassMembers, "k0", "ben")))
             assertTrue(isAliveOnServer(key(SyncCollectionType.RosterRows, "e9", "ben")))
             assertAllIn()
+        }
+    }
+
+    /** Only the evaluation tells that the rubric is needed: one that was not sent, or one that this app cannot read yet. */
+    @Test
+    fun a_rubric_stays_for_an_evaluation_that_is_not_sent_or_waits() = listOf(true, false).forEach { isParked ->
+        syncedTest {
+            val debate = SyncRowSamples.debate
+            val exam = SyncItem.Evaluation("e9", "r9", "New", "k0", sortKey = 30)
+            account.put(debate, rev = 3)
+            assertRound()
+            restore()
+            if (isParked) {
+                account.put(exam, rev = 1)
+                makeUnreadable(exam.key)
+            } else {
+                edit(exam)
+            }
+            forgetOnServer(listOf(debate.key))
+
+            assertRound()
+
+            assertEquals(ContentHash.of(debate), snapshot()[row(debate.key)], "parked: $isParked")
+            assertTrue(isAliveOnServer(debate.key), "parked: $isParked")
+            assertTrue(isAliveOnServer(exam.key), "parked: $isParked")
+            assertEquals(emptyList(), notices(), "parked: $isParked")
+            if (!isParked) assertAllIn()
+        }
+    }
+
+    @Test
+    fun a_missing_rubric_without_an_evaluation_goes() = syncedTest {
+        val debate = SyncRowSamples.debate
+        account.put(debate, rev = 3)
+        assertRound()
+        restore()
+        forgetOnServer(listOf(debate.key))
+        assertRound()
+        assertFalse(isStored(debate.key))
+        assertEquals(emptyList(), notices())
+        assertAllIn()
+    }
+
+    /** Nobody knows of a deletion, so nothing is marked. The evaluation waits for its rubric. */
+    @Test
+    fun the_rows_of_a_missing_pupil_wait_below_a_waiting_evaluation() = syncedTest {
+        val ben = key(SyncCollectionType.Students, "ben")
+        val exam = SyncItem.Evaluation("e9", "r9", "New", "k1", sortKey = 30)
+        val rowsOfBen = listOf(
+            SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
+            SyncItem.CriterionGrade("e9", "ben", "n2", "m1"),
+        )
+        restore()
+        forgetOnServer(withChildren(ben))
+        account.put(rowsOfBen + exam, rev = 1)
+
+        repeat(2) { assertRound() }
+
+        assertFalse(isStored(ben))
+        (rowsOfBen + exam).forEach {
+            assertEquals(waits(ParkReason.MISSING_PARENT, 1), snapshot()[parked(it.key)], "${it.key}")
+            assertTrue(isAliveOnServer(it.key), "${it.key}")
         }
     }
 

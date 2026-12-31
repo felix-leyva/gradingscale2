@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.sync.PushResult
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -123,6 +124,10 @@ class RefusedWriteTest {
         account.put(SyncRowSamples.rubric, rev = 5)
     }
 
+    /** The rubric that the evaluation names on the server. */
+    private fun PullTestDevice.rubricRow(): JsonObject =
+        account.server.read("users/${world.uid}/rows/${account.row(exam.key).getValue("p1").jsonPrimitive.content}") as JsonObject
+
     private val scenarios = mapOf<String, suspend PullTestDevice.() -> Unit>(
         "deleted here" to { classDeletedHere() },
         "deleted here with the rubric" to { rubricAndClassDeletedHere() },
@@ -132,7 +137,35 @@ class RefusedWriteTest {
         "deleted here, new rubric" to { withNewRubric { classDeletedHere() } },
         "deleted in an earlier pull, new rubric" to { withNewRubric { classDeletedInAnEarlierPull() } },
         "deleted in this pull, new rubric" to { withNewRubric { classDeletedInThisPull() } },
+        "rubric deleted here" to { rubricDeletedHere(isSent = true) },
+        "rubric deleted here, not sent" to { rubricDeletedHere(isSent = false) },
+        "rubric deleted in this pull" to { rubricDeletedInThisPull() },
     )
+
+    // The class stays, and only the rubric is missing. The evaluation is the first one with it.
+
+    private suspend fun PullTestDevice.rubricDeleted(deleteRubric: suspend PullTestDevice.() -> Unit) {
+        account.put(listOf(ada, newRubric), rev = 1)
+        assertPull()
+        deleteRubric()
+    }
+
+    private fun ServerAccount.putExamWithNewRubric() =
+        listOf(exam.copy(rubricId = "r9"), rosterRow, grade.copy(criterionId = "n1")).forEach { put(it, rev = 1) }
+
+    private suspend fun PullTestDevice.rubricDeletedHere(isSent: Boolean) = rubricDeleted {
+        delete(newRubric.key)
+        if (isSent) push()
+        leaveOverlap()
+        account.batch { putExamWithNewRubric() }
+    }
+
+    private suspend fun PullTestDevice.rubricDeletedInThisPull() = rubricDeleted {
+        account.batch {
+            putExamWithNewRubric()
+            delete(newRubric.key, rev = 2, kept = newRubric.copy(sortKey = 61))
+        }
+    }
 
     /** Whatever write fails: nothing is marked for deletion, and the next pull ends as if nothing had failed. */
     @Test
@@ -152,9 +185,11 @@ class RefusedWriteTest {
             var isIncomplete = false
             syncedTest {
                 prepare()
+                // The teacher's own, which is not sent yet: without the page it stays
+                val ownDeletions = markedDeletions()
                 pullRefusing { index, _ -> index == place }
                 val case = "$name, write $place: ${world.driver.writes[place]}"
-                assertEquals(emptyList(), markedDeletions(), case)
+                assertEquals(emptyList(), markedDeletions() - ownDeletions, case)
                 val afterRefusal = snapshotWithoutPlaces()
                 isIncomplete = afterRefusal["cursor"] == undisturbed["cursor"] && afterRefusal != undisturbed
 
@@ -164,6 +199,7 @@ class RefusedWriteTest {
                 push()
                 (listOf(club, exam, rosterRow, ben)).forEach { assertFalse("deletedAt" in account.row(it.key), "$case ${it.key}") }
                 assertFalse("deletedAt" in account.row(ada.key), case)
+                assertFalse("deletedAt" in rubricRow(), case)
             }
             isIncomplete
         }
@@ -186,6 +222,7 @@ class RefusedWriteTest {
                 listOf(club, ada, exam, rosterRow).forEach {
                     assertFalse("deletedAt" in account.row(it.key), "$name, $refused, ${it.key}")
                 }
+                assertFalse("deletedAt" in rubricRow(), "$name, $refused")
                 assertEquals(emptyList(), world.inStore { parkedRows.all() }, "$name, $refused")
             }
             hasFailed
@@ -204,6 +241,30 @@ class RefusedWriteTest {
         assertPull(isNews = false)
         (listOf(club, ada, ben) + examRows).forEach { assertTrue(row(it.key) in snapshot(), "${it.key}") }
     }
+
+    /** Whatever write fails: the rows of Ben may go, those of Ada never. */
+    @Test
+    fun only_the_rows_of_a_deleted_pupil_are_marked_when_a_parent_is_refused() =
+        listOf("INTO school_class", "INTO rubric (", "INTO evaluation (").forEach { refused ->
+            syncedTest {
+                val rowsOfAda = listOf(ada, rosterRow.copy(studentId = ADA), grade.copy(studentId = ADA))
+                val rowsOfBen = listOf(rosterRow, grade)
+                delete(key(SyncCollectionType.Students, "ben"), club.key, SyncRowSamples.rubric.key)
+                push()
+                leaveOverlap()
+                account.batch { (rowsOfAda + rowsOfBen + exam).forEach { put(it, rev = 1) } }
+                assertTrue(pullRefusing { _, sql -> refused in sql }, refused)
+                assertEquals(rowsOfBen.map { it.key }.toSet(), markedDeletions().toSet(), refused)
+                push()
+                assertTrue(pull().isRight())
+                push()
+                (rowsOfAda + club + exam).forEach {
+                    assertTrue(row(it.key) in snapshot(), "$refused ${it.key}")
+                    assertFalse("deletedAt" in account.row(it.key), "$refused ${it.key}")
+                }
+                rowsOfBen.forEach { assertTrue("deletedAt" in account.row(it.key), "$refused ${it.key}") }
+            }
+        }
 
     /** Else he would be missing in the class: his membership is deleted on the server, and only the roster names him. */
     @Test

@@ -46,13 +46,18 @@ class LostSubjectTest {
     private fun key(collection: SyncCollectionType, vararg ids: String) = RowKey(collection, ids.toList().toImmutableList())
 
     private fun subjectOf(lost: SyncItem, cause: RowKey, vararg deleted: RowKey): RowKey =
-        LostSubject.of(lost, rubricKey.takeIf { lost is SyncItem.CriterionGrade }, (strangers + deleted).toSet(), cause)
+        LostSubject.of(lost, deleted = (strangers + deleted).toSet(), cause = cause)
 
     @Test
-    fun a_grade_goes_with_the_rubric_then_the_evaluation_then_the_pupil() {
-        assertEquals(rubricKey, subjectOf(grade, grade.key, grade.key, rosterKey, pupilKey, evaluationKey, rubricKey))
-        assertEquals(evaluationKey, subjectOf(grade, grade.key, grade.key, rosterKey, pupilKey, evaluationKey))
+    fun a_grade_goes_with_the_evaluation_then_the_pupil() {
+        assertEquals(evaluationKey, subjectOf(grade, grade.key, grade.key, rosterKey, pupilKey, evaluationKey, rubricKey))
         assertEquals(pupilKey, subjectOf(grade, grade.key, grade.key, rosterKey, pupilKey))
+    }
+
+    @Test
+    fun a_deleted_rubric_that_stays_explains_nothing() {
+        assertEquals(pupilKey, subjectOf(grade, grade.key, rubricKey, grade.key, pupilKey))
+        assertEquals(grade.key, subjectOf(grade, grade.key, rubricKey, grade.key))
     }
 
     @Test
@@ -62,8 +67,8 @@ class LostSubjectTest {
     }
 
     @Test
-    fun an_evaluation_goes_with_its_rubric_else_it_names_itself() {
-        assertEquals(rubricKey, subjectOf(evaluation, evaluationKey, evaluationKey, classKey, rubricKey))
+    fun an_evaluation_names_itself_never_its_rubric_or_class() {
+        assertEquals(evaluationKey, subjectOf(evaluation, evaluationKey, rubricKey, classKey, evaluationKey))
         assertEquals(evaluationKey, subjectOf(evaluation, evaluationKey, classKey, evaluationKey))
     }
 

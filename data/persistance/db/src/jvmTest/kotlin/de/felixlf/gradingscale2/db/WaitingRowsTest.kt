@@ -357,6 +357,11 @@ class WaitingRowsTest {
                 deleteAndPush(ben)
                 account.putRaw(ServerAccount.encoded(ben)) { JsonObject(ServerAccount.envelope(rev = 5, time = it)) }
             },
+            "back in a version that SQLite refuses" to {
+                deleteAndPush(ben)
+                account.put(SyncItem.Student("ben", "Ben", sortKey = 1), rev = 5)
+                world.driver.failOn = "INTO student"
+            },
             "back in the same pull" to {
                 deleteAndPush(ben)
                 account.put(SyncItem.Student("ben", "Ben", sortKey = 1), rev = 5)
@@ -370,6 +375,23 @@ class WaitingRowsTest {
                 }
             }
         }
+    }
+
+    /** The pupil alone decides, also for a member of the class that the waiting evaluation wants back. */
+    @Test
+    fun a_member_of_a_wanted_class_goes_with_the_pupil() = syncedTest {
+        pupilBelowWaitingExam {
+            deleteAndPush(key(SyncCollectionType.Students, "ben"))
+            account.batch {
+                put(SyncItem.ClassMember("k0", "ben", position = 0), rev = 5)
+                put(SyncItem.ClassMember("k0", ADA, position = 7), rev = 1)
+            }
+        }
+        val after = snapshot()
+        assertEquals(PENDING, after[entry(memberOfClub)])
+        val ada = key(SyncCollectionType.ClassMembers, "k0", ADA)
+        assertEquals(waits(ParkReason.MISSING_PARENT, 1), after[parked(ada)])
+        assertFalse(entry(ada) in after)
     }
 
     /** The server refuses a tombstone with a lower `s`. */

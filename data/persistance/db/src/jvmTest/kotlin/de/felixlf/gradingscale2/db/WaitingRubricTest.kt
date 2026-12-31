@@ -133,7 +133,9 @@ class WaitingRubricTest {
         assertEquals(inUse, pullInPages()[parked(essay.key)])
         val after = snapshot()
         assertFalse(row(lost.key) in after)
-        assertEquals(discardedBy(essay.key), after[entry(lost.key)])
+        // Not by the rubric: its evaluations keep it
+        assertTrue(row(essay.key) in after)
+        assertEquals(discardedBy(lost.key), after[entry(lost.key)])
         assertEquals(emptyList(), world.inStore { parkedRows.all() })
         assertTrue(isNothingSetAside())
     }

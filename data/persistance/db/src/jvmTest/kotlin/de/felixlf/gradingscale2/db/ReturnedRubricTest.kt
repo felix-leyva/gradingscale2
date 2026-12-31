@@ -1,6 +1,11 @@
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
@@ -9,10 +14,13 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -165,22 +173,88 @@ class ReturnedRubricTest {
         }
     }
 
-    /** Neither page order nor the number of pulls matters: the tombstone waits for the last page, the evaluation for a rubric. */
-    @Test
-    fun the_tombstone_can_come_pages_or_pulls_before_the_evaluation() = devicesTest {
-        laptop.deleteRubric()
-        assertTrue(laptop.pull().isRight())
-        phone.edit(*examRows.toTypedArray())
-        phone.sync()
-        laptop.push()
-        phone.account.put(SyncItem.Student("x1", "Filler", sortKey = 30), rev = 1)
-        tablet.leaveOverlapOfTombstone()
-        tablet.pullInPages()
-        tablet.assertStored(rubric, *examRows.toTypedArray())
-        assertEndsWith(listOf(tablet, laptop, phone), rubric, *examRows.toTypedArray())
+    // Where the tombstone lands. Written past the rules, which take no evaluation under a rubric that is dead already.
+
+    /** One device with the rubric, or one that deleted it before. */
+    private fun landingTest(block: suspend PullTestDevice.() -> Unit) = listOf(true, false).forEach { isStored ->
+        syncedTest {
+            account.put(newer, rev = 3)
+            assertPull()
+            if (!isStored) {
+                deleteRubric()
+                push()
+            }
+            leaveOverlap()
+            block()
+        }
     }
 
-    private suspend fun PullTestDevice.leaveOverlapOfTombstone() = world.inStore { state.setCursor(0) }
+    private suspend fun PullTestDevice.assertBackInOnePull() {
+        assertStored(newest, *examRows.toTypedArray())
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertEquals(listOf(rubric.key), world.inStore { changes.pending() })
+        assertEquals(dead(5, newest), snapshot()[known(rubric.key)])
+        push()
+        assertTrue((examRows + rubric).none { "deletedAt" in account.row(it.key) })
+    }
+
+    /** The version that the tombstone carries. This device has never pulled it. */
+    private val newest = newer.with { copy(name = "Newest") }
+
+    @Test
+    fun the_tombstone_can_come_on_an_earlier_page() = landingTest {
+        val isStored = row(rubric.key) in snapshot()
+        account.delete(rubric.key, rev = 5, kept = newest)
+        account.put(SyncItem.Student("x0", "Filler", sortKey = 30), rev = 1)
+        account.put(examRows, rev = 1)
+        val afterFirstPage = pullInPages()
+        assertFalse(row(exam.key) in afterFirstPage)
+        if (isStored) {
+            assertEquals(waits(ParkReason.IN_USE, 5), afterFirstPage[parked(rubric.key)])
+        } else {
+            assertEquals(dead(5, newest), afterFirstPage[known(rubric.key)])
+        }
+        assertBackInOnePull()
+    }
+
+    @Test
+    fun the_tombstone_can_come_in_an_earlier_pull() = landingTest {
+        account.delete(rubric.key, rev = 5, kept = newest)
+        assertPull()
+        assertFalse(row(rubric.key) in snapshot())
+        assertEquals(dead(5, newest), snapshot()[known(rubric.key)])
+        leaveOverlap()
+        account.put(examRows, rev = 1)
+        assertPull()
+        assertBackInOnePull()
+    }
+
+    @Test
+    fun the_tombstone_can_come_on_the_same_page() = landingTest {
+        account.batch {
+            delete(rubric.key, rev = 5, kept = newest)
+            examRows.forEach { put(it, rev = 1) }
+        }
+        val transport = PullTransport(world.transport)
+        assertTrue(pull(transport = transport).isRight())
+        assertEquals(1, transport.pulls.size)
+        assertBackInOnePull()
+    }
+
+    /** Nobody but the phone knows what was in the rubric: its tombstone was sent without content. */
+    @Test
+    fun a_first_download_while_the_evaluation_waits_deletes_nothing() = devicesTest {
+        race(*examRows.toTypedArray())
+        server.write("users/uid-1/rows/${ServerAccount.encoded(rubric.key)}", JsonObject(phone.account.row(rubric.key) - "v"))
+        SyncWorld.open(server, deviceId = "new").use { world ->
+            val new = PullTestDevice(world, phone.account)
+            repeat(2) { new.sync() }
+            examRows.forEach { assertEquals(waits(ParkReason.MISSING_PARENT, 1), new.snapshot()[parked(it.key)], "${it.key}") }
+            assertEquals(emptyList(), world.inStore { changes.pending() })
+            examRows.forEach { assertFalse("deletedAt" in phone.account.row(it.key), "${it.key}") }
+            assertEndsWith(listOf(phone, new, laptop), rubric, *examRows.toTypedArray())
+        }
+    }
 
     @Test
     fun two_devices_that_deleted_it_get_it_back() = devicesTest {
@@ -209,19 +283,104 @@ class ReturnedRubricTest {
 
     @Test
     fun class_and_rubric_deleted_together_both_come_back() = listOf(false, true).forEach { isTabletFirst ->
-        devicesTest {
-            val club = SyncItem.SchoolClass("k0", "Club", archived = false, sortKey = 1)
-            val inClub = listOf(
-                exam.copy(classId = "k0"),
-                SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
-                grade.copy(studentId = "ben"),
-            )
-            laptop.delete(club.key)
-            race(*inClub.toTypedArray())
-            val order = if (isTabletFirst) listOf(tablet, laptop, phone) else listOf(laptop, tablet, phone)
-            val member = SyncItem.ClassMember("k0", "ben", position = 0)
-            assertEndsWith(order, rubric, club, member, *inClub.toTypedArray(), case = "tablet first $isTabletFirst")
+        listOf(false, true).forEach { isArchived ->
+            devicesTest {
+                val club = SyncItem.SchoolClass("k0", "Club", isArchived, sortKey = 1)
+                phone.edit(club)
+                listOf(phone, laptop, tablet).forEach { it.sync() }
+                val inClub = listOf(
+                    exam.copy(classId = "k0"),
+                    SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
+                    grade.copy(studentId = "ben"),
+                )
+                laptop.delete(club.key)
+                race(*inClub.toTypedArray())
+                val order = if (isTabletFirst) listOf(tablet, laptop, phone) else listOf(laptop, tablet, phone)
+                val member = SyncItem.ClassMember("k0", "ben", position = 0)
+                val case = "tablet first $isTabletFirst, archived $isArchived"
+                assertEndsWith(order, rubric, club, member, *inClub.toTypedArray(), case = case)
+            }
         }
+    }
+
+    private suspend fun Devices.assertRubricGoneAfterRounds(devices: List<PullTestDevice>) {
+        repeat(3) { devices.forEach { it.sync() } }
+        devices.forEach { assertFalse(row(rubric.key) in it.snapshot(), it.world.deviceId) }
+        assertTrue("deletedAt" in phone.account.row(rubric.key))
+    }
+
+    /** The tablet still has the evaluation with the old rubric when the move and the deletion arrive together. */
+    @Test
+    fun an_evaluation_that_moved_away_keeps_its_old_rubric_no_longer() = devicesTest {
+        val ungraded = examRows - grade
+        phone.edit(*ungraded.toTypedArray())
+        listOf(phone, laptop, tablet).forEach { it.sync() }
+        val moved = exam.copy(rubricId = "r1")
+        phone.edit(moved)
+        phone.sync()
+        laptop.sync()
+        laptop.deleteRubric()
+        laptop.push()
+        assertRubricGoneAfterRounds(listOf(tablet, phone, laptop))
+        listOf(tablet, phone, laptop).forEach { it.assertStored(moved, *(ungraded - exam).toTypedArray()) }
+        assertEquals(emptyList(), tablet.notices())
+    }
+
+    /** Whoever pulls first decides: nobody but the phone knows that its evaluation has moved away. */
+    @Test
+    fun an_unsent_move_away_from_it_is_kept() = listOf(true, false).forEach { isPhoneFirst ->
+        devicesTest {
+            val ungraded = examRows - grade
+            race(*ungraded.toTypedArray())
+            val moved = exam.copy(rubricId = "r1")
+            phone.edit(moved)
+            val expected = listOf(moved) + (ungraded - exam)
+            if (isPhoneFirst) {
+                assertRubricGoneAfterRounds(listOf(phone, laptop, tablet))
+                listOf(phone, laptop, tablet).forEach { it.assertStored(*expected.toTypedArray()) }
+            } else {
+                assertEndsWith(listOf(laptop, tablet, phone), rubric, *expected.toTypedArray())
+            }
+        }
+    }
+
+    @Test
+    fun an_unsent_move_to_it_brings_it_back() = devicesTest {
+        val old = exam.copy(rubricId = "r1")
+        val others = examRows - exam - grade
+        phone.edit(old, *others.toTypedArray())
+        listOf(phone, laptop, tablet).forEach { it.sync() }
+        phone.edit(exam, grade)
+        laptop.deleteRubric()
+        laptop.sync()
+        assertEndsWith(listOf(phone, laptop, tablet), rubric, *examRows.toTypedArray())
+    }
+
+    /** The evaluation cannot be read yet, so the tombstone waits. The unsent edit here is not lost meanwhile. */
+    @Test
+    fun a_tombstone_that_waited_over_two_pulls_still_brings_its_content() = syncedTest {
+        account.put(rubric, rev = 3)
+        assertPull()
+        edit(rubric.with { copy(subject = "Latin") })
+        account.batch {
+            putRaw(ServerAccount.encoded(exam.key)) {
+                val parents = mapOf("p1" to JsonPrimitive("rubrics~r9"), "p2" to JsonPrimitive("classes~k1"))
+                JsonObject(ServerAccount.envelope(rev = 1, time = it) + parents + ("c" to JsonPrimitive("evaluations")))
+            }
+            delete(rubric.key, rev = 5, kept = newer)
+        }
+        repeat(2) {
+            assertTrue(pull().isRight())
+            leaveOverlap()
+            assertEquals(waits(ParkReason.IN_USE, 5), snapshot()[parked(rubric.key)])
+        }
+        account.put(examRows + gradeOnNewer, rev = 2)
+        assertPull()
+        val merged = newer.with { copy(subject = "Latin") }
+        assertStored(merged, *examRows.toTypedArray(), gradeOnNewer)
+        assertEquals(dead(5, newer), snapshot()[known(rubric.key)])
+        assertEquals(listOf(rubric.key), world.inStore { changes.pending() })
+        assertEquals(emptyList(), world.inStore { parkedRows.all() + setAsideGrades.all() })
     }
 
     /** Both keep it and send it. The later one merges with what the first has sent, on the base of the tombstone's content. */

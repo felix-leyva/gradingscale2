@@ -70,7 +70,30 @@ class DeletedNoticeTest {
         syncedTest {
             edit(*changes)
             deleteElsewhere(essay.key, exam.key, facts.key)
-            assertEquals(listOf("deleted rubrics~r1 (Essay, null): 3 grades, 1 other"), notices())
+            assertEquals(listOf("deleted evaluations~e1 (Version 1, null): 3 grades, 1 other"), notices())
+        }
+    }
+
+    /** Evaluation e3 keeps the rubric, whose tombstone comes from a device that knew none of its evaluations. */
+    @Test
+    fun a_rubric_that_stays_explains_no_loss() {
+        syncedTest {
+            edit(gradeOfBen)
+            deleteElsewhere(essay.key, exam.key)
+            assertTrue(row(essay.key) in snapshot())
+            assertEquals(listOf("deleted evaluations~e1 (Exam, null): 1 grades, 0 other"), notices())
+        }
+        syncedTest {
+            edit(gradesOfAda.first())
+            deleteElsewhere(essay.key, ada.key)
+            assertTrue(row(essay.key) in snapshot())
+            assertEquals(listOf("deleted $adaKey (Ada, null): 1 grades, 0 other"), notices())
+        }
+        syncedTest {
+            edit(gradeOfBen)
+            deleteElsewhere(essay.key, gradeOfBen.key)
+            assertTrue(row(essay.key) in snapshot())
+            assertEquals(listOf("deleted ${ServerAccount.encoded(gradeOfBen.key)} (Ben, Exam): 1 grades, 0 other"), notices())
         }
     }
 
