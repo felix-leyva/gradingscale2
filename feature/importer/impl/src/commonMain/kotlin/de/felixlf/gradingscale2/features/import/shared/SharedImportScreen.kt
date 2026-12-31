@@ -22,7 +22,6 @@ import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.feature.importer.api.ModerationSlots
 import de.felixlf.gradingscale2.features.import.ImportViewModelWithEvents
-import de.felixlf.gradingscale2.features.import.dialogs.ImportDialog
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.LoadingContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
@@ -33,7 +32,7 @@ import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import dev.chrisbanes.haze.hazeSource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Import where sharing is available: the public grade scales as "Official" beside what teachers shared. */
+/** Import where sharing is available: the public grade scales and the example rubrics beside what teachers shared. */
 @Composable
 internal fun SharedImportScreen(
     place: ImportPlace,
@@ -76,47 +75,48 @@ internal fun SharedImportScreen(
             HiddenAndBlockedScreen(shared.moderation, sharedViewModel::sendCommand, onBack = { isShowingHidden = false })
         } else {
             SharedModerationHost(moderation, shared.preview, sharedViewModel::sendCommand) { menu ->
-                SharedImportContent(
-                    state = SharedScreenState(
-                        part = place.part,
-                        country = country,
-                        shared = shared,
-                        official = OfficialListState(
-                            scales = official,
-                            isLoading = imported.isLoading && imported.countryGradingScales.isEmpty(),
-                            error = imported.error.takeUnless { imported.openFailed },
+                ExampleRubricsHost(place.part, shared.query, onOpenCopy) { examples, onExampleCommand ->
+                    SharedImportContent(
+                        state = SharedScreenState(
+                            part = place.part,
+                            country = country,
+                            shared = shared,
+                            official = OfficialListState(
+                                scales = official,
+                                isLoading = imported.isLoading && imported.countryGradingScales.isEmpty(),
+                                error = imported.error.takeUnless { imported.openFailed },
+                            ),
+                            examples = examples,
                         ),
-                    ),
-                    layout = layout,
-                    listState = listState,
-                    callbacks = SharedScreenCallbacks(
-                        onCommand = sharedViewModel::sendCommand,
-                        onSelectPart = { onPlaceChange(place.copy(part = it)) },
-                        onSelectCountry = { onPlaceChange(place.copy(country = it)) },
-                        onOpenOfficial = {
-                            importViewModel.sendCommand(ImportCommand.OpenImportDialog(CountryAndName(it.country, it.name)))
-                        },
-                        onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
-                        onOpenMine = { onOpenCopy(place.part, it) },
-                        moderationMenu = menu,
-                        onSharingRules = rulesWindow?.let { { isReadingRules = true } },
-                        onHiddenAndBlocked = moderation?.let {
-                            {
-                                sharedViewModel.sendCommand(SharedImportCommand.HiddenAndBlockedOpened)
-                                isShowingHidden = true
-                            }
-                        },
-                    ),
-                )
+                        layout = layout,
+                        listState = listState,
+                        callbacks = SharedScreenCallbacks(
+                            onCommand = sharedViewModel::sendCommand,
+                            onSelectPart = { onPlaceChange(place.copy(part = it)) },
+                            onSelectCountry = { onPlaceChange(place.copy(country = it)) },
+                            onOpenOfficial = {
+                                importViewModel.sendCommand(ImportCommand.OpenImportDialog(CountryAndName(it.country, it.name)))
+                            },
+                            onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
+                            onExampleCommand = onExampleCommand,
+                            onOpenMine = { onOpenCopy(place.part, it) },
+                            moderationMenu = menu,
+                            onSharingRules = rulesWindow?.let { { isReadingRules = true } },
+                            onHiddenAndBlocked = moderation?.let {
+                                {
+                                    sharedViewModel.sendCommand(SharedImportCommand.HiddenAndBlockedOpened)
+                                    isShowingHidden = true
+                                }
+                            },
+                        ),
+                    )
+                }
             }
         }
         // Over the whole screen, as the tapped row can be anywhere in the list.
         if (imported.isLoading && imported.countryGradingScales.isNotEmpty() && imported.displayedGradeScaleDTO == null) {
             LoadingContent()
         }
-    }
-    if (imported.openFailed) {
-        OpenFailedDialog(onDismiss = { importViewModel.sendCommand(ImportCommand.DismissImportDialog) })
     }
     if (isShowingHidden && layout == AdaptiveLayout.Desktop) {
         HiddenAndBlockedDialog(shared.moderation, sharedViewModel::sendCommand, onDone = { isShowingHidden = false })
@@ -128,12 +128,5 @@ internal fun SharedImportScreen(
         onCommand = sharedViewModel::sendCommand,
         onCloseReading = { isReadingRules = false },
     )
-    imported.displayedGradeScaleDTO?.let { scale ->
-        ImportDialog(
-            gradeScale = scale,
-            saveFailed = imported.saveFailed,
-            onConfirm = { importViewModel.sendCommand(ImportCommand.ImportGradeScale) },
-            onDismiss = { importViewModel.sendCommand(ImportCommand.DismissImportDialog) },
-        )
-    }
+    OfficialScaleDialogs(imported, importViewModel::sendCommand)
 }

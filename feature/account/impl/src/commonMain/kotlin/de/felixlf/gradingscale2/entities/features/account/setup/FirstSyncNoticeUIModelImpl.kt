@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.account.setup
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
@@ -10,6 +11,7 @@ import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.usecases.rubric.HasOnlyUntouchedExampleUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +27,7 @@ internal class FirstSyncNoticeUIModelImpl(
     sync: SyncService,
     private val server: SyncServer,
     private val localData: LocalDataDao,
+    private val hasOnlyUntouchedExample: HasOnlyUntouchedExampleUseCase,
 ) : FirstSyncNoticeUIModel {
     private val shown = MutableStateFlow(0)
 
@@ -58,6 +61,9 @@ internal class FirstSyncNoticeUIModelImpl(
 
     /** Unreadable data counts as data: a wrong offer would call a device with work new. */
     private suspend fun hasNothing(): Boolean = localData.getOverview().map {
-        it.syncedUid == null && it.rubrics == 0 && it.classes == 0 && it.students == 0 && it.evaluations == 0
+        it.syncedUid == null && it.classes == 0 && it.students == 0 && it.evaluations == 0 && it.hasNoOwnRubric()
     }.getOrElse { false }
+
+    /** The number is that of the tables, so a damaged rubric beside the example is not overlooked. */
+    private suspend fun LocalDataOverview.hasNoOwnRubric(): Boolean = rubrics == 0 || (rubrics == 1 && hasOnlyUntouchedExample())
 }

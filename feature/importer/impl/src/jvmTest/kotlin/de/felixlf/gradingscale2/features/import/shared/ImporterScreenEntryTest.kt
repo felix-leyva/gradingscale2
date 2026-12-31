@@ -12,12 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -478,6 +481,81 @@ class ImporterScreenEntryTest {
         }
     }
 
+    /** The rules are for what teachers shared. */
+    @Test
+    fun withAServer_anExampleIsReadAndImported_withoutTheSharingRules() {
+        ownScales.value = persistentListOf(GradeScale("s1", "Points", 10.0, persistentListOf()))
+        acceptedRules.value = null
+        listOf(400, 1400).forEach { width ->
+            screen(isSharingAvailable = true, width = width) {
+                onNodeWithText("Oral exam").assertExists()
+                onNodeWithText("Argumentative text").performClick()
+                waitForIdle()
+                onNodeWithText("not endorsed by any school", substring = true).assertExists()
+
+                onNode(hasText("Import") and hasClickAction()).performClick()
+                waitForIdle()
+                onNodeWithText("Cancel").assertDoesNotExist()
+            }
+        }
+
+        assertEquals(List(2) { "Argumentative text on s1" }, exampleImports)
+        assertEquals(List(2) { "Rubrics example-copy" }, openedCopies)
+        assertTrue(importedCopies.isEmpty())
+        assertTrue(rulesWindows.isEmpty())
+        assertTrue(catalog.asked.isEmpty())
+    }
+
+    @Test
+    fun withAServer_theScalesDoNotAskForTheExamples_andTheRubricsAskOnce() {
+        place = ImportPlace(ImportPart.GradeScales, "DE")
+        screen(isSharingAvailable = true) {
+            assertTrue(exampleApi.requests.isEmpty())
+
+            onNodeWithText("Rubrics").performClick()
+            waitForIdle()
+            onNodeWithText("Oral presentation").assertExists()
+
+            onNodeWithText("Grade scales").performClick()
+            waitForIdle()
+            onNodeWithText("Example rubrics").assertDoesNotExist()
+            onNodeWithText("Rubrics").performClick()
+            waitForIdle()
+            onNodeWithText("Oral presentation").assertExists()
+            assertEquals(listOf("en"), exampleApi.requests)
+        }
+    }
+
+    @Test
+    fun withAServer_theSearchFiltersTheExamplesToo() = screen(isSharingAvailable = true) {
+        onNode(hasSetTextAction()).performTextInput("TEXT argum")
+        waitForIdle()
+        onNodeWithText("Argumentative text").assertExists()
+        onNodeWithText("Oral presentation").assertDoesNotExist()
+        onNodeWithText("Oral exam").assertDoesNotExist()
+        onNodeWithText("Nothing found").assertDoesNotExist()
+
+        onNode(hasSetTextAction()).performTextInput(" zzz")
+        waitForIdle()
+        onNodeWithText("Example rubrics").assertDoesNotExist()
+        onNodeWithText("Nothing found").assertExists()
+    }
+
+    @Test
+    fun withAServer_failedExamplesAreAskedForAgain() {
+        exampleApi.answer = RemoteError(500, "down").left()
+
+        screen(isSharingAvailable = true) {
+            onNodeWithText("Oral exam").assertExists()
+            exampleApi.answer = ExamplePreviewData.examples.right()
+            onNodeWithText("Retry").performClick()
+            waitForIdle()
+
+            onNodeWithText("Oral presentation").assertExists()
+            assertEquals(1, catalog.searches.size)
+        }
+    }
+
     @Test
     fun backClosesTheDescriptors_thenThePreview_thenLeavesTheTab() = screen(isSharingAvailable = true) {
         onNodeWithText("Oral exam").performClick()
@@ -492,7 +570,7 @@ class ImporterScreenEntryTest {
 
         back()
         onNodeWithText("2 of 6 written").assertDoesNotExist()
-        onNodeWithText("1 shared rubric").assertExists()
+        onNodeWithText("Shared by teachers").assertExists()
         assertEquals(0, host.leftAppCount)
 
         back()

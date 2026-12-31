@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.examples.BundledExample
 import de.felixlf.gradingscale2.entities.examples.BundledExampleRubric
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
@@ -112,6 +113,12 @@ internal class SetupDevice(
     /** Rows per page at most. */
     var pageLimit = Int.MAX_VALUE
     var shipped: ImmutableList<GradeScale> = SHIPPED
+
+    /** The example of a new install in each language. It is not in the database by itself. */
+    var shippedExamples: ImmutableList<BundledExample> = persistentListOf()
+
+    /** The file with the examples cannot be read, and whoever reads it is told by an exception. */
+    var areExamplesUnreadable = false
     val isVisible = MutableStateFlow(true)
     val connection = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val pendingDeletion = MutableStateFlow<PendingAccountDeletion?>(null)
@@ -212,6 +219,7 @@ internal class SetupDevice(
         currentSetup = syncSetup(
             parts = parts,
             builtInScales = shippedScales,
+            examples = { if (areExamplesUnreadable) error("unreadable") else shippedExamples },
             preferences = preferences,
             scope = newProcess,
         ).also { setup ->
@@ -381,9 +389,13 @@ internal class SetupDevice(
         val SHIPPED: ImmutableList<GradeScale> = persistentListOf(shippedScale(1), shippedScale(2))
 
         /** A device without data, whose teacher is signed in as `uid-1` and whose app is not open yet. */
-        fun setupTest(server: FakeSyncServer = FakeSyncServer(), block: suspend SetupDevice.() -> Unit) = runTest {
+        fun setupTest(
+            server: FakeSyncServer = FakeSyncServer(),
+            deviceId: String = "phone",
+            block: suspend SetupDevice.() -> Unit,
+        ) = runTest {
             val dispatchers = OneDispatcher(StandardTestDispatcher(testScheduler))
-            SyncWorld.open(server, deviceId = "phone", dispatcherProvider = dispatchers).use { world ->
+            SyncWorld.open(server, deviceId = deviceId, dispatcherProvider = dispatchers).use { world ->
                 world.driver.sql("UPDATE sync_state SET uid = NULL, device_id = NULL, capture = 0, installation_id = NULL")
                 val device = SetupDevice(world, dispatchers, this)
                 device.block()

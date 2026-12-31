@@ -9,13 +9,12 @@ import androidx.compose.ui.Modifier
  */
 fun interface FirstSyncNoticeEntry {
     /**
-     * [hasNoRubric] and [isListEmpty] describe the screen. [content] is its body; while data is on its way to an empty list,
+     * [isListEmpty] describes the screen. [content] is its body; while data is on its way to an empty list,
      * placeholders take its place.
      */
     @Composable
     operator fun invoke(
         modifier: Modifier,
-        hasNoRubric: Boolean,
         isListEmpty: Boolean,
         onSignIn: () -> Unit,
         content: @Composable () -> Unit,

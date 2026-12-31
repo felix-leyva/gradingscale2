@@ -7,8 +7,6 @@ import de.felixlf.gradingscale2.uicomponents.country.CountryCatalog
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-private val spaces = Regex("\\s+")
-
 /**
  * The public grade scales for a country and a query. The catalogue files them under free names: one which is no country
  * ("International") is offered under every country, so that no scale can disappear. The query also finds the country by
@@ -20,7 +18,7 @@ internal fun officialScales(
     query: String,
     countries: CountryCatalog,
 ): ImmutableList<OfficialScale> {
-    val words = SearchKey.of(query).split(spaces).filter(String::isNotEmpty)
+    val words = searchWords(query)
     return catalogue
         .filter { countryCode == null || Countries.named(it.country)?.code.let { code -> code == null || code == countryCode } }
         .flatMap { country ->

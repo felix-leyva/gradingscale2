@@ -5,10 +5,10 @@ import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 
 /** The questions to the teacher, from what a look and the database say. */
 internal object SetupQuestions {
-    fun bothHaveData(local: LocalContent, snapshot: AccountSnapshot, builtIns: BuiltInScales) = SyncSetupQuestion.BothHaveData(
+    fun bothHaveData(local: LocalContent, snapshot: AccountSnapshot, shipped: ShippedContent) = SyncSetupQuestion.BothHaveData(
         accountUid = snapshot.uid,
-        here = OwnData.countsOf(local, builtIns),
-        inAccount = OwnData.countsOf(snapshot.content, builtIns),
+        here = OwnData.countsOf(local, shipped),
+        inAccount = OwnData.countsOf(snapshot.content, shipped),
         lastDevice = lastSeenDevice(snapshot.devices, ownDeviceId = null),
         lastChange = snapshot.lastWrite,
     )

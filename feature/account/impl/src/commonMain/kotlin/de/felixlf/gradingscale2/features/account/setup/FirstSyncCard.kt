@@ -19,7 +19,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun FirstSyncCard(
     modifier: Modifier,
-    hasNoRubric: Boolean,
     isListEmpty: Boolean,
     onSignIn: () -> Unit,
     content: @Composable () -> Unit,
@@ -30,7 +29,7 @@ internal fun FirstSyncCard(
         viewModel.sendCommand(FirstSyncNoticeCommand.Shown)
         onPauseOrDispose {}
     }
-    FirstSyncCardContent(modifier, notice, hasNoRubric, isListEmpty, onSignIn, content)
+    FirstSyncCardContent(modifier, notice, isListEmpty, onSignIn, content)
 }
 
 /** [content] keeps its place in the tree whichever card shows, so that a list keeps where it was scrolled to. */
@@ -38,12 +37,11 @@ internal fun FirstSyncCard(
 internal fun FirstSyncCardContent(
     modifier: Modifier,
     notice: FirstSyncNotice,
-    hasNoRubric: Boolean,
     isListEmpty: Boolean,
     onSignIn: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val isOffer = notice == FirstSyncNotice.SignInOffer && hasNoRubric && isListEmpty
+    val isOffer = notice == FirstSyncNotice.SignInOffer && isListEmpty
     val getting = (notice as? FirstSyncNotice.Getting)?.takeIf { it.isDownload || isListEmpty }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // The offer and the screen's own text can be taller than a small screen with large text.

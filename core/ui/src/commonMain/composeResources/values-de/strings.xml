@@ -1650,10 +1650,6 @@
     <string name="shared_back">Zurück</string>
     <string name="shared_find_title">Geteilte Raster finden</string>
     <string name="shared_find_body">Sehen, was andere Lehrkräfte teilen</string>
-    <plurals name="shared_rubric_count">
-        <item quantity="one">%1$d geteiltes Raster</item>
-        <item quantity="other">%1$d geteilte Raster</item>
-    </plurals>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d Note</item>
         <item quantity="other">%1$d Noten</item>

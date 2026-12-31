@@ -71,6 +71,16 @@ class BundledExampleRubricTest {
         assertEquals(None, ResourceBundledExampleRubric(AppLanguage { "fr" }, TestDispatchers).load())
     }
 
+    /** A device may have been set up in a language that it no longer shows. */
+    @Test
+    fun `all languages are given whatever the app shows`() = runTest {
+        val expected = languages.keys.map { assertNotNull(example(it), it) }.toSet()
+
+        listOf("de", "en", "fr").forEach { shown ->
+            assertEquals(expected, ResourceBundledExampleRubric(AppLanguage { shown }, TestDispatchers).all().toSet(), shown)
+        }
+    }
+
     @Test
     fun `the scale is one of every new install`() = runTest {
         val retired = ResourceGradeScaleGenerator(TestDispatchers).getRetiredGradeScales().map { it.id }.toSet()

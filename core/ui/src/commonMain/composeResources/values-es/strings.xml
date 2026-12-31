@@ -1650,10 +1650,6 @@
     <string name="shared_back">Atrás</string>
     <string name="shared_find_title">Buscar rúbricas compartidas</string>
     <string name="shared_find_body">Mira lo que comparten otros profesores</string>
-    <plurals name="shared_rubric_count">
-        <item quantity="one">%1$d rúbrica compartida</item>
-        <item quantity="other">%1$d rúbricas compartidas</item>
-    </plurals>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d nota</item>
         <item quantity="other">%1$d notas</item>

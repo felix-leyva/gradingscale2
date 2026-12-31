@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.usecases.rubric.HasOnlyUntouchedExampleUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.dsl.module
 
@@ -37,5 +38,6 @@ internal class FirstSyncInAppFake {
     val module = module {
         single<SyncSetup> { setup }
         single<SyncServer> { server }
+        single { HasOnlyUntouchedExampleUseCase { error("not used") } }
     }
 }

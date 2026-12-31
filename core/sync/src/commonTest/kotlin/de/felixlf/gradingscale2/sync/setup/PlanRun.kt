@@ -13,6 +13,8 @@ import kotlin.test.assertTrue
  * use may be removed, and no write may take a grade along that the plan does not name.
  */
 internal class PlanRun(val before: LocalContent, val account: AccountContent, val steps: List<CombineStep>) {
+    /** It may be replaced by the account's, whose scale the account may not have either, or not readable. */
+    private val replacedExample = ExampleFixtures.ID.takeIf { ExampleFixtures.content.hasUntouchedExample(before) }
     private val rows = before.rows.associateBy { it.key }.toMutableMap<RowKey, SyncItem>()
     private val rubrics = before.storedRubrics.associateBy { it.id }.toMutableMap()
 
@@ -82,7 +84,7 @@ internal class PlanRun(val before: LocalContent, val account: AccountContent, va
         val id = key.components.first()
         val user = when (key.collection) {
             SyncCollectionType.GradeScales -> rows.values.firstOrNull { it is SyncItem.Grade && it.scaleId == id }
-                ?: rubrics.values.firstOrNull { it.gradeScaleId == id }
+                ?: rubrics.values.firstOrNull { it.gradeScaleId == id && it.id != replacedExample }
             SyncCollectionType.Rubrics -> rows.values.firstOrNull { it is SyncItem.Evaluation && it.rubricId == id }
             SyncCollectionType.Evaluations -> rows.values.firstOrNull {
                 (it is SyncItem.RosterRow && it.evaluationId == id) || (it is SyncItem.CriterionGrade && it.evaluationId == id)
@@ -99,6 +101,6 @@ internal class PlanRun(val before: LocalContent, val account: AccountContent, va
 
     companion object {
         fun of(local: LocalContent, account: AccountContent, newId: () -> String = SetupFixtures.newIds()) =
-            PlanRun(local, account, CombinePlanner.plan(local, account, SetupFixtures.shipped, newId))
+            PlanRun(local, account, CombinePlanner.plan(local, account, ExampleFixtures.content, newId))
     }
 }

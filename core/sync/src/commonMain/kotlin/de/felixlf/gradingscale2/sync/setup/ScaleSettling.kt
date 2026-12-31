@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync.setup
 
+import de.felixlf.gradingscale2.entities.examples.ExampleRubricId
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import kotlinx.collections.immutable.ImmutableList
@@ -9,25 +10,33 @@ import kotlinx.collections.immutable.toImmutableList
  * Rules 1 to 6, 9 and 10 for the scales, which are settled first. A scale here never gets a grade, or loses or changes one,
  * by what the account has: the results of its rubrics would change without a word. So any difference makes a copy, also one
  * in a row of a newer schema ([AccountContent.appliedItem]).
+ *
+ * The untouched example is no such rubric: no evaluation depends on it ([ShippedContent]), so it makes no scale the teacher's.
  */
 internal class ScaleSettling(
     private val local: LocalContent,
     private val account: AccountContent,
-    private val builtIns: BuiltInScales,
+    private val shipped: ShippedContent,
     private val copies: ScaleCopies,
 ) {
     private val localScales = ScaleUnit.of(local.rows)
     private val accountScales = ScaleUnit.of(account.appliedItems).associateBy { it.id }
     private val accountGrades = account.appliedItems.filterIsInstance<SyncItem.Grade>().groupBy { it.scaleId }
-    private val usedHere = local.storedRubrics.map { it.gradeScaleId }.toSet()
-    private val usedOnAccount = account.items.filterIsInstance<SyncItem.Rubric>().map { it.rubric.gradeScaleId }.toSet()
+    private val usedHere = local.storedRubrics
+        .filterNot { it.id == ExampleRubricId.PREINSTALLED && shipped.hasUntouchedExample(local) }
+        .map { it.gradeScaleId }
+        .toSet()
+    private val usedOnAccount = account.items.filterIsInstance<SyncItem.Rubric>()
+        .filterNot { it.key == ShippedContent.EXAMPLE && shipped.hasUntouchedExample(account) }
+        .map { it.rubric.gradeScaleId }
+        .toSet()
     private val twins = ScaleTwins(
         account,
         candidates = (accountScales - localScales.map { it.id }.toSet()).values.filter { isReadable(it) },
     )
 
     fun settle(): ImmutableList<SettledScale> = localScales
-        .map { if (builtIns.isUntouched(it)) settleUntouched(it) else settleOwn(it) }
+        .map { if (shipped.builtIns.isUntouched(it)) settleUntouched(it) else settleOwn(it) }
         .toImmutableList()
 
     /**
@@ -60,7 +69,7 @@ internal class ScaleSettling(
         val isPinned = unit.id in local.pinnedScaleIds
         return when {
             unit.content(ignoring = malformedKeys(unit)) == theirs.content() -> keep()
-            isReadable(theirs) && builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
+            isReadable(theirs) && shipped.builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
             isPinned -> copies.copyBesideAccount(unit, theirs)
             else -> copies.copy(unit)
         }

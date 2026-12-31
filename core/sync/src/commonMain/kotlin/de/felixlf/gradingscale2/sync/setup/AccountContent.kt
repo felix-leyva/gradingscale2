@@ -47,6 +47,9 @@ internal class AccountContent private constructor(
     /** Any such row may be a rubric which uses a scale. A row whose key cannot be named counts, because rule 5 deletes. */
     val mayHideRubrics: Boolean = unnamedRows > 0 || unreadableKeys.any { it.collection == SyncCollectionType.Rubrics }
 
+    /** Any such row may be an evaluation of the example. As [mayHideRubrics]. */
+    val mayHideEvaluations: Boolean = unnamedRows > 0 || unreadableKeys.any { it.collection == SyncCollectionType.Evaluations }
+
     fun item(key: RowKey): SyncItem? = rows[key]?.let { readable(it)?.item }
 
     fun appliedItem(key: RowKey): SyncItem? = rows[key]?.let { decoded(it)?.item }

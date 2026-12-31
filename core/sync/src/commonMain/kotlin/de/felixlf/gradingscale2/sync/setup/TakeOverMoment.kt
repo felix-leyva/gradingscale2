@@ -10,7 +10,7 @@ internal class TakeOverMoment(
     val unsentChanges: Int,
     val local: LocalContent,
     val snapshot: AccountSnapshot,
-    val builtIns: BuiltInScales,
+    val shipped: ShippedContent,
     /** The signed-in account, the one of [snapshot]. */
     val account: Account,
 )

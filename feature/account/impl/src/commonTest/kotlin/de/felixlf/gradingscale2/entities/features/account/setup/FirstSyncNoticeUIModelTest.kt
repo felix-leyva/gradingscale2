@@ -30,6 +30,7 @@ class FirstSyncNoticeUIModelTest {
     private val sync = FakeSyncService()
     private val localData = OverviewDao()
     private var isConfigured = true
+    private var hasOnlyExample = false
 
     private val server = object : SyncServer {
         override val isConfigured get() = this@FirstSyncNoticeUIModelTest.isConfigured
@@ -39,7 +40,7 @@ class FirstSyncNoticeUIModelTest {
 
     private fun TestScope.model(): FirstSyncNoticeUIModelImpl {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        val sut = FirstSyncNoticeUIModelImpl(scope, accounts, setup, sync, server, localData)
+        val sut = FirstSyncNoticeUIModelImpl(scope, accounts, setup, sync, server, localData) { hasOnlyExample }
         scope.launch { sut.uiState.collect {} }
         return sut
     }
@@ -64,6 +65,45 @@ class FirstSyncNoticeUIModelTest {
             localData.overview = overview
             assertEquals(FirstSyncNotice.None, model().uiState.value, "$overview")
         }
+    }
+
+    @Test
+    fun `the untouched example of a new install is nothing of the teacher`() = runTest {
+        hasOnlyExample = true
+        localData.overview = Some(nothingHere.copy(rubrics = 1))
+
+        assertEquals(FirstSyncNotice.SignInOffer, model().uiState.value)
+    }
+
+    /** The use case reads what can be read, the overview counts the tables: a second rubric may be damaged. */
+    @Test
+    fun `no offer if there is anything beside the example`() = runTest {
+        hasOnlyExample = true
+        val example = nothingHere.copy(rubrics = 1)
+        val overviews = listOf(
+            example.copy(rubrics = 2),
+            example.copy(classes = 1),
+            example.copy(students = 1),
+            example.copy(evaluations = 1),
+            example.copy(syncedUid = "uid-old"),
+        )
+
+        overviews.forEach { overview ->
+            localData.overview = Some(overview)
+            assertEquals(FirstSyncNotice.None, model().uiState.value, "$overview")
+        }
+    }
+
+    @Test
+    fun `the offer goes when the example was edited meanwhile`() = runTest {
+        hasOnlyExample = true
+        localData.overview = Some(nothingHere.copy(rubrics = 1))
+        val sut = model()
+        hasOnlyExample = false
+
+        sut.sendCommand(FirstSyncNoticeCommand.Shown)
+
+        assertEquals(FirstSyncNotice.None, sut.uiState.value)
     }
 
     @Test
