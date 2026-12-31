@@ -23,14 +23,16 @@ import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 private val TEXT_MIN_WIDTH = 180.dp
 
 /**
- * What the compact header and result bar leave out, scrolling with the criteria: the whole name, the evaluation line,
- * "3 of 6 graded · saved" and previous / next. Without a student only previous / next are left.
+ * What the compact header and result bar leave out, scrolling with the criteria: the whole name if the header cuts it
+ * ([showsName]; a name it shows whole is not repeated, #289), the evaluation line, "3 of 6 graded · saved" and
+ * previous / next. Without a student only previous / next are left.
  */
 @Composable
 internal fun GradingContextItem(
     uiState: GradeStudentUIState,
     onCommand: (GradeStudentCommand) -> Unit,
     modifier: Modifier = Modifier,
+    showsName: Boolean = true,
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -39,11 +41,13 @@ internal fun GradingContextItem(
     ) {
         Column(modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(TEXT_MIN_WIDTH)).padding(horizontal = 4.dp)) {
             uiState.studentName?.let { studentName ->
-                Text(
-                    text = nameOrMissing(studentName),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (studentName.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
+                if (showsName) {
+                    Text(
+                        text = nameOrMissing(studentName),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (studentName.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 ContextLine(gradingContextText(uiState))
             }
             if (uiState.showsGrading) {
