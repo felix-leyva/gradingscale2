@@ -202,8 +202,8 @@ holds the catalogue alone, and deleting a sign-in there would leave the data beh
 
 ## Copy the public catalogue to another instance
 
-`catalogue.mjs` copies `countriesAndGrades` and `gradeScales`, and nothing else, from the source to the target
-(an instance in `europe-west1`) and compares them. It takes the same key as above, or your own Google login
+`catalogue.mjs` copies `countriesAndGrades`, `gradeScales` and `exampleRubrics`, and nothing else, from the source to the
+target (an instance in `europe-west1`) and compares them. It takes the same key as above, or your own Google login
 (`RESTORE.md`, "Sign in"); both instances are in the same project. `--env` is about the **target**: the source is only
 read, so it may be production in both cases. `copy --env production` refuses a development source, because nothing done
 in development may reach production.
@@ -214,7 +214,7 @@ in development may reach production.
 
 | Command | What it does |
 |---|---|
-| `node catalogue.mjs copy --env …` | Lists the differences, asks for the target's database name, replaces the two nodes of the target and reads them back |
+| `node catalogue.mjs copy --env …` | Lists the differences, asks for the target's database name, replaces the three nodes of the target and reads them back |
 | `node catalogue.mjs compare --env …` | Reads both sides as a signed-in client, lists the differences and says who may read signed out. Writes nothing |
 
 - An entry of `gradeScales` may have two optional texts, which the import dialog shows: `source` (a plain `https://` address
@@ -225,7 +225,8 @@ in development may reach production.
   owner before you use a key instead.
 - Both commands stop when a node of the source has no entries: missing, empty, or not an object.
 - `missing` is in the source and not in the target; `extra` is only in the target, and `copy` removes it.
-- `compare` needs the two read rules of `../database.rules.json` on the target.
+- A difference is one line per country, scale or example (`exampleRubrics/v1/<language>/<id>`), and the counts count the same.
+- `compare` needs the read rules of `../database.rules.json` on the target.
 
 ## Publish the rules
 
@@ -233,8 +234,12 @@ in development may reach production.
 sign-in of the Firebase command line (`npx firebase-tools@15.11.0 login`), not the key. Before a deploy firebase-tools
 reads which is the project's default instance (metadata only; its rules and data are not touched).
 
-    export RULES_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
+    export RULES_DATABASE_URL='https://<name>.europe-west1.firebasedatabase.app'
     export RULES_PROJECT='<id of the project>'
+
+**Never publish these rules to the default database of the project.** It serves the released old app, which reads without
+signing in, and has rules of its own. The script refuses it, and every database outside `europe-west1`, with `--check`
+too. A raw `firebase deploy` or the console does not refuse.
 
 | Command | What it does |
 |---|---|

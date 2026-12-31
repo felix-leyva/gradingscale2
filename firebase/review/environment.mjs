@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { Stop } from './stop.mjs';
 
 const ENVIRONMENTS = ['development', 'production'];
+/** Why: user data and these rules belong to europe-west1 only; the default database, which the released old app reads, is elsewhere. */
+export const EUROPE_HOST = '.europe-west1.firebasedatabase.app';
 const FLAG = '"--env development" or "--env production"';
 /** The database is the first part of the host, which has no more parts than the two forms Firebase gives out. */
 const INSTANCE_HOST = /^([a-z0-9-]+)(?:\.firebaseio\.com|\.[a-z0-9-]+\.firebasedatabase\.app)$/;

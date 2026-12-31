@@ -24,6 +24,8 @@ import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
+import de.felixlf.gradingscale2.uicomponents.screenreader.ScreenReaderStep
+import de.felixlf.gradingscale2.uicomponents.screenreader.screenReaderTitle
 import org.jetbrains.compose.resources.stringResource
 
 /** "Hidden and blocked" on a phone (#298, screen 07): it covers the list of Import, as a preview does. */
@@ -34,20 +36,23 @@ internal fun HiddenAndBlockedScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.shared_back))
+    ScreenReaderStep { watched ->
+        Column(modifier = modifier.then(watched).fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.shared_back))
+                }
+                TitleWithContext(
+                    title = stringResource(Res.string.moderation_list_title),
+                    context = null,
+                    layout = AdaptiveLayout.Phone,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    titleModifier = Modifier.screenReaderTitle(),
+                )
             }
-            TitleWithContext(
-                title = stringResource(Res.string.moderation_list_title),
-                context = null,
-                layout = AdaptiveLayout.Phone,
-                modifier = Modifier.weight(1f).padding(end = 12.dp),
-            )
+            HorizontalDivider()
+            HiddenAndBlockedList(lists, onCommand, Modifier.fillMaxSize().padding(horizontal = 16.dp))
         }
-        HorizontalDivider()
-        HiddenAndBlockedList(lists, onCommand, Modifier.fillMaxSize().padding(horizontal = 16.dp))
     }
 }
 

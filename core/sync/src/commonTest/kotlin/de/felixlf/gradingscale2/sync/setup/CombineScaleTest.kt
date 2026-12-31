@@ -220,6 +220,48 @@ class CombineScaleTest {
         assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
     }
 
+    /** An extra grade that a teacher added there: "untouched" would be only half the truth, and its key does not say so. */
+    private val hiddenGrades = listOf(gradeKey("$BUILT_IN-extra"), gradeKey("x")).map { unreadable(it) }
+    private val sharperHere = scale(BUILT_IN, g("1", 0.95), g("2", 0.5), g("6", 0.0), name = "Shipped $BUILT_IN")
+
+    private fun PlanRun.percentages(scaleId: String) = grades(scaleId).map { it.percentage }
+
+    @Test
+    fun rule_5_does_not_count_while_a_grade_of_the_account_may_be_hidden() = hiddenGrades.forEach { hidden ->
+        val run = PlanRun.of(local(sharperHere), account(builtIn(OTHER_BUILT_IN), builtIn(), hidden))
+
+        val copy = run.all<SyncItem.GradeScale>().single()
+        assertTrue(copy.id != BUILT_IN)
+        assertEquals(listOf(0.95, 0.5, 0.0), run.percentages(copy.id))
+        assertEquals(sharperHere.map { it.key }.toSet(), run.removed.toSet())
+        assertTrue(run.known.isEmpty())
+    }
+
+    @Test
+    fun rule_5_a_damaged_rubric_here_gets_the_accounts_version_if_a_grade_there_may_be_hidden() = hiddenGrades.forEach { hidden ->
+        val here = local(sharperHere, damaged = listOf(damaged("d", BUILT_IN, "d-c")))
+        val run = PlanRun.of(here, account(builtIn(), hidden))
+
+        assertEquals(builtIn(), run.all<SyncItem.GradeScale>().filter { it.id == BUILT_IN } + run.grades(BUILT_IN))
+        assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
+        val copy = run.all<SyncItem.GradeScale>().single { it.id != BUILT_IN }
+        assertEquals(listOf(0.95, 0.5, 0.0), run.percentages(copy.id))
+    }
+
+    /** A row of a newer schema tells whose grade it is, and a deleted one is nobody's. */
+    @Test
+    fun rule_5_still_counts_beside_grades_that_cannot_belong_to_the_scale() {
+        val other = builtIn(OTHER_BUILT_IN)
+        val harmless = listOf(tombstone(gradeKey("$BUILT_IN-extra")), other.dropLast(1) + newer(other.last()))
+
+        harmless.forEach { rows ->
+            val run = PlanRun.of(local(sharperHere), account(rows, builtIn()))
+
+            assertTrue(run.written.isEmpty() && run.removed.isEmpty(), "$rows")
+            assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
+        }
+    }
+
     @Test
     fun rule_6_a_scale_changed_on_both_sides_is_kept_twice_and_everything_that_refers_to_it_follows() {
         val mine = scale("s", g("Mine", 0.8), g("Low", 0.0), name = "Changed here", sortKey = 4, share = "share")

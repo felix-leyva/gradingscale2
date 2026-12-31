@@ -73,6 +73,46 @@ describe('deploy of the rules', () => {
     assert.equal(existsSync(ran[0].folder), false);
   });
 
+  test('the default database is refused, with and without --check', async () => {
+    const europe = 'europe-west1.firebasedatabase.app';
+    for (const [host, project, environment = 'production'] of [
+      ['demo-project.firebaseio.com', 'demo-project'],
+      ['demo-project-default-rtdb.firebaseio.com', 'demo-project'],
+      // Only the name tells: the Firebase command line would find the default database by it.
+      [`demo-project.${europe}`, 'demo-project'],
+      [`demo-project-default-rtdb.${europe}`, 'demo-project'],
+      [`demo-other-default-rtdb.${europe}`, 'demo-project'],
+      [`demo-x-test.${europe}`, 'demo-x-test', 'development'],
+      // Only the host tells.
+      ['demo-x-eu.firebaseio.com', 'demo-project'],
+      ['demo-x-eu.asia-southeast1.firebasedatabase.app', 'demo-project'],
+    ]) {
+      for (const check of [[], ['--check']]) {
+        const env = { RULES_DATABASE_URL: `https://${host}`, RULES_PROJECT: project };
+        const { error, asked, ran, said } = await deploy(['--env', environment, ...check], env, { answers: [host.split('.')[0]] });
+
+        assert.ok(error instanceof Stop, `${host} ${check}`);
+        assert.match(error.message, /^RULES_DATABASE_URL .*default database serves the released old app.*Nothing was deployed\.$/);
+        assert.ok(!error.message.includes(host), error.message);
+        assert.deepEqual([asked, ran, said], [[], [], ''], host);
+      }
+    }
+  });
+
+  test('names near those of the default database still pass', async () => {
+    for (const [name, environment] of [
+      ['demo-project-eu', 'production'],
+      ['demo-project-test', 'development'],
+      ['demo-default-rtdb-eu', 'production'],
+    ]) {
+      const env = { ...PRODUCTION, RULES_DATABASE_URL: `https://${name}.europe-west1.firebasedatabase.app` };
+      const { published, ran } = await deploy(['--env', environment], env, { answers: [name] });
+
+      assert.equal(published, true, name);
+      assert.equal(JSON.parse(ran[0].files['firebase.json']).database[0].instance, name);
+    }
+  });
+
   test('anything else is refused before it runs', async () => {
     for (const [args, env, message] of [
       [['--env', 'development'], PRODUCTION, /names a production database/],
@@ -86,6 +126,7 @@ describe('deploy of the rules', () => {
       [['--env', 'development'], { ...DEVELOPMENT, RULES_PROJECT: '' }, /RULES_PROJECT has to be/],
       [['--env', 'development'], { ...DEVELOPMENT, RULES_PROJECT: '--force' }, /RULES_PROJECT has to be/],
       [['--env', 'development'], { ...DEVELOPMENT, FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:9000' }, /unset it/],
+      [['--env', 'development'], { ...DEVELOPMENT, FIREBASE_REALTIME_URL: 'https://demo-x-eu.firebaseio.com' }, /FIREBASE_REALTIME_URL is set.*unset it/],
     ]) {
       const { error, ran } = await deploy(args, env);
       assert.ok(error instanceof Stop, args.join(' '));

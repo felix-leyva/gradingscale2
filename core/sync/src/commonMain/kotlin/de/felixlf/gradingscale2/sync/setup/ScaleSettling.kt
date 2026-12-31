@@ -69,13 +69,17 @@ internal class ScaleSettling(
         val isPinned = unit.id in local.pinnedScaleIds
         return when {
             unit.content(ignoring = malformedKeys(unit)) == theirs.content() -> keep()
-            isReadable(theirs) && shipped.builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
+            isSurelyUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
             isPinned -> copies.copyBesideAccount(unit, theirs)
             else -> copies.copy(unit)
         }
     }
 
     private fun isReadable(theirs: ScaleUnit): Boolean = theirs.keys.none { account.isUnreadable(it) }
+
+    /** Rule 5 writes over the account's scale: a grade that a teacher added there must not be overlooked. */
+    private fun isSurelyUntouched(theirs: ScaleUnit): Boolean =
+        isReadable(theirs) && shipped.builtIns.isUntouched(theirs) && !account.mayHideGrades
 
     /** Nobody can tell whether these differ. */
     private fun malformedKeys(unit: ScaleUnit): Set<RowKey> = unit.keys.filter { account.isMalformed(it) }.toSet()

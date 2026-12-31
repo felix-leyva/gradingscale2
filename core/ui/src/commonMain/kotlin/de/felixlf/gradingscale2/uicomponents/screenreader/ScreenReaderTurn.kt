@@ -29,14 +29,13 @@ private const val WINDOWS_SETTLED_MILLIS = 1_000L
 
 /**
  * How long a title is on screen before it takes the focus, also in a window that is long open. Compose needs up to 200 ms of
- * it: it reports a focus only on a node it has reported before. The rest is a guess, not yet tried with TalkBack: on a phone,
- * a new step in the open account sheet was asked for after 200 ms and TalkBack stayed on the drag handle; steps that also
- * waited for the closing keyboard were read. In a tablet dialog and in the share sheet 200 ms was enough. It runs beside
+ * it: it reports a focus only on a node it has reported before. With only that, TalkBack stayed on the drag handle at a new
+ * step in the open account sheet on a phone; with 1 s it reads the title (tried on a phone emulator, #294). It runs beside
  * the wait for windows and keyboard, so opening is not slower.
  */
 private const val TITLE_ON_SCREEN_MILLIS = 1_000L
 
-/** Null outside a modal of the app, and while no screen reader is on. */
+/** Null outside a modal of the app and a [ScreenReaderStep], and while no screen reader is on. */
 internal val LocalScreenReaderTurn: ProvidableCompositionLocal<ScreenReaderTurn?> = staticCompositionLocalOf { null }
 
 /** When a window may move the focus of the screen reader, so that the request is neither lost nor takes the focus from a field. */
@@ -68,7 +67,7 @@ internal class ScreenReaderTurn {
     }
 }
 
-/** Call it inside the window: it counts from the opening, and only there is its keyboard known. */
+/** Call it inside the window or step: it counts from the opening, and only there is its keyboard known. */
 @Composable
 internal fun rememberScreenReaderTurn(): ScreenReaderTurn? {
     if (!isScreenReaderOn()) return null
