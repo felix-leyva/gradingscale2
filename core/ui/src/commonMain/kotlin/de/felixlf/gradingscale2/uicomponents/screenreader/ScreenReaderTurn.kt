@@ -27,8 +27,14 @@ import kotlinx.coroutines.flow.first
  */
 private const val WINDOWS_SETTLED_MILLIS = 1_000L
 
-/** Compose reports a focus only on a node it has reported before, which it does every 100 ms. */
-private const val NODE_KNOWN_MILLIS = 200L
+/**
+ * How long a title is on screen before it takes the focus, also in a window that is long open. Compose needs up to 200 ms of
+ * it: it reports a focus only on a node it has reported before. The rest is a guess, not yet tried with TalkBack: on a phone,
+ * a new step in the open account sheet was asked for after 200 ms and TalkBack stayed on the drag handle; steps that also
+ * waited for the closing keyboard were read. In a tablet dialog and in the share sheet 200 ms was enough. It runs beside
+ * the wait for windows and keyboard, so opening is not slower.
+ */
+private const val TITLE_ON_SCREEN_MILLIS = 1_000L
 
 /** Null outside a modal of the app, and while no screen reader is on. */
 internal val LocalScreenReaderTurn: ProvidableCompositionLocal<ScreenReaderTurn?> = staticCompositionLocalOf { null }
@@ -41,7 +47,7 @@ internal class ScreenReaderTurn {
 
     /** True when it is time; false if something else in the modal took the focus first, usually a field. */
     suspend fun await(): Boolean {
-        delay(NODE_KNOWN_MILLIS)
+        delay(TITLE_ON_SCREEN_MILLIS)
         return snapshotFlow {
             when {
                 hasFocus -> false

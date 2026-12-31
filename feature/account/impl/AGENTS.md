@@ -19,7 +19,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
 - `WindowDismissal` (both windows): a dismiss hides a window at once but is answered only when nothing is running, exactly once.
-- Every step with a title uses `StepColumn`: its `screenReaderTitle()` is what TalkBack reads when the step appears (#294, `AccountWindowsScreenReaderTest`).
+- Every step with a title uses `StepColumn`: its `screenReaderTitle()` is what TalkBack reads when the step appears (#294, `AccountWindowsScreenReaderTest`). The titles of "What sync changed" and of the set-aside grades use it too; beside a rail those two are in a `SidePanel`, where it is only a heading, and the question "Delete these grades?" (`ConfirmContent`) does not take the focus yet.
 - The providers step and the create-account step say that an account needs 18 (`AgeNotice`, #135) and link to the privacy policy (`PrivacyPolicyLink` of `:core:ui`). Both need it: an expired password session opens on the email form, and "Use another address" leads straight to creating. A new step that can make an account needs the two as well.
 - `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
 - Google: `SignInUIState.canUseGoogle` comes once from the port; without it neither the button, the "same way" note nor "Other ways to sign in" is shown. There is no Apple button.
