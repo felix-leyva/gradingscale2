@@ -135,12 +135,12 @@ class RoundingInAppTest {
     @Test
     fun `The weighted calculator follows, on its cards, in the result and in the dialog`() = app.walk(WIDE) {
         go { selectTab(Destinations.WeightedGradeCalculator) }
-        assertTexts(listOf("85.67 % • 1.29 pts", "1.29 / 1.5 pts"))
+        assertTexts(listOf("85.67\u00A0%\u00A0• 1.29\u00A0pts", "1.29 / 1.5 pts"))
 
         chooseDecimals("1 decimal")
 
-        assertTexts(shown = listOf("85.7 % • 1.3 pts", "1.3 / 1.5 pts"), notShown = listOf("85.67", "1.29"))
-        tap(test.onNode(hasText("85.7 % • 1.3 pts", substring = true) and hasClickAction()))
+        assertTexts(shown = listOf("85.7\u00A0%\u00A0• 1.3\u00A0pts", "1.3 / 1.5 pts"), notShown = listOf("85.67", "1.29"))
+        tap(test.onNode(hasText("85.7\u00A0%\u00A0• 1.3\u00A0pts", substring = true) and hasClickAction()))
         settle()
         field("Percentage").assertTextContains("85.7")
         field("Score").assertTextContains("1.3")
