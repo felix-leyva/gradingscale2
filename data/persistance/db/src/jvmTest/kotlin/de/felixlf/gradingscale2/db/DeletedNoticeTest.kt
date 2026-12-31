@@ -55,6 +55,9 @@ class DeletedNoticeTest {
         assertEquals(listOf("deleted $adaKey (Ada L., null): 1 grades, 1 other"), notices())
     }
 
+    /** Evaluation e1 or e3 still uses it. */
+    private fun essayIsBackFor(evaluationName: String) = "back rubrics~r1 (Essay, $evaluationName), deleted: ELSEWHERE"
+
     @Test
     fun the_highest_deleted_thing_explains_the_loss() {
         val changes = arrayOf(gradeOfBen, *gradesOfAda.toTypedArray(), version(exam, 1))
@@ -70,7 +73,31 @@ class DeletedNoticeTest {
         syncedTest {
             edit(*changes)
             deleteElsewhere(essay.key, exam.key, facts.key)
-            assertEquals(listOf("deleted rubrics~r1 (Essay, null): 3 grades, 1 other"), notices())
+            assertEquals(listOf(essayIsBackFor("Term 2"), "deleted evaluations~e1 (Version 1, null): 3 grades, 1 other"), notices())
+        }
+    }
+
+    /** Evaluation e3 keeps the rubric, whose tombstone comes from a device that knew none of its evaluations. */
+    @Test
+    fun a_rubric_that_stays_explains_no_loss() {
+        syncedTest {
+            edit(gradeOfBen)
+            deleteElsewhere(essay.key, exam.key)
+            assertTrue(row(essay.key) in snapshot())
+            assertEquals(listOf(essayIsBackFor("Term 2"), "deleted evaluations~e1 (Exam, null): 1 grades, 0 other"), notices())
+        }
+        syncedTest {
+            edit(gradesOfAda.first())
+            deleteElsewhere(essay.key, ada.key)
+            assertTrue(row(essay.key) in snapshot())
+            assertEquals(setOf(essayIsBackFor("Exam"), "deleted $adaKey (Ada, null): 1 grades, 0 other"), notices().toSet())
+        }
+        syncedTest {
+            edit(gradeOfBen)
+            deleteElsewhere(essay.key, gradeOfBen.key)
+            assertTrue(row(essay.key) in snapshot())
+            val lost = "deleted ${ServerAccount.encoded(gradeOfBen.key)} (Ben, Exam): 1 grades, 0 other"
+            assertEquals(setOf(essayIsBackFor("Exam"), lost), notices().toSet())
         }
     }
 
@@ -102,6 +129,7 @@ class DeletedNoticeTest {
 
     @Test
     fun a_damaged_rubric_has_no_name() = syncedTest {
+        deleteElsewhere(exam.key, SyncRowSamples.all.first { it is SyncItem.Evaluation && it.id == "e3" }.key)
         world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")
         deleteElsewhere(essay.key)
         assertEquals(listOf("deleted rubrics~r1 (null, null): 0 grades, 1 other"), notices())

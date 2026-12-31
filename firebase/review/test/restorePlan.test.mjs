@@ -54,13 +54,59 @@ describe('plan of a restore', () => {
     assert.deepEqual(rows['students~new'], { c: 'students', s: 1, rev: 2, updatedAt: { '.sv': 'timestamp' }, deletedAt: { '.sv': 'timestamp' }, by: 'restore' });
   });
 
-  test('the tombstone of a class keeps its content, and every row its schema', () => {
-    const v = { id: 'k', name: '9b', archived: false, sortKey: 1 };
-    const kept = { c: 'classes', s: 2, rev: 1, updatedAt: 1, by: 'd1' };
-    const rows = planned({ 'classes~a': { ...kept, deletedAt: 1, v }, 'students~a': student(1, { s: 3 }) }, { 'classes~b': { ...kept, v }, 'students~a': student(5, { s: 1 }) });
+  test('the tombstone of a class or a rubric keeps its content, and every row its schema', () => {
+    for (const [c, v] of [['classes', { id: 'k', name: '9b', archived: false, sortKey: 1 }], ['rubrics', rubric('{}').v]]) {
+      const kept = { c, s: 2, rev: 1, updatedAt: 1, by: 'd1' };
+      const then = { [`${c}~a`]: { ...kept, deletedAt: 1, v }, [`${c}~bare`]: { ...kept, deletedAt: 1 }, 'students~a': student(1, { s: 3 }) };
+      const rows = planned(then, { [`${c}~b`]: { ...kept, v }, 'students~a': student(5, { s: 1 }) });
 
-    for (const key of ['classes~a', 'classes~b']) assert.deepEqual([rows[key].v, rows[key].s, isAlive(rows[key])], [v, 2, false], key);
-    assert.equal(rows['students~a'].s, 3);
+      for (const id of ['a', 'b']) assert.deepEqual([rows[`${c}~${id}`].v, rows[`${c}~${id}`].s, isAlive(rows[`${c}~${id}`])], [v, 2, false], `${c}~${id}`);
+      assert.deepEqual([Object.hasOwn(rows[`${c}~bare`], 'v'), isAlive(rows[`${c}~bare`])], [false, false], c);
+      assert.equal(rows['students~a'].s, 3);
+    }
+  });
+
+  /** The fixture's evaluation e1 of the rubric r1 and the class k1; `changes` damage the backup. */
+  const restoredWith = (changes) => {
+    const { backup, current } = fixture();
+    changes(backup.rows);
+    return Object.fromEntries(planOf({ uid, backup, current }).rows);
+  };
+  const deleteRow = (rows, key, { keepsContent = true } = {}) => {
+    const { v, ...envelope } = rows[key];
+    rows[key] = { ...envelope, deletedAt: 5, ...(keepsContent ? { v } : {}) };
+  };
+  const { expected: { rows: untouched } } = fixture();
+
+  test('a deleted rubric or class that a living evaluation names counts as alive, with all below it', () => {
+    for (const gone of [['rubrics~r1'], ['classes~k1'], ['rubrics~r1', 'classes~k1']]) {
+      assert.deepEqual(restoredWith((rows) => gone.forEach((key) => deleteRow(rows, key))), untouched, gone.join());
+    }
+  });
+
+  test('without content it stays deleted, and all below it goes', () => {
+    for (const [gone, other] of [['rubrics~r1', 'classes~k1'], ['classes~k1', 'rubrics~r1']]) {
+      const rows = restoredWith((backup) => {
+        deleteRow(backup, gone, { keepsContent: false });
+        deleteRow(backup, other);
+      });
+
+      const dead = Object.keys(untouched).filter((key) => /^(evaluations|rosterRows|criterionGrades)~e1(~|$)/.test(key) || key === gone);
+      assert.ok(dead.some((key) => isAlive(untouched[key]) && key.startsWith('criterionGrades')));
+      for (const key of dead) assert.equal(isAlive(rows[key]), false, `${key} without ${gone}`);
+      assert.equal(isAlive(rows[other]), false, `${other}: its only evaluation cannot come back`);
+    }
+  });
+
+  test('a deleted rubric stays deleted without a living evaluation', () => {
+    const rows = restoredWith((backup) => {
+      backup['rubrics~unused'] = { ...backup['rubrics~r1'], deletedAt: 5 };
+      deleteRow(backup, 'evaluations~e1', { keepsContent: false });
+      deleteRow(backup, 'rubrics~r1');
+    });
+
+    for (const key of ['rubrics~unused', 'rubrics~r1', 'evaluations~e1']) assert.equal(isAlive(rows[key]), false, key);
+    assert.ok(rows['rubrics~r1'].v);
   });
 
   test('after every part the account is complete in itself', () => {
@@ -148,6 +194,8 @@ describe('plan of a restore', () => {
       ['endless', 'students~a', student(1, { v: { ...v, sortKey: Infinity } })], ['half a character', 'students~a', student(1, { v: { ...v, name: '\ud800' } })],
       ['field name', 'students~a', student(1, { v: { ...v, 'a/b': 1 } })],
       ['parent missing', 'rosterRows~a~b', { ...roster, p2: undefined }], ['wrong parent', 'rosterRows~a~b', { ...roster, p2: 'classes~b' }],
+      ['content of a deleted rubric', 'rubrics~a', { ...rubric({ name: 'Ada' }), deletedAt: 1 }], ['half of it', 'rubrics~a', { ...rubric('{}'), v: { id: 'x', body: 'Ada' }, deletedAt: 1 }],
+      ['a number as its body', 'rubrics~a', { ...rubric(5), deletedAt: 1 }],
       ['size', 'rubrics~a', rubric('\u0001'.repeat(2_000_000))],
     ]) {
       assert.throws(() => plan({ 'students~living': student(), [key]: row }, {}), (error) => error instanceof Stop && !/Ada/.test(error.message), what);

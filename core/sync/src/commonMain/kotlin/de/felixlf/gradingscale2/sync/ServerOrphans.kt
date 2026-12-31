@@ -24,7 +24,7 @@ internal class ServerOrphans(private val transaction: SyncTransaction) {
             Napier.e { "Rows and sync tables do not fit together: no children are deleted" }
             return
         }
-        val returning = transaction.wantedClasses() + livingParkedKeys()
+        val returning = transaction.wantedParents() + livingParkedKeys()
         val orphans = transaction.relations.childrenOnlyOnServer()
             .filterNot { heldKeys.holds(it) || isMemberOfOneOf(deletedInPull, it) }
             .filterNot { hasReturningParent(it, returning) }

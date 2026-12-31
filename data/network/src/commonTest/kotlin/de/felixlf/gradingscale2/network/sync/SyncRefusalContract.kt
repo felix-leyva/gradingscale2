@@ -237,7 +237,7 @@ abstract class SyncRefusalContract {
     }
 
     @Test
-    fun aTombstoneWithContentExceptOfAClass() = contract {
+    fun aTombstoneWithContentExceptOfAClassOrARubric() = contract {
         phone.commit(upsert(student))
         val asOfAClass = buildJsonObject {
             put("id", student.id)
@@ -259,6 +259,22 @@ abstract class SyncRefusalContract {
         }
 
         phone.commit(tombstone(student))
+    }
+
+    /** A rubric body has a place of its own in the rules, so its faults are sent apart from those of a class. */
+    @Test
+    fun aRubricTombstoneWithBadContent() = contract {
+        val rubric = SyncContractItems.rubric
+        val content = upsert(rubric).row.fields.getValue("v").jsonObject
+        phone.commit(upsert(rubric), upsert(rubric.copy(rubric = rubric.rubric.copy(id = "bare"))))
+        fun deleted(kept: Map<String, JsonElement>) =
+            RowWrite.Tombstone(keyOf(rubric), SyncCollectionType.Rubrics, rev = 2, JsonObject(kept))
+
+        listOf("id", "body", "sortKey").forEach { assertRefused(phone.batch(deleted(content - it))) }
+        val badBodies = listOf(JsonPrimitive(5), JsonPrimitive("x".repeat(1_000_001)))
+        badBodies.forEach { assertRefused(phone.batch(deleted(content + ("body" to it)))) }
+
+        phone.commit(deleted(content), RowWrite.Tombstone("rubrics~bare", SyncCollectionType.Rubrics, rev = 2))
     }
 
     @Test

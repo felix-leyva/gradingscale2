@@ -2,12 +2,16 @@ package de.felixlf.gradingscale2.account
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import arrow.core.Either
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
@@ -23,6 +27,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
@@ -63,6 +68,14 @@ class SyncChangesInAppTest {
         evaluationName = EvaluationTestWorld.EVALUATION_NAME,
         wasDeletedHere = false,
     )
+    private val rubricIsBack = SyncNotice.RubricIsBack(
+        id = 3,
+        subject = RowKey(SyncCollectionType.Rubrics, persistentListOf(EvaluationTestWorld.RUBRIC_ID)),
+        device = null,
+        rubricName = "Oral exam",
+        evaluationName = EvaluationTestWorld.EVALUATION_NAME,
+        deleted = DeletedWhere.UNKNOWN,
+    )
     private val setAside = SyncNotice.GradesSetAside(
         id = 2,
         subject = RowKey(SyncCollectionType.Rubrics, persistentListOf(EvaluationTestWorld.RUBRIC_ID)),
@@ -89,7 +102,7 @@ class SyncChangesInAppTest {
             FirstSyncInAppFake().module +
             module {
                 single<AccountService> { service }
-                single<SyncNotices> { InAppSyncNotices(classIsBack, setAside) }
+                single<SyncNotices> { InAppSyncNotices(classIsBack, setAside, rubricIsBack) }
                 single<RubricArrivals> { RubricArrivalBus() }
                 single<AccountDevices> { InAppAccountDevices() }
             },
@@ -132,6 +145,19 @@ class SyncChangesInAppTest {
         onNode(isPopup()).assertDoesNotExist()
         assertEquals(Destinations.RubricsAndClasses, app.controller.state.tab)
         assertEquals(RubricPart.Rubrics, app.controller.state.part)
+        assertEquals(listOf(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID)), app.controller.state.rubrics.toList())
+    }
+
+    @Test
+    fun openRubricOfARubricThatIsBack_leadsToTheEditor() = app.run {
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+        openList()
+        onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("Open rubric"))
+        onNodeWithText("“Oral exam” is back").assertExists()
+        onNodeWithText("Open rubric").performClick()
+        waitForIdle()
+
+        onNode(isDialog()).assertDoesNotExist()
         assertEquals(listOf(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID)), app.controller.state.rubrics.toList())
     }
 

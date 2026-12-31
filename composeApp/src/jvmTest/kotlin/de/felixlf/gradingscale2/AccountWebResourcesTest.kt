@@ -19,6 +19,7 @@ class AccountWebResourcesTest {
         "google-return.js",
         "google-signin.js",
         "google-signin-request.js",
+        "page-texts.js",
         "delete-account.html",
     )
 

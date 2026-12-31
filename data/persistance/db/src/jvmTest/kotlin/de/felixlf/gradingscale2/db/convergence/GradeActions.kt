@@ -1,8 +1,6 @@
 package de.felixlf.gradingscale2.db.convergence
 
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
-import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
-import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 
 internal object GradeActions {
     val all = listOf(
@@ -33,9 +31,4 @@ internal object GradeActions {
         "SELECT student_id FROM evaluation_student WHERE evaluation_id = '$evaluation' AND (left_class = 0 OR student_id IN " +
             "(SELECT student_id FROM criterion_grade WHERE evaluation_id = '$evaluation')) ORDER BY student_id",
     )
-
-    private suspend fun TeacherAtDevice.levelKeys(rubric: Rubric): List<String> = when (val mode = rubric.levelMode) {
-        is LevelMode.Custom -> mode.levels.map { it.id }.sorted()
-        LevelMode.OnePerGrade -> gradeIds(rubric.gradeScaleId).ifEmpty { rubric.deletedScaleLevels.map { it.id }.sorted() }
-    }
 }

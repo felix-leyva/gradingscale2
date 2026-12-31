@@ -16,11 +16,11 @@ class WorkerConvergenceTest {
         Tally.BOTH_UNSENT to 16,
         Tally.LIVING_END to 12,
         Tally.COMBINED to 6,
-        Tally.nameOf(Fault.OFFLINE) to 65,
+        Tally.nameOf(Fault.OFFLINE) to 75,
         Tally.nameOf(Fault.LOST_ANSWER) to 6,
         Tally.nameOf(Fault.DROPPED_REQUEST) to 8,
         Tally.nameOf(Fault.HIDDEN) to 20,
-        Tally.nameOf(Fault.APP_KILLED) to 14,
+        Tally.nameOf(Fault.APP_KILLED) to 18,
         Tally.nameOf(Fault.WRITE_KILL) to 3,
     )
 }

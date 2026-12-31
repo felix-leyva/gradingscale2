@@ -89,16 +89,23 @@ class BatchBuilderTest {
     }
 
     @Test
-    fun only_the_tombstone_of_a_class_keeps_its_content() = runTest {
+    fun the_tombstone_of_a_class_or_a_rubric_keeps_the_version_of_the_server() = runTest {
         val classes = listOf("with", "without", "broken").map { schoolClass.copy(id = it) }
+        val rubrics = listOf("with", "without", "broken", "half", "other").map { rubricOf(it) }
+        val student = ana.key
         val rows = sut.build(
             ReadingTransaction(
-                pending = classes.map { it.key } + rubricKey,
+                pending = classes.map { it.key } + rubrics.map { it.key } + student,
                 known = listOf(
                     known(classes[0].key, base = SyncBase.of(classes[0])),
                     known(classes[1].key, base = null),
                     known(classes[2].key, base = "{"),
-                    known(rubricKey, base = """{"id":"r1"}"""),
+                    known(rubrics[0].key, base = SyncBase.of(rubrics[0])),
+                    known(rubrics[1].key, base = null),
+                    known(rubrics[2].key, base = "{"),
+                    known(rubrics[3].key, base = """{"id":"half"}"""),
+                    known(rubrics[4].key, base = SyncBase.of(rubrics[0])),
+                    known(student),
                 ),
             ),
         )
@@ -109,7 +116,12 @@ class BatchBuilderTest {
                 "classes~with" to SyncRowEncoder.encode(classes[0]).getOrNull()!!.fields["v"],
                 "classes~without" to null,
                 "classes~broken" to null,
-                "rubrics~r1" to null,
+                "rubrics~with" to SyncRowEncoder.encode(rubrics[0]).getOrNull()!!.fields["v"],
+                "rubrics~without" to null,
+                "rubrics~broken" to null,
+                "rubrics~half" to null,
+                "rubrics~other" to null,
+                "students~ana" to null,
             ),
             kept,
         )
@@ -324,6 +336,8 @@ class BatchBuilderTest {
         Rubric("r1", name, gradeScaleId = "g1", levelMode = LevelMode.OnePerGrade, criteria = persistentListOf(*criteria)),
         sortKey = 1,
     )
+
+    private fun rubricOf(id: String) = rubric("Oral exam", oldCriterion).let { it.copy(rubric = it.rubric.copy(id = id)) }
 
     private val oldCriterion = Criterion("c1", "Old", 1.0)
     private val split = oldCriterion.copy(subCriteria = persistentListOf(Criterion("c1a", "New", 0.5), Criterion("c1b", "Newer", 0.5)))

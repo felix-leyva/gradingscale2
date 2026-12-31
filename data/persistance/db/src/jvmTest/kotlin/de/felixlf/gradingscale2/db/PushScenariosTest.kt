@@ -30,15 +30,18 @@ import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** Every change reaches the server exactly once, whatever breaks on the way (#110). */
 class PushScenariosTest {
@@ -253,6 +256,29 @@ class PushScenariosTest {
         assertEquals(null, serverRow("students~ben")["v"])
         assertEquals("1", driver.value("SELECT body IS NOT NULL FROM sync_row WHERE k1 = 'k1' AND k2 = '' AND deleted = 1"))
         assertEquals("1", driver.value("SELECT hash IS NULL AND body IS NULL FROM sync_row WHERE k1 = 'ben' AND deleted = 1"))
+    }
+
+    /** The version that the server had last. An edit that was never sent goes with the rubric. */
+    @Test
+    fun a_deleted_rubric_keeps_its_synced_version_on_the_server_unless_that_is_damaged() = listOf(false, true).forEach { isDamaged ->
+        syncTest {
+            storeTeacherData()
+            assertEquals(PushResult.Done, worker().push())
+            val content = assertNotNull(serverRow("rubrics~r1")["v"])
+
+            driver.sql("UPDATE rubric SET name = 'Never sent' WHERE id = 'r1'")
+            if (isDamaged) driver.sql("UPDATE sync_row SET body = '{\"id\":\"r1\"}' WHERE collection = 'rubrics' AND k1 = 'r1'")
+            daos.evaluationDao.deleteEvaluation("e1").assertWritten()
+            assertTrue(daos.rubricDao.deleteRubric("r1").isRight())
+            assertEquals(PushResult.Done, worker().push())
+
+            assertInSync()
+            val expected = content.takeIf { !isDamaged }
+            assertEquals(expected, serverRow("rubrics~r1")["v"], "$isDamaged")
+            assertNotNull(serverRow("rubrics~r1")["deletedAt"])
+            val body = driver.value("SELECT body FROM sync_row WHERE collection = 'rubrics' AND k1 = 'r1' AND deleted = 1")
+            assertEquals(expected?.jsonObject?.get("body"), body?.let(Json::parseToJsonElement)?.jsonObject?.get("body"), "$isDamaged")
+        }
     }
 
     /** Only a copy of older data can have a lower number than the server. The round, not the push, makes a new device of it. */

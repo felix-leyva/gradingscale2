@@ -84,10 +84,11 @@ internal class PageApplier(
         val rows = if (resyncEnd != null && mayRowsBeMissing) due + resyncEnd.missingRows(due) else due
         val madeAgain = transaction.madeAgainKeys(rows)
         val deletedElsewhere = DeletedElsewhere(transaction, rows.filterNot { it.row.key in madeAgain })
-        val tombstones = TombstoneApplier(transaction, deletedElsewhere, watch, page.isLast, madeAgain)
         val shelf = GradeShelf(transaction)
         val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), watch, page.isLast)
-        val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer, shelf), tombstones)
+        val upserts = UpsertApplier(transaction, writer, shelf)
+        val tombstones = TombstoneApplier(transaction, deletedElsewhere, upserts, watch, page.isLast, madeAgain)
+        val applier = RowApplier(transaction, parking, upserts, tombstones)
         val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
         if (page.isLast) OldCopyEntries(transaction).settle()
         resyncEnd?.settle()
@@ -127,9 +128,8 @@ internal class PageApplier(
     }
 
     /**
-     * Rubrics go before members and classes, unlike in the order of the parents: with a rubric go its evaluations, and one of
-     * those would keep a class that is deleted in the same page. Scales go before their grades, which are the levels that have
-     * to be copied.
+     * Evaluations go before rubrics and classes, which stay while one is left. Rubrics go before scales: one that stays gets a
+     * copy of the levels. Scales go before their grades, which are these levels.
      */
     private fun placeOfDeletion(collection: SyncCollectionType): Int = when (collection) {
         SyncCollectionType.CriterionGrades -> 0

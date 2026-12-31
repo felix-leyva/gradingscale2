@@ -43,6 +43,32 @@ internal object SyncRowSamples {
     val scale = SyncItem.GradeScale("g1", "Scale", 12.5, sortKey = 7, sourceShareId = "share-1")
     val grade = SyncItem.Grade("g1a", "1+", 0.8099999999999999, scaleId = "g1", sortKey = 8)
     val rubric = SyncItem.Rubric(rubric1, sortKey = 5, sourceShareId = "share-2")
+
+    /** Not in [all]: no evaluation has it, so its tombstone takes it away. */
+    val unusedRubric = SyncItem.Rubric(
+        rubric1.copy(
+            id = "r9",
+            name = "Debate",
+            criteria = persistentListOf(Criterion("n1", "New", 1.0)),
+            descriptors = persistentListOf(),
+        ),
+        sortKey = 60,
+    )
+
+    /** Not in [all] either: a rubric with everything that can get lost on the way back. */
+    val debate = SyncItem.Rubric(
+        rubric1.copy(
+            id = "r9",
+            name = "Debate",
+            levelMode = LevelMode.Custom(persistentListOf(CustomLevel("m1", "Strong", 0.6), CustomLevel("m2", "Weak", 0.0))),
+            criteria = persistentListOf(
+                Criterion("n1", "Content", 0.7, persistentListOf(Criterion("n1a", "Facts", 0.4), Criterion("n1b", "Logic", 0.6))),
+                Criterion("n2", "Voice", 0.3),
+            ),
+            descriptors = persistentListOf(Descriptor("r9", "n1a", "m1", "Many"), Descriptor("r9", "n2", "m2", "Low")),
+        ),
+        sortKey = 60,
+    )
     val schoolClass = SyncItem.SchoolClass("k1", "9b", archived = false, sortKey = 9)
     val student = SyncItem.Student(ADA, "Ada", sortKey = 10)
     val member = SyncItem.ClassMember("k1", ADA, position = 3)

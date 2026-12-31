@@ -22,7 +22,7 @@ class SyncBaseTest {
         assertEquals(item.right(), SyncBase.read(item.key, assertNotNull(SyncBase.of(item))), "$item")
     }
 
-    /** A class tombstone carries it to the server, which reads it like any row. */
+    /** A tombstone carries it to the server, which reads it like any row. */
     @Test
     fun the_base_is_the_whole_content_of_the_row() = withBase.forEach { item ->
         assertEquals(SyncFixtures.encoded(item).fields["v"], Json.parseToJsonElement(assertNotNull(SyncBase.of(item))))
@@ -34,6 +34,7 @@ class SyncBaseTest {
         val others = SyncFixtures.allItems.filterNot { it.key.collection in collectionsWithBase }
         assertEquals(SyncCollectionType.entries.size - 2, others.size)
         others.forEach { assertNull(SyncBase.of(it), "$it") }
+        assertEquals(collectionsWithBase.toSet(), SyncCollectionType.entries.filter { SyncBase.isKept(it) }.toSet())
     }
 
     @Test

@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.SyncNoticeQueries
@@ -25,6 +26,7 @@ internal class SqlNoticeBook(
     override suspend fun settle() {
         queries.selectLevelsGone().awaitAsList().forEach { settleLevelsGone(it.id, it.subject, it.body) }
         queries.selectScaleGone().awaitAsList().forEach { settleScaleGone(it.id, it.subject, it.body) }
+        queries.selectRubricsBack().awaitAsList().forEach { settleRubricBack(it.id, it.subject) }
     }
 
     /** One that cannot be read says nothing any more and is replaced. */
@@ -67,6 +69,12 @@ internal class SqlNoticeBook(
         val rubricKey = RowKeyCodec.decode(subject).getOrNull() ?: return
         val body = NoticeBodyJson.read(text) as? NoticeBody.ScaleGone ?: return
         if (deletedScaleUse.isOver(rubricKey, body.gradeScaleId)) queries.deleteNotice(id)
+    }
+
+    /** A rubric that is gone has no evaluations either. */
+    private suspend fun settleRubricBack(id: Long, subject: String) {
+        val rubricKey = RowKeyCodec.decode(subject).getOrNull() ?: return
+        if (!queries.hasEvaluationOfRubric(rubricKey.components.first()).awaitAsOne()) queries.deleteNotice(id)
     }
 
     private suspend fun replace(subject: String, body: NoticeBody, deviceId: String?) {

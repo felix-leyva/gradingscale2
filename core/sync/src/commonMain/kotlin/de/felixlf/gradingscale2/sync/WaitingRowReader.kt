@@ -7,10 +7,10 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
-/** Reads the [WaitingRowSituation] of a row. [wantedClasses]: see the function of this name. */
+/** Reads the [WaitingRowSituation] of a row. [wantedParents]: see the function of this name. */
 internal class WaitingRowReader(
     private val transaction: SyncTransaction,
-    private val wantedClasses: Set<RowKey>,
+    private val wantedParents: Set<RowKey>,
 ) {
     /** [parked]: all server rows that this device holds back. [deletedNow]: rows whose deletion this pass has marked. */
     suspend fun situationOf(row: WaitingRow, parked: Map<RowKey, RemoteRow>, deletedNow: Set<RowKey>): WaitingRowSituation {
@@ -22,29 +22,33 @@ internal class WaitingRowReader(
         val hasCriterion = item !is SyncItem.CriterionGrade || item.criterionId in rubric?.row?.leafCriterionIds.orEmpty()
         // A newer version of a stored parent takes no place away, but that of an evaluation can have another rubric
         val doubtfulParents = if (item is SyncItem.CriterionGrade) item.parents else missing
-        val isDoubtful = row.remote.isNewerSchema || isStored(row.key) || rubricKey in parked ||
-            doubtfulParents.any { parked[it]?.isAlive == true } || missing.any { !canComeBack(item, it) && it in wantedClasses }
+        val isOtherVersionStored = item !is SyncItem.Evaluation && isStored(row.key)
+        val isDoubtful = row.remote.isNewerSchema || isOtherVersionStored || rubricKey in parked ||
+            doubtfulParents.any { parked[it]?.isAlive == true } || missing.any { !canComeBack(item, it) && it in wantedParents }
         return WaitingRowSituation(
+            hasDeadPupil = !row.remote.isNewerSchema && missing.any { isDeadPupil(it) && parked[it]?.isAlive != true },
             isInDoubt = isDoubtful,
             hasDeadParent = missing.any { !canComeBack(item, it) && (it in deletedNow || isDead(it)) },
-            canBringClassBack = item is SyncItem.Evaluation && missing.size == 1 && canComeBack && contentOfClass(missing.first()) != null,
+            canBringParentsBack = item is SyncItem.Evaluation && missing.isNotEmpty() && missing.all { contentOf(it) != null },
             hasLostCriterion = !hasCriterion && canComeBack && rubric?.change == RowChange.Nothing,
             missesOnlyRosterRow = item is SyncItem.CriterionGrade && hasCriterion && missing.isNotEmpty() && canComeBack,
             hasPlace = hasCriterion && missing.isEmpty(),
         )
     }
 
-    /** From the server's last version: its tombstone carries it too. Null if this device never had it. */
-    suspend fun contentOfClass(classKey: RowKey): SyncItem? =
-        transaction.knownRows.find(classKey)?.base?.let { SyncBase.read(classKey, it).getOrNull() }
+    /** Of a deleted rubric or class, from the server's last version: its tombstone carries it too. Null if nobody here knows it. */
+    suspend fun contentOf(key: RowKey): SyncItem? =
+        transaction.knownRows.find(key)?.base?.let { SyncBase.read(key, it).getOrNull() }
 
     /** A damaged row is stored: the server's copy may repair it. */
     private suspend fun isStored(key: RowKey): Boolean = transaction.localRows.read(key) != LocalRow.Gone
 
     private suspend fun isDead(key: RowKey): Boolean = transaction.knownRows.find(key)?.isDeleted == true
 
+    private suspend fun isDeadPupil(key: RowKey): Boolean = key.collection == SyncCollectionType.Students && isDead(key)
+
     private fun canComeBack(item: SyncItem, parent: RowKey): Boolean = when (item) {
-        is SyncItem.Evaluation -> parent.collection == SyncCollectionType.Classes
+        is SyncItem.Evaluation -> true
         is SyncItem.CriterionGrade -> parent.collection == SyncCollectionType.RosterRows
         else -> false
     }

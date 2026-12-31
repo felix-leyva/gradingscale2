@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
@@ -123,6 +124,48 @@ class ApplyTwiceTest {
         assertPull(isNews = false)
         assertEquals(before - "sync_state", world.driver.dump() - "sync_state", "all tables, with their rowids")
         assertEquals(lastEntry, world.driver.rows("SELECT * FROM sqlite_sequence"))
+    }
+
+    /** Kept here, or deleted here and written back. Its entry waits for the push, unless the server never heard of the deletion. */
+    @Test
+    fun the_return_of_a_rubric_is_made_once() {
+        val rubric = SyncRowSamples.debate
+        val exam = SyncItem.Evaluation("e9", "r9", "New", "k1", sortKey = 30)
+        val examRows = listOf("ben", SyncRowSamples.ADA).mapIndexed { index, pupil ->
+            SyncItem.RosterRow("e9", pupil, position = index, leftClass = false)
+        }
+        val ways = mapOf<String, suspend PullTestDevice.() -> Unit>(
+            "kept" to { account.delete(rubric.key, rev = 4, kept = version(rubric, 1)) },
+            "kept, an edit merged" to {
+                edit(rubric.copy(rubric = rubric.rubric.copy(subject = "Latin")))
+                account.delete(rubric.key, rev = 4, kept = version(rubric, 1))
+            },
+            "deleted here" to {
+                delete(rubric.key)
+                assertEquals(PushResult.Done, world.worker().push())
+            },
+            "deleted here, not sent" to { delete(rubric.key) },
+        )
+        ways.forEach { (name, deleteRubric) ->
+            syncedTest {
+                account.put(rubric, rev = 3)
+                assertPull()
+                deleteRubric()
+                account.put(examRows + exam, rev = 1)
+                assertPull()
+                assertTrue(row(rubric.key) in snapshot() && row(exam.key) in snapshot(), name)
+                val marked = if (name == "deleted here, not sent") emptyList() else listOf(rubric.key)
+                assertEquals(marked, world.inStore { changes.pending() }, name)
+                val before = world.driver.dump()
+                val lastEntry = world.driver.rows("SELECT * FROM sqlite_sequence")
+
+                repeat(2) { assertPull(isNews = false) }
+                world.inStore { state.setCursor(0) }
+                assertPull(isNews = false)
+                assertEquals(before - "sync_state", world.driver.dump() - "sync_state", name)
+                assertEquals(lastEntry, world.driver.rows("SELECT * FROM sqlite_sequence"), name)
+            }
+        }
     }
 
     @Test

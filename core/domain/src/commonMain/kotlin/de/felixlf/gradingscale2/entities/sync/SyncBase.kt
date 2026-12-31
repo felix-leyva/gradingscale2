@@ -7,17 +7,20 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Content kept in `sync_row.body`: the whole `v` of a rubric (base of the three-way merge, #112) and of a class (its
- * tombstone must carry it, but the local row is gone by then). Null for all others.
+ * Content kept in `sync_row.body`: the whole `v` of a rubric (also the base of the three-way merge, #112) and of a class.
+ * Their tombstones must carry it, but the local row is gone by then. Null for all others.
  */
 object SyncBase {
     fun of(item: SyncItem): String? = of(item.key.collection, SyncContentCodec.encode(item))
 
     /** The same for a `v` as it was sent. */
-    fun of(collection: SyncCollectionType, content: JsonObject): String? = when (collection) {
+    fun of(collection: SyncCollectionType, content: JsonObject): String? = if (isKept(collection)) content.toString() else null
+
+    /** Whether a deleted row of [collection] keeps its content, on the server and in `sync_row`: an evaluation can need it back. */
+    fun isKept(collection: SyncCollectionType): Boolean = when (collection) {
         SyncCollectionType.Rubrics,
         SyncCollectionType.Classes,
-        -> content.toString()
+        -> true
         SyncCollectionType.GradeScales,
         SyncCollectionType.Grades,
         SyncCollectionType.Students,
@@ -25,7 +28,7 @@ object SyncBase {
         SyncCollectionType.Evaluations,
         SyncCollectionType.RosterRows,
         SyncCollectionType.CriterionGrades,
-        -> null
+        -> false
     }
 
     /** The `v` as it was; null if the stored text is damaged. */

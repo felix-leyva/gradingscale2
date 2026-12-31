@@ -6,18 +6,23 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 
 /** Which deleted thing explains a lost change to the teacher. Pure. */
 internal object LostSubject {
-    /** The first that was deleted counts: whoever deletes a rubric knows of no evaluation or pupil that went with it. */
+    /** The first that was deleted counts: whoever deletes an evaluation knows of no pupil who went with it. */
     private val order = listOf(
-        SyncCollectionType.Rubrics,
         SyncCollectionType.Evaluations,
+        SyncCollectionType.Rubrics,
         SyncCollectionType.Students,
         SyncCollectionType.Classes,
         SyncCollectionType.GradeScales,
     )
 
-    /** [cause]: the deleted row that takes [lost] along, or [lost] itself. [rubricOfEvaluation] is for a grade, which does not name it. */
-    fun of(lost: SyncItem, rubricOfEvaluation: RowKey?, deleted: Set<RowKey>, cause: RowKey): RowKey {
-        val related = (lost.parents + lost.key + listOfNotNull(rubricOfEvaluation)).filter { it in deleted }
+    /**
+     * [cause]: the deleted row that takes [lost] along, or [lost] itself.
+     *
+     * The rubric of a grade is never the reason: it goes only after its evaluations, and one with a tombstone stays while an
+     * evaluation is left.
+     */
+    fun of(lost: SyncItem, deleted: Set<RowKey>, cause: RowKey): RowKey {
+        val related = (lost.parents + lost.key).filter { it in deleted }
         return order.firstNotNullOfOrNull { collection -> related.firstOrNull { it.collection == collection } } ?: cause
     }
 }

@@ -2,6 +2,10 @@
 // this computer. Its Firebase app is its own and lives in memory, so whoever is signed in to the web app stays so.
 import { callbackAddress, codeOf, readRequest, tokenOf } from './desktop-signin-request.js';
 import { askGoogle } from './google-signin.js';
+import { languageOf, signInTexts } from './page-texts.js';
+
+const language = languageOf(navigator.languages);
+const texts = signInTexts[language];
 
 const element = (id) => document.getElementById(id);
 const show = (id, isShown = true) => { element(id).hidden = !isShown; };
@@ -9,11 +13,10 @@ const say = (text) => { element('message').textContent = text; };
 const fail = (text) => { element('error').textContent = text; };
 
 const ERRORS = {
-    'auth/popup-blocked': 'The sign-in window did not open. Try again. If it still does not open, allow pop-ups for this page.',
-    'auth/account-exists-with-different-credential':
-        'There is already an account for this email with another way to sign in. Use that way in the app.',
-    'auth/network-request-failed': 'No internet connection. Check it and try again.',
-    'auth/user-disabled': 'This account has been disabled.',
+    'auth/popup-blocked': texts.popupBlocked,
+    'auth/account-exists-with-different-credential': texts.accountExists,
+    'auth/network-request-failed': texts.offline,
+    'auth/user-disabled': texts.userDisabled,
 };
 // The teacher closed the window: they know.
 const SILENT = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
@@ -27,18 +30,21 @@ async function ownAuth(config) {
     return auth;
 }
 
-/** What the teacher confirms: who is signed in here, and the code the app shows. */
-function showConfirmation(email) {
+/** The sentence with the address in bold where it says {email}. */
+function sayWithEmail(sentence, email) {
     const address = document.createElement('strong');
     address.textContent = email;
-    element('message').replaceChildren(
-        'You are signed in here as ', address, '. Go on only if the app on this computer shows the same code.',
-    );
+    const [before, after] = sentence.split('{email}');
+    element('message').replaceChildren(before, address, after);
+}
+
+/** What the teacher confirms: who is signed in here, and the code the app shows. */
+function showConfirmation(email) {
+    sayWithEmail(texts.signedInAs, email);
     show('google', false);
     show('confirm');
     show('other');
-    element('note').textContent = 'Did not start this from the app? Close this page; nothing happens. This page does not '
-        + 'keep you signed in. If the next page cannot be reached, the app has stopped waiting: start again there.';
+    element('note').textContent = texts.noteSignedIn;
 }
 
 // What goes to the app after its yes, from the last sign-in with Google.
@@ -48,9 +54,7 @@ const setBusy = (isBusy) => ['google', 'confirm', 'other'].forEach((id) => { ele
 
 /** Only for a confirmation: the chosen Google account had no user here, so it is not the one of the app. */
 function showWrongAccount(email) {
-    const address = document.createElement('strong');
-    address.textContent = email;
-    element('message').replaceChildren(address, ' is not the account you use in the app. Sign in with that one.');
+    sayWithEmail(texts.wrongAccount, email);
     show('google', false);
     show('confirm', false);
     show('other');
@@ -68,7 +72,7 @@ async function signInWithGoogle(auth, clientId, request) {
         showConfirmation(email);
         element('confirm').focus();
     } catch (error) {
-        if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? 'Something went wrong. Try again.');
+        if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? texts.unexpected);
     }
 }
 
@@ -78,7 +82,7 @@ async function signInToFirebase(auth, { idToken, rawNonce }, request) {
     try {
         const credential = new firebase.auth.OAuthProvider('google.com').credential({ idToken, rawNonce });
         const result = await auth.signInWithCredential(credential);
-        const email = result.user.email ?? 'your Google account';
+        const email = result.user.email ?? texts.yourAccount;
         return { email, token: await tokenOf(result, request) };
     } finally {
         setBusy(false);
@@ -93,7 +97,7 @@ async function handOver(auth, request) {
         await auth.signOut();
         location.replace(address);
     } catch {
-        fail('Something went wrong. Start again in the app.');
+        fail(texts.unexpectedStartAgain);
     }
 }
 
@@ -102,32 +106,44 @@ function stop(reason) {
     say(reason);
 }
 
+/** The HTML has no text of its own: these are the ones which the first steps do not change. */
+function showTexts() {
+    document.documentElement.lang = language;
+    document.title = texts.documentTitle;
+    element('title').textContent = texts.title;
+    say(texts.loading);
+    element('code-label').textContent = texts.codeLabel;
+    element('google').textContent = texts.google;
+    element('confirm').textContent = texts.yes;
+    element('other').textContent = texts.otherAccount;
+    element('note').textContent = texts.note;
+}
+
 async function start() {
+    showTexts();
     const request = readRequest(window.desktopSignInFragment ?? '');
     if (!request) {
-        element('title').textContent = 'Open this page from the app';
-        return say('To sign in, start in the app on your computer and choose “Continue with Google” there.');
+        element('title').textContent = texts.titleOpenFromApp;
+        return say(texts.openFromApp);
     }
     if (request.isConfirmation) {
-        element('title').textContent = 'Confirm it is you in the computer app?';
-        element('confirm').textContent = 'Yes, confirm in the app';
+        element('title').textContent = texts.titleConfirm;
+        element('confirm').textContent = texts.yesConfirm;
     }
     element('code').textContent = await codeOf(request);
     show('code-box');
     show('note');
     const config = window.desktopSignInConfig;
     const clientId = config?.googleClientId?.trim();
-    if (!clientId) return stop('Sign-in is not set up on this website.');
+    if (!clientId) return stop(texts.notSetUp);
     let auth;
     try {
         auth = await ownAuth(config);
     } catch {
         // The SDK did not load. The address is cleared already, so a reload is not enough.
-        return stop('Sign-in could not be loaded. Check your internet connection and start again in the app.');
+        return stop(texts.notLoaded);
     }
-    say(request.isConfirmation
-        ? 'Sign in with the Google account you use in the app, then check that the app shows the same code.'
-        : 'Sign in with Google, then check that the app on this computer shows the same code.');
+    say(request.isConfirmation ? texts.signInConfirm : texts.signIn);
     const signIn = () => signInWithGoogle(auth, clientId, request);
     element('google').addEventListener('click', signIn);
     element('other').addEventListener('click', signIn);

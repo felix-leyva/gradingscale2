@@ -34,7 +34,7 @@ class WaitingTombstoneTest {
     private val oneOfEach = listOf(
         key(SyncCollectionType.GradeScales, "g0"),
         key(SyncCollectionType.Grades, "g1b"),
-        SyncRowSamples.rubric.key,
+        SyncRowSamples.unusedRubric.key,
         key(SyncCollectionType.Classes, "k0"),
         ada.key,
         SyncRowSamples.member.key,
@@ -48,6 +48,8 @@ class WaitingTombstoneTest {
         assertEquals(SyncCollectionType.entries.toSet(), oneOfEach.map { it.collection }.toSet())
         oneOfEach.forEach { key ->
             syncedTest {
+                account.put(SyncRowSamples.unusedRubric, rev = 3)
+                assertPull()
                 leaveOverlap()
                 account.delete(key, rev = 4)
                 fillLastPage()

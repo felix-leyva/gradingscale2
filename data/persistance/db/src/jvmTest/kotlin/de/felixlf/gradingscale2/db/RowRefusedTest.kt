@@ -121,7 +121,9 @@ class RowRefusedTest {
 
     @Test
     fun a_refused_delete_leaves_the_row_and_is_tried_again() = syncedTest {
-        val rubric = SyncRowSamples.rubric
+        val rubric = SyncRowSamples.unusedRubric
+        account.put(rubric, rev = 3)
+        assertPull()
         account.batch {
             delete(rubric.key, rev = 4)
             put(eve, rev = 1)

@@ -6,6 +6,7 @@ import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
@@ -19,7 +20,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * from theirs. A row that is not stored has nothing to wait for.
  *
  * A row of [NeededRows] stays. It is known as deleted then, so [RowChange] sends it again, and the repeated tombstone of the
- * next pull is skipped. One that only an evaluation in `sync_parked` needs waits for the next pull. A scale goes, but
+ * next pull is skipped. [RubricReturn] first gives a rubric the content that its tombstone carries. A row that only an
+ * evaluation in `sync_parked` needs waits for the next pull. A scale goes, but
  * [ScaleLevelsKeeper] keeps its levels.
  *
  * A row of [madeAgain] stays too, see [madeAgainKeys].
@@ -33,6 +35,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 internal class TombstoneApplier(
     private val transaction: SyncTransaction,
     private val deletedElsewhere: DeletedElsewhere,
+    upserts: UpsertApplier,
     arrivals: RubricArrivalWatch,
     private val isLastPage: Boolean,
     private val madeAgain: Set<RowKey>,
@@ -41,6 +44,7 @@ internal class TombstoneApplier(
     private val neededRows = NeededRows(transaction, deletedInPage)
     private val scaleLevels = ScaleLevelsKeeper(transaction, arrivals)
     private val classReturn = ClassReturn(transaction)
+    private val rubricReturn = RubricReturn(transaction, upserts)
     private val lostLevels = LostLevels(transaction)
 
     /** Call it in a savepoint. Left: nothing was written and the row waits. */
@@ -53,7 +57,10 @@ internal class TombstoneApplier(
         when {
             // The next push builds on the new `rev`. If its parent goes in this pull, it still goes with it
             key in madeAgain && local.isStored -> transaction.knownRows.put(known)
-            item != null && neededRows.isNeeded(item) -> bringBack(known, tombstone.by)
+            local.isStored && neededRows.isNeeded(key, item) -> {
+                if (key.collection == SyncCollectionType.Rubrics) rubricReturn.takeOverContent(row, tombstone).bind()
+                bringBack(known, tombstone.by)
+            }
             else -> {
                 ensure(item == null || !neededRows.mayBeNeeded(item)) { ParkReason.IN_USE }
                 end(key, local, tombstone.by)
@@ -85,6 +92,10 @@ internal class TombstoneApplier(
     private suspend fun bringBack(known: KnownRow, deviceId: String) {
         transaction.knownRows.put(known)
         transaction.recordChanged(listOf(known.key))
+        // One that a restored account only lacks was not deleted by anybody
+        if (known.key.collection == SyncCollectionType.Rubrics && !known.isFromBefore) {
+            transaction.tellRubricIsBack(known.key, DeletedWhere.ELSEWHERE, deviceId)
+        }
         if (known.key.collection != SyncCollectionType.Classes) return
         classReturn.sendMembersAgain(known.key)
         classReturn.completeMembers(known.key)

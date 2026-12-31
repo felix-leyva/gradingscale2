@@ -25,6 +25,8 @@ internal data class StoredNotice(
     val gradesWithoutLevel: Int,
     /** Of [NoticeBody.ScaleGone]; null if it has nothing to tell now. */
     val isScaleLocked: Boolean?,
+    /** Of [NoticeBody.RubricIsBack]: that of the first evaluation with the rubric; null if there is none. */
+    val evaluationName: String?,
 ) {
     override fun toString() = "StoredNotice($id, ${body.kind})"
 
@@ -75,6 +77,14 @@ internal data class StoredNotice(
             device = device,
             rubricName = rubricNameNow ?: body.rubricName,
             isScaleLocked = isScaleLocked == true,
+        )
+        is NoticeBody.RubricIsBack -> SyncNotice.RubricIsBack(
+            id = id,
+            subject = subject,
+            device = device,
+            rubricName = rubricNameNow ?: body.rubricName,
+            evaluationName = evaluationName.orEmpty(),
+            deleted = body.deleted,
         )
     }
 }

@@ -32,18 +32,19 @@ class RandomConvergenceTest {
         Tally.BOTH_UNSENT to 120,
         Tally.LIVING_END to 90,
         Tally.SET_ASIDE to 16,
-        Tally.CLASS_BACK to 6,
+        Tally.CLASS_BACK to 9,
+        Tally.RUBRIC_BACK to 4,
         Tally.COMBINED to 45,
         Tally.KEPT_LEVELS to 8,
     ) + minimumPerFault.mapKeys { (fault, _) -> Tally.nameOf(fault) } + RandomTeacher.actions.associate { action ->
-        Tally.nameOf(action) to (rareActions[action.name] ?: 20)
+        Tally.nameOf(action) to (minimumPerAction[action.name] ?: 20)
     }
 
     private companion object {
         val minimumPerFault = mapOf(
             Fault.OFFLINE to 17,
             Fault.LOST_ANSWER to 14,
-            Fault.DROPPED_REQUEST to 15,
+            Fault.DROPPED_REQUEST to 20,
             Fault.LATE_COPY to 22,
             Fault.SMALL_PAGE to 11,
             Fault.ACTION_BETWEEN_PAGES to 12,
@@ -52,6 +53,6 @@ class RandomConvergenceTest {
             Fault.WRITE_KILL to 12,
             Fault.REFUSED_PUSH to 8,
         )
-        val rareActions = mapOf("delete a rubric" to 10, "remove a criterion" to 14, "new class" to 16, "enter a grade" to 160)
+        val minimumPerAction = mapOf("delete a rubric" to 30, "remove a criterion" to 14, "enter a grade" to 170)
     }
 }

@@ -5,14 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <title>Sign in with Google - GradingScale</title>
+    <title>GradingScale</title>
     <link rel="stylesheet" href="desktop-signin.css">
 </head>
 <body>
+<!-- The script writes the texts in the browser's language (page-texts.js): none here, or one would show before. -->
 <main>
     <p class="brand">GradingScale</p>
-    <p id="message" role="status">One moment…</p>
-    <noscript><p>This page needs JavaScript.</p></noscript>
+    <p id="message" role="status"></p>
+    <!-- Shown when page-texts.js does not load. True whether the page which asked got the answer or not. -->
+    <div id="without-texts" hidden>
+        <p lang="en">You can close this window. If you are not signed in then, start again.</p>
+        <p lang="de">Sie können dieses Fenster schließen. Wenn Sie danach nicht angemeldet sind, starten Sie erneut.</p>
+        <p lang="es">Puedes cerrar esta ventana. Si después no has iniciado sesión, vuelve a empezar.</p>
+    </div>
+    <noscript>
+        <p lang="en">This page needs JavaScript.</p>
+        <p lang="de">Diese Seite benötigt JavaScript.</p>
+        <p lang="es">Esta página necesita JavaScript.</p>
+    </noscript>
 </main>
 <script src="google-return.js"></script>
 </body>

@@ -111,8 +111,15 @@ SELECT id, subject, body FROM sync_notice WHERE kind = 'LEVELS_GONE';
 selectScaleGone:
 SELECT id, subject, body FROM sync_notice WHERE kind = 'SCALE_GONE';
 
+selectRubricsBack:
+SELECT id, subject FROM sync_notice WHERE kind = 'RUBRIC_IS_BACK';
+
 hasEvaluationOfRubric:
 SELECT EXISTS(SELECT 1 FROM evaluation WHERE rubric_id = ?);
+
+-- Of the evaluation of selectFirstEvaluationOfRubric in SyncReconcile.sq: the device of the notice is that of the same one
+selectFirstEvaluationName:
+SELECT name FROM evaluation WHERE rubric_id = ? ORDER BY sort_key ASC, id ASC LIMIT 1;
 
 -- Keeps the id: nothing that the teacher sees changes
 updateNoticeBody:

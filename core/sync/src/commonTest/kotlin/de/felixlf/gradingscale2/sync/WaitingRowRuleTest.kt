@@ -6,17 +6,19 @@ import kotlin.test.assertEquals
 class WaitingRowRuleTest {
     /** The lines of the table in their order: what makes each one fit, and the action. */
     private val lines = listOf<Pair<WaitingRowSituation.() -> WaitingRowSituation, WaitingRowAction>>(
+        { s: WaitingRowSituation -> s.copy(hasDeadPupil = true) } to WaitingRowAction.DELETE_ON_SERVER,
         { s: WaitingRowSituation -> s.copy(isInDoubt = true) } to WaitingRowAction.WAIT,
         { s: WaitingRowSituation -> s.copy(hasDeadParent = true) } to WaitingRowAction.DELETE_ON_SERVER,
-        { s: WaitingRowSituation -> s.copy(canBringClassBack = true) } to WaitingRowAction.REVIVE_CLASS,
+        { s: WaitingRowSituation -> s.copy(canBringParentsBack = true) } to WaitingRowAction.REVIVE_PARENTS,
         { s: WaitingRowSituation -> s.copy(hasLostCriterion = true) } to WaitingRowAction.SET_ASIDE,
         { s: WaitingRowSituation -> s.copy(missesOnlyRosterRow = true) } to WaitingRowAction.ADD_ROSTER_ROW,
         { s: WaitingRowSituation -> s.copy(hasPlace = true) } to WaitingRowAction.APPLY,
     )
     private val nothing = WaitingRowSituation(
+        hasDeadPupil = false,
         isInDoubt = false,
         hasDeadParent = false,
-        canBringClassBack = false,
+        canBringParentsBack = false,
         hasLostCriterion = false,
         missesOnlyRosterRow = false,
         hasPlace = false,

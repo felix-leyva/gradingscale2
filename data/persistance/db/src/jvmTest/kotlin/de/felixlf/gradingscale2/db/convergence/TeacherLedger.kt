@@ -21,7 +21,7 @@ internal class TeacherLedger {
     /** Cells that a rubric change took, on any device. For good too. */
     val takenByRubric = mutableSetOf<RowKey>()
 
-    /** Cells that sync set aside on any device. For good too. */
+    /** Cells that sync set aside on any device. For good too. It explains nothing: see [LossCheck]. */
     val setAside = mutableSetOf<RowKey>()
 
     /** Cells of a restored pupil: there an old value is right. */
@@ -30,8 +30,19 @@ internal class TeacherLedger {
     /** Values that the teacher had before them when choosing another one. */
     val superseded = mutableMapOf<RowKey, MutableSet<String>>()
 
-    /** Every rubric that an evaluation had on any device. */
+    /** Every rubric that an evaluation had on any device. It does not say when: only for the reasons of grades. */
     val rubricsOf = mutableMapOf<String, MutableSet<String>>()
+
+    val rubrics = RubricHistory()
+
+    val rubricDeletions = RubricDeletions()
+
+    /**
+     * Whether a device was taken for an old copy although it is none (#117). What was deleted there before is then deleted
+     * everywhere, also under an evaluation: that is how an old copy is meant to end.
+     */
+    var hasFalseOldCopy = false
+        private set
 
     /** By the id of the grade. */
     val scaleOfGrade = mutableMapOf<String, String>()
@@ -42,13 +53,15 @@ internal class TeacherLedger {
     fun isTakenOut(key: RowKey): Boolean = takenOut[key].orEmpty().isNotEmpty()
 
     /** One change on [device], and what it did to the tables. */
-    fun record(device: String, before: StoredTables, after: StoredTables, reason: LossReason) {
+    suspend fun record(device: String, before: StoredTables, after: StoredTables, reason: LossReason) {
         known += before.keys + after.keys
         scaleOfGrade += after.scaleOfGrade
         // Not only in look(): the next round can take a new evaluation away again, if its rubric is deleted elsewhere.
         after.rubricOfEvaluation.forEach { (id, rubricId) -> noteRubric(id, rubricId) }
         val gone = before.keys - after.keys
         deleted += gone.filter { it.collection in ownThings }
+        rubrics.record(device, before, after)
+        rubricDeletions.record(device, before, after)
         when (reason) {
             LossReason.NONE -> Unit
             LossReason.GRADE_CLEARED -> gone.of(SyncCollectionType.CriterionGrades).forEach { cell ->
@@ -64,8 +77,17 @@ internal class TeacherLedger {
         entered.forEach { takenOut[it]?.remove(device) }
     }
 
+    /** Call it before [world] is taken for an old copy. */
+    suspend fun noteFalseOldCopy(world: SyncWorld) {
+        hasFalseOldCopy = true
+        rubrics.noteOldCopy(world)
+    }
+
     /** What sync did to a device since the last look. */
     suspend fun look(world: SyncWorld) {
+        rubrics.look(world)
+        rubricDeletions.look(world.deviceId, world.driver.rows("SELECT id FROM rubric").map { it["id"]!! }.toSet())
+        rubricDeletions.lookAtRefusals(world.deviceId)
         world.inStore { setAsideGrades.all() }.forEach { setAside += it.grade.key }
         world.driver.rows("SELECT id, rubric_id FROM evaluation").forEach { noteRubric(it["id"]!!, it["rubric_id"]!!) }
     }

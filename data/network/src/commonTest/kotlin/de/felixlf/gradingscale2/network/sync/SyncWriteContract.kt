@@ -60,10 +60,12 @@ abstract class SyncWriteContract {
     }
 
     @Test
-    fun aTombstoneLeavesNoContentExceptForAClass() = contract {
+    fun aTombstoneLeavesNoContentExceptForAClassAndARubric() = contract {
         val student = SyncContractItems.student
         val schoolClass = SyncContractItems.schoolClass
-        phone.commit(upsert(student), upsert(schoolClass), createsEpoch = true)
+        val rubric = SyncContractItems.rubric
+        phone.commit(upsert(student), upsert(schoolClass), upsert(rubric), createsEpoch = true)
+        val keptRubric = upsert(rubric).row.fields["v"] as JsonObject
         val kept = buildJsonObject {
             put("id", schoolClass.id)
             put("name", schoolClass.name)
@@ -71,7 +73,11 @@ abstract class SyncWriteContract {
             put("sortKey", schoolClass.sortKey)
         }
 
-        phone.commit(tombstone(student), RowWrite.Tombstone(keyOf(schoolClass), SyncCollectionType.Classes, rev = 2, kept))
+        phone.commit(
+            tombstone(student),
+            RowWrite.Tombstone(keyOf(schoolClass), SyncCollectionType.Classes, rev = 2, kept),
+            RowWrite.Tombstone(keyOf(rubric), SyncCollectionType.Rubrics, rev = 2, keptRubric),
+        )
 
         val rows = everything().rows.associateBy { it.rowKey }
         val deletedStudent = rows.getValue(keyOf(student))
@@ -80,6 +86,8 @@ abstract class SyncWriteContract {
         assertNull(deletedStudent.content.getOrNull())
         assertEquals(JsonNull, server.read(path("rows/${keyOf(student)}/v")))
         assertEquals(schoolClass, rows.getValue(keyOf(schoolClass)).content.getOrNull())
+        assertNotNull(rows.getValue(keyOf(rubric)).deletedAt)
+        assertEquals(rubric, rows.getValue(keyOf(rubric)).content.getOrNull())
     }
 
     @Test

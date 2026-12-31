@@ -29,6 +29,9 @@ interface StoredRelations {
     /** The evaluations of the class, in the order of lists: `sort_key`, then id. */
     suspend fun evaluationsOf(classId: String): ImmutableList<RowKey>
 
+    /** The first evaluation with the rubric, in the same order: the one that a [NewNotice.RubricIsBack] names. */
+    suspend fun firstEvaluationWith(rubricId: String): RowKey?
+
     /** The position after the last row on the roster of the evaluation; 0 if it has none. */
     suspend fun nextRosterPosition(evaluationId: String): Int
 

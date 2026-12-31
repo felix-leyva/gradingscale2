@@ -7,6 +7,8 @@ import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
+import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
@@ -39,7 +41,7 @@ internal class UpsertApplier(
             if (transaction.changes.unsent(item.key) != null) transaction.changes.dropOldCopy(item.key)
         } else {
             when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
-                RemoteRowAction.WRITE -> write(upsert, local)
+                RemoteRowAction.WRITE -> write(upsert, local, row.known)
                 RemoteRowAction.KEEP_LOCAL -> {
                     // Else what was old when the copy was found would count as a change of today
                     val base = oldCopy?.base ?: row.known?.base
@@ -52,12 +54,15 @@ internal class UpsertApplier(
         transaction.knownRows.put(upsert.asKnown())
     }
 
-    private suspend fun Raise<ParkReason>.write(upsert: RemoteContent.Upsert, local: LocalVersion) {
+    private suspend fun Raise<ParkReason>.write(upsert: RemoteContent.Upsert, local: LocalVersion, known: KnownRow?) {
         val item = upsert.item
         ensure(item.parents.all { isStored(it) }) { ParkReason.MISSING_PARENT }
         writer.write(item, upsert.by).bind()
         if (item is SyncItem.SchoolClass && !local.isStored) ClassReturn(transaction).forgetDeletedMembers(item.key)
         transaction.changes.drop(item.key)
+        // A restored account can have rows that were deleted before: nobody uses them again
+        val wasDeleted = !local.isStored && known?.isDeleted == true && !known.isFromBefore
+        if (item is SyncItem.Rubric && wasDeleted) transaction.tellRubricIsBack(item.key, DeletedWhere.UNKNOWN, upsert.by)
     }
 
     /**
