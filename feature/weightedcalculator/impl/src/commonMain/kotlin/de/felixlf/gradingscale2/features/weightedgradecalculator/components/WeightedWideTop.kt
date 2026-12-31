@@ -62,21 +62,33 @@ internal fun WeightedWideTop(
 
 @Composable
 private fun TitleRow(uiState: WeightCalculatorUIState, onAddGrade: () -> Unit, onOpenSettings: (() -> Unit)?) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
+    TitleWithActions(
+        title = { Title(scaleName = uiState.selectedGradeScale?.gradeScaleName) },
+        actions = { TitleActions(uiState = uiState, onAddGrade = onAddGrade, onOpenSettings = onOpenSettings) },
+    )
+}
+
+@Composable
+private fun Title(scaleName: String?) {
+    Column {
+        Text(
+            text = stringResource(Res.string.destinations_menu_weighted_grade_calculator),
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        scaleName?.let {
             Text(
-                text = stringResource(Res.string.destinations_menu_weighted_grade_calculator),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
             )
-            uiState.selectedGradeScale?.let {
-                Text(
-                    text = it.gradeScaleName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun TitleActions(uiState: WeightCalculatorUIState, onAddGrade: () -> Unit, onOpenSettings: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         CoachMarkHelpButton(CoachMarkScreen.WeightedGradeCalculator)
         onOpenSettings?.let { SettingsButton(onClick = it) }
         if (uiState.selectedGradeScale != null) {
@@ -105,6 +117,7 @@ private fun AddGradeButton(onClick: () -> Unit, isExplained: Boolean) {
 }
 
 @Preview(widthDp = 800)
+@Preview(widthDp = 536, fontScale = 2f)
 @Composable
 private fun WeightedWideTopPreview() = AppTheme {
     Surface(color = MaterialTheme.colorScheme.background) {
