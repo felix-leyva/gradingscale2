@@ -18,9 +18,9 @@ invariants themselves. `README.md` and
 | `prompts.mjs` | Questions and writes which both walks need |
 | `stop.mjs` | `Stop`: a reason to end the run, printed as it is |
 | `environment.mjs` | `--env`, which database is development or production, and the list of test accounts |
-| `deployRules.mjs` | Publishes `../database.rules.json` to exactly one database, from a temporary folder |
+| `deployRules.mjs` | Publishes `../database.rules.json` to exactly one database, from a temporary folder. Refuses, with `--check` too, a database outside `europe-west1` and the project's default one |
 | `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
-| `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
+| `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades`, `/gradeScales` and `/exampleRubrics`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
 | `restoreSteps.mjs` | The steps that write, from the pause to the removal of the record |
@@ -39,6 +39,11 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   other environment.
 - **`databaseFrom` does not check the environment**: only for a database which the script cannot write, now the source of
   `catalogue.mjs`.
+- **`deployRules.mjs` checks the host and the name, and needs both** (`requireRulesTarget`). The Firebase command line gets
+  only the name, so the name of the default database with a wrong `europe-west1` host would still reach it; a database of
+  another region is not always named like the default one. No flag turns this off: the released old app reads the default
+  database without signing in, and these rules would refuse it. `FIREBASE_REALTIME_URL` is refused because it redirects
+  the Firebase command line.
 - What counts as development is the name rule of `../AGENTS.md`; its cases are in `../database-addresses.json`.
 - **`account.mjs delete --env development` deletes no sign-in outside `GRADINGSCALE_TEST_ACCOUNTS`**, and looks before
   anything is written: both environments share the sign-ins. Data without a sign-in may go. On the emulator without
@@ -86,7 +91,8 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   when the source refuses. Both commands get a read function for it, opened as a
   signed-in client (`databaseAuthVariableOverride`), so the source's rules apply and nothing can write to it.
   `compare` reads both sides that way, which also proves their rules; only `copy`'s target is the admin's.
-- **Only the two catalogue nodes move**, in one `update`, and the target has to be a `europe-west1` instance.
+- **Only the three catalogue nodes move**, in one `update`, and the target has to be a `europe-west1` instance. A new node
+  needs its level in `ENTRY_LEVELS`: how deep an entry lies, for the counts and the differences.
 - **A source node has to be an object with entries**, for `copy` and `compare`: else the target would be spoiled,
   or two empty sides would pass as the same.
 - Read the catalogue one node after the other: a read still open when a refusal closes the connection never

@@ -3,18 +3,23 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { answered, connect as connectTo, databaseFrom, readerOf, targetFrom } from './database.mjs';
-import { environmentFrom, environmentOf, shownDatabase } from './environment.mjs';
+import { environmentFrom, environmentOf, EUROPE_HOST, shownDatabase } from './environment.mjs';
 import { credentialIn } from './restoreCredential.mjs';
 import { confirmation, Stop, terminal } from './review.mjs';
 import { printable } from './show.mjs';
 
 const USAGE = 'Usage: node catalogue.mjs copy | compare, and --env development|production for the target';
-const TARGET_HOST = '.europe-west1.firebasedatabase.app';
 /** A signed-in client as the rules see one: the source is never opened as admin. */
 const READER = { uid: 'catalogue-reader' };
 
-/** Why: only these two nodes ever move, whatever else either database holds. */
-export const NODES = ['countriesAndGrades', 'gradeScales'];
+/**
+ * The level below each node on which an entry lies: /exampleRubrics/v1/<language>/<id>. Why: the owner judges a copy by
+ * its entries, and "v1" would say nothing.
+ */
+const ENTRY_LEVELS = { countriesAndGrades: 1, gradeScales: 1, exampleRubrics: 3 };
+
+/** Why: only these nodes ever move, whatever else either database holds. */
+export const NODES = Object.keys(ENTRY_LEVELS);
 
 /**
  * Why: swapped addresses would overwrite the instance that installed versions use. `environment` is about the target:
@@ -25,8 +30,8 @@ export function targetsFrom(env, environment, command) {
   const source = databaseFrom(env, 'CATALOGUE_SOURCE_URL');
   const target = targetFrom(env, 'CATALOGUE_TARGET_URL', environment);
   if (source.url === target.url) throw new Error('CATALOGUE_SOURCE_URL and CATALOGUE_TARGET_URL name the same database');
-  if (!target.emulator && !new URL(target.url).hostname.endsWith(TARGET_HOST)) {
-    throw new Error(`CATALOGUE_TARGET_URL has to end in ${TARGET_HOST}: are the two addresses swapped?`);
+  if (!target.emulator && !new URL(target.url).hostname.endsWith(EUROPE_HOST)) {
+    throw new Error(`CATALOGUE_TARGET_URL has to end in ${EUROPE_HOST}: are the two addresses swapped?`);
   }
   if (command === 'copy' && environment === 'production' && environmentOf(source.url) === 'development') {
     throw new Error('CATALOGUE_SOURCE_URL names a development database: it is never copied to production. Nothing was written.');
@@ -36,18 +41,24 @@ export function targetsFrom(env, environment, command) {
 
 const isTree = (value) => value === null || typeof value === 'object';
 
-function entryDifference(path, key, source, target) {
-  if (!Object.hasOwn(target, key)) return [{ path, kind: 'missing' }];
-  if (!Object.hasOwn(source, key)) return [{ path, kind: 'extra' }];
-  return isDeepStrictEqual(source[key], target[key]) ? [] : [{ path, kind: 'different' }];
+/** Pairs of path and value. A value that ends above the level of the entries is one at its own path, so nothing is hidden. */
+function entriesOf(path, value, level) {
+  if (value === null) return [];
+  if (level === 0 || typeof value !== 'object') return [[path, value]];
+  return Object.entries(value).flatMap(([key, child]) => entriesOf(`${path}/${key}`, child, level - 1));
+}
+
+function entryDifference(path, source, target) {
+  if (!target.has(path)) return [{ path, kind: 'missing' }];
+  if (!source.has(path)) return [{ path, kind: 'extra' }];
+  return isDeepStrictEqual(source.get(path), target.get(path)) ? [] : [{ path, kind: 'different' }];
 }
 
 function nodeDifferences(node, source = null, target = null) {
-  if (isDeepStrictEqual(source, target)) return [];
-  if (!isTree(source) || !isTree(target)) return [{ path: node, kind: 'different' }];
-  const [from, to] = [source ?? {}, target ?? {}];
-  const keys = new Set([...Object.keys(from), ...Object.keys(to)]);
-  return [...keys].flatMap((key) => entryDifference(`${node}/${key}`, key, from, to));
+  if (!isTree(source) || !isTree(target)) return isDeepStrictEqual(source, target) ? [] : [{ path: node, kind: 'different' }];
+  const [from, to] = [source, target].map((value) => new Map(entriesOf(node, value, ENTRY_LEVELS[node])));
+  const paths = new Set([...from.keys(), ...to.keys()]);
+  return [...paths].flatMap((path) => entryDifference(path, from, to));
 }
 
 /** Why: names what differs per entry, so a person can judge it. [] means the same. */
@@ -72,10 +83,18 @@ async function valuesOf(read, side) {
   return values;
 }
 
-/** Both nodes are objects keyed by name; a text would count its characters, and the app cannot read a list. */
-const entryCount = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0);
+const isKeyed = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const counts = (side, values) => `Entries in the ${side}: ${NODES.map((node) => `${node} ${entryCount(values[node])}`).join(', ')}`;
+/** Only objects keyed by name count, on every level: a text would count its characters, and the app cannot read a list. */
+function entryCount(value, level) {
+  if (level === 0) return 1;
+  if (!isKeyed(value)) return 0;
+  return Object.values(value).reduce((sum, child) => sum + entryCount(child, level - 1), 0);
+}
+
+const nodeCount = (node, values) => entryCount(values[node], ENTRY_LEVELS[node]);
+
+const counts = (side, values) => `Entries in the ${side}: ${NODES.map((node) => `${node} ${nodeCount(node, values)}`).join(', ')}`;
 
 function report(found, say) {
   if (found.length === 0) return say('The same.');
@@ -102,11 +121,11 @@ async function signedOutLine(side, read) {
 
 /** Why: such a source would empty or spoil the target, and two empty sides would pass as "the same". */
 function requireCatalogue(source) {
-  const empty = NODES.filter((node) => entryCount(source[node]) === 0);
+  const empty = NODES.filter((node) => nodeCount(node, source) === 0);
   if (empty.length > 0) throw new Stop(`The source has no entries under ${empty.join(' and ')}. Nothing was written.`);
 }
 
-/** Replaces the two nodes of the target with those of the source; true when both are the same afterwards. */
+/** Replaces the three nodes of the target with those of the source; true when both are the same afterwards. */
 export async function copy({ source, target, say, confirm }) {
   const from = await valuesOf(source, 'source');
   requireCatalogue(from);
@@ -121,7 +140,7 @@ export async function copy({ source, target, say, confirm }) {
   }
   report(found, say);
   await confirm();
-  // One update of both nodes, so readers never see a list without its scales.
+  // One update of all nodes, so readers never see a list without its scales.
   await answered(target.ref().update(from));
   const left = differences(from, await valuesOf(readTarget, 'target'));
   report(left, say);

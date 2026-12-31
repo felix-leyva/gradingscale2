@@ -21,6 +21,17 @@ npx firebase-tools@15.11.0 database:get /exampleRubrics --project <project> --in
 
 Keep the backup file outside the repository. It holds `null` when nothing was uploaded before.
 
+### Compare it with the file (mandatory)
+
+Other work changes this node too, and step 4 replaces it whole:
+
+```bash
+diff <(jq -S .v1 <backup file>) <(jq -S . firebase/catalogue/exampleRubrics.v1.json)
+```
+
+Only the changes you intend may show (with a backup that holds `null`: the whole file). **If the live node holds anything
+that the file lacks, STOP** and bring it into the file first.
+
 ## 3. Rules
 
 A signed-in session has to be allowed to read `/exampleRubrics`; nobody may write.
@@ -35,8 +46,10 @@ A signed-in session has to be allowed to read `/exampleRubrics`; nobody may writ
   "exampleRubrics": { ".read": "auth != null" }
   ```
 
-  Do not publish the whole `database.rules.json` there without comparing: the instance can have other rules, and older apps
-  read it. `/countriesAndGrades` and `/gradeScales` have to stay readable, or the import of grade scales stops working.
+  **Never publish the `database.rules.json` of this repository to the default database.** It serves the released old app,
+  which reads without signing in. Its own rules are: `/countriesAndGrades` and `/gradeScales` readable by everybody,
+  `/exampleRubrics` by signed-in sessions, no write. `deployRules.mjs` refuses that database; a raw `firebase deploy` and
+  the console do not.
 
 ## 4. Data
 
@@ -47,6 +60,13 @@ npx firebase-tools@15.11.0 database:set /exampleRubrics/v1 firebase/catalogue/ex
 
 This replaces the node `/exampleRubrics/v1` and nothing else. Look at the path and the instance in the question of the
 command before you confirm it.
+
+**Once the app reads the database in `europe-west1`:** upload to the default database first, because released versions read
+it. Then copy from there and compare, with the addresses of `../review/README.md` ("Copy the public catalogue"):
+`node catalogue.mjs copy --env production`, then `node catalogue.mjs compare --env production`.
+
+**Grade scales** (`/countriesAndGrades`, `/gradeScales`) are not in this file. Change them entry by entry, starting from a
+fresh backup, never with a `set` of a whole node.
 
 ## 5. Check
 
