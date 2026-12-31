@@ -6,6 +6,7 @@ plugins {
     id(libs2.plugins.compose.compiler.get().pluginId)
     id(libs2.plugins.google.services.get().pluginId)
     id("android-backup-exclusion")
+    id("android-google-return")
     id("android-release-hygiene")
     id("android-release-publishing")
     id("sentry-android")

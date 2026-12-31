@@ -28,8 +28,9 @@ interface AccountService : AccountSignInMethods {
     suspend fun signIn(email: String, password: String): Either<AccountError, Account>
 
     /**
-     * Opens Google's own dialog, on desktop a page in the browser (see [browserSignIn]). On web call it directly from the
-     * click, or the browser blocks the pop-up. Left leaves the session as it was.
+     * Opens Google's page: on Android in a browser tab over the app, on web in a window of its own, on desktop through a
+     * page in the browser (see [browserSignIn]). On web call it directly from the click, or the browser blocks the
+     * window. Left leaves the session as it was.
      */
     suspend fun signInWithGoogle(): Either<ProviderSignInError, Account> =
         ProviderSignInError.Failed(AccountError.Unexpected("google-unavailable")).left()

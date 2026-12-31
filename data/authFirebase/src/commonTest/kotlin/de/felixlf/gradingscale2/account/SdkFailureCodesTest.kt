@@ -50,6 +50,7 @@ class SdkFailureCodesTest {
             "auth/user-cancelled",
         )
         assertProviderMaps(ProviderSignInError.PopupBlocked, "auth/popup-blocked")
+        assertProviderMaps(ProviderSignInError.BrowserNotOpened, "browser-not-opened")
         assertProviderMaps(
             ProviderSignInError.EmailHasOtherSignIn("t@school.org"),
             "auth/account-exists-with-different-credential",
@@ -83,7 +84,7 @@ class SdkFailureCodesTest {
         }
     }
 
-    /** The codes of google-signin.js besides those which the SDK has too: nobody can do anything about them. */
+    /** The codes of google-signin.js and Android besides those which the SDK has too: nobody can do anything about them. */
     @Test
     fun own_google_codes_are_the_general_error_everywhere() {
         listOf("google-refused", "google-token-refused", "google-unavailable", "internal-error").forEach { code ->
@@ -123,6 +124,7 @@ class SdkFailureCodesTest {
         assertGoogle(ConfirmSignInError.Cancelled, "cancelled", "auth/popup-closed-by-user", "auth/user-cancelled")
         assertGoogle(ConfirmSignInError.Cancelled, "auth/cancelled-popup-request")
         assertGoogle(ConfirmSignInError.PopupBlocked, "auth/popup-blocked")
+        assertGoogle(ConfirmSignInError.BrowserNotOpened, "browser-not-opened")
         assertGoogle(ConfirmSignInError.Failed(AccountError.Offline), "auth/network-request-failed", "17020")
         assertGoogle(ConfirmSignInError.Failed(AccountError.Unexpected("invalid-credential")), "auth/invalid-credential", "17004")
         assertGoogle(

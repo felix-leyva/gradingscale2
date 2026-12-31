@@ -121,7 +121,8 @@ internal class JsAccountGateway(
             loadGoogleJs()
             return SdkFailure("network-request-failed").left()
         }
-        return outcomeOf { askGoogleJs(clientId) }.map(::googleJsCredential)
+        return outcomeOf { googleJsCredential(askGoogleJs(clientId)) }
+            .flatMap { it?.right() ?: SdkFailure("unknown").left() }
     }
 
     /** The catch is for a call which throws before it returns a promise. */

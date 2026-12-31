@@ -32,9 +32,11 @@ kotlin {
                 implementation(project.dependencies.platform(libs2.firebase.bom))
                 implementation(libs2.firebase.common.android)
                 implementation(libs2.firebase.auth.android)
-                // For the Task of Google's sign-in page
+                // Google's page in a tab over the app
+                implementation(libs2.androidx.browser)
+                // For the Tasks of the Firebase SDK
                 implementation(libs2.kotlinx.coroutines.playServices)
-                // For the request which removes a password
+                // For the request which removes a password, and to read Google's token
                 implementation(libs2.kotlinx.serialization)
             }
         }
@@ -80,11 +82,18 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// The cases for Google's answers, which the pages of the web app run too.
+tasks.withType<Test>().matching { it.name == "testAndroidHostTest" }.configureEach {
+    val googleAnswers = rootProject.layout.projectDirectory.file("composeApp/web-tests/google-answers.json").asFile
+    inputs.file(googleAnswers).withPropertyName("googleAnswers").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("gradingscale.googleAnswers", googleAnswers.path)
+}
+
 // Generate Firebase constants for the JVM build which does not has a plugin to generate the configuration
 // Using the extension function from build-logic for better encapsulation
 configureFirebaseBuildConfig(libs2.versions.androidApplicationId.get())
 
-// Address of our web deployment, whose sign-in page desktop uses for Google (#105). Empty: no Google button there.
+// Address of our web deployment, whose pages desktop (#105) and Android (#279) use for Google. Empty: no Google button there.
 buildConfig {
     val values = environmentValues()
     buildConfigField("String", "WEB_APP_URL", "\"${values.webAppUrl}\"")

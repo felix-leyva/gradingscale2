@@ -5,43 +5,46 @@ import android.app.Application
 import android.os.Bundle
 import arrow.core.Either
 import arrow.core.left
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
+import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * The Activity that can open Google's sign-in, so that neither the port nor the screens need one. Register it before the
  * first Activity starts. No reference outlives the destruction of its Activity.
  */
 internal class ForegroundActivity : Application.ActivityLifecycleCallbacks {
-    private val alive = MutableStateFlow(emptySet<Activity>())
+    /** One [show] which has not ended. */
+    private class Shown(val activity: Activity, val onReturn: () -> Unit) {
+        @Volatile
+        var isCovered = false
+    }
+
+    private val shown = CopyOnWriteArraySet<Shown>()
 
     @Volatile
     private var latest: Activity? = null
 
+    /** [latest] stays set while the teacher is in another app; this one does not. */
+    @Volatile
+    private var resumed: Activity? = null
+
     /**
-     * [show] ends as cancelled when its Activity is destroyed: nobody would answer then, and the caller would wait for
-     * ever. It must be that Activity, not the latest one, because the Firebase SDK puts its own on top.
+     * Runs [page] with the Activity in front. [onReturn] is called when that Activity is in front again after something
+     * covered it, and when it is destroyed: then [page] has to end by itself, as nobody would answer any more. It is
+     * called at once, within Android's own call, so that an answer which came before counts as earlier.
+     *
+     * An Activity which is already away when its turn comes counts as covered: Android may refuse, without a word, to open
+     * the browser from there, and then no pause would come before the return.
      */
-    suspend fun <T> showDialog(show: suspend (Activity) -> Either<SdkFailure, T>): Either<SdkFailure, T> {
+    suspend fun <T> show(onReturn: () -> Unit, page: suspend (Activity) -> Either<SdkFailure, T>): Either<SdkFailure, T> {
         val activity = latest ?: return SdkFailure("no-activity").left()
-        return coroutineScope {
-            val answer = async { show(activity) }
-            val destroyed = launch { alive.first { activity !in it } }
-            try {
-                // An answer that is already there wins
-                select {
-                    answer.onAwait { it }
-                    destroyed.onJoin { SdkFailure(SdkFailureCodes.CANCELLED).left() }
-                }
-            } finally {
-                coroutineContext.cancelChildren()
-            }
+        val entry = Shown(activity, onReturn)
+        shown += entry
+        // Only now, so that a pause at this moment is seen either here or by onActivityPaused.
+        if (resumed !== activity) entry.isCovered = true
+        return try {
+            page(activity)
+        } finally {
+            shown -= entry
         }
     }
 
@@ -50,11 +53,15 @@ internal class ForegroundActivity : Application.ActivityLifecycleCallbacks {
     override fun onActivityStarted(activity: Activity) = Unit
 
     override fun onActivityResumed(activity: Activity) {
-        alive.update { it + activity }
         latest = activity
+        resumed = activity
+        shownOn(activity).filter { it.isCovered }.forEach { it.onReturn() }
     }
 
-    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) {
+        if (resumed === activity) resumed = null
+        shownOn(activity).forEach { it.isCovered = true }
+    }
 
     override fun onActivityStopped(activity: Activity) = Unit
 
@@ -62,6 +69,11 @@ internal class ForegroundActivity : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityDestroyed(activity: Activity) {
         if (latest === activity) latest = null
-        alive.update { it - activity }
+        shownOn(activity).forEach {
+            it.onReturn()
+            shown -= it
+        }
     }
+
+    private fun shownOn(activity: Activity): List<Shown> = shown.filter { it.activity === activity }
 }
