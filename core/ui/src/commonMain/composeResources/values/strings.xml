@@ -1538,6 +1538,8 @@
     <string name="export_error_no_space">Not enough free space. Free some space or choose another place.</string>
     <string name="export_error_no_permission">No permission to save there. Choose another place.</string>
     <string name="export_error_not_saved">The file could not be saved.</string>
+    <!-- Android only: the app was ended while the "Save as" dialog was open -->
+    <string name="export_answer_lost">The file was not saved. Please export again.</string>
     <string name="export_error_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
     <string name="export_error_not_copied">The table could not be copied.</string>
     <string name="export_error_not_read">Your data could not be read.</string>

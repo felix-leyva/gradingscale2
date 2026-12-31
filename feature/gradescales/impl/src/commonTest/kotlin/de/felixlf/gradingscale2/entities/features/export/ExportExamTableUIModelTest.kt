@@ -61,9 +61,11 @@ class ExportExamTableUIModelTest {
     }
 
     private var lastSnackbarMessage: StringResource? = null
+    private var lastSnackbarDuration: ShowSnackbarUseCase.SnackbarDuration? = null
 
-    private val mockShowSnackbarUseCase = ShowSnackbarUseCase { message, _, _ ->
+    private val mockShowSnackbarUseCase = ShowSnackbarUseCase { message, _, duration ->
         lastSnackbarMessage = message
+        lastSnackbarDuration = duration
         ShowSnackbarUseCase.SnackbarResult.ActionPerformed
     }
 
@@ -402,6 +404,12 @@ class ExportExamTableUIModelTest {
         saveResult = ExportSaveResult.Saved(SavedPlace.Downloads)
         savingModel()
         assertEquals(Res.string.export_download_started, lastSnackbarMessage)
+        assertEquals(ShowSnackbarUseCase.SnackbarDuration.Long, lastSnackbarDuration, "The hint takes longer to read")
+
+        saveResult = ExportSaveResult.Saved(SavedPlace.Chosen)
+        savingModel()
+        assertEquals(Res.string.export_saved, lastSnackbarMessage)
+        assertEquals(null, lastSnackbarDuration)
 
         lastSnackbarMessage = null
         saveResult = ExportSaveResult.Saved(SavedPlace.Shared)

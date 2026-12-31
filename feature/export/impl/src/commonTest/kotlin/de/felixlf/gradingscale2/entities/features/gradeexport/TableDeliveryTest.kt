@@ -64,6 +64,18 @@ class TableDeliveryTest {
     }
 
     @Test
+    fun only_the_hint_about_a_blocked_download_stays_longer() = runTest {
+        listOf(SavedPlace.Chosen, SavedPlace.Downloads, SavedPlace.Shared).forEach { place ->
+            run.saveResult = ExportSaveResult.Saved(place)
+            run.delivery.save(table, "a")
+        }
+        run.delivery.copy(table, ',')
+
+        assertEquals(listOf("saved", "downloading", "copied"), run.messages)
+        assertEquals(listOf("downloading"), run.longMessages)
+    }
+
+    @Test
     fun a_copy_is_html_and_plain_text_together() = runTest {
         assertEquals(TableExportOutcome.Delivered, run.delivery.copy(table, ','))
 

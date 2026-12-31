@@ -12,7 +12,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `GradeTablePreview` keeps the first column in sight while the others scroll sideways: its cells are placed at the scroll position. Only that column wraps, and it is narrowed where the view is small (`GradeTablePreviewTest`).
 - Columns: a criterion says its main criterion only when two have the same name; evaluations with the same name are numbered. A class table matches students by id, so namesakes stay apart. Who left comes last, unmarked.
 - `TableDelivery` saves or copies and starts the snackbar; the window then closes through the one-shot event `Close`. A cancelled dialog changes nothing, an error stays in the window until the next try.
-- It never claims more than the saver knows (`SavedPlace`): a browser is "downloading", after the iOS share sheet nothing is said.
+- It never claims more than the saver knows (`SavedPlace`): a browser is "downloading" (a long snackbar, as it says what to do when nothing arrives), after the iOS share sheet nothing is said.
 - While a system dialog is open (`isBusy`) further taps do nothing, so there is one file.
 - `ClassExportUIModel`: everything is ticked; unticked ids are kept, so an evaluation that is added meanwhile is ticked. "Continue" reads the grades of the ticked ones; "Back" drops a read which still runs. A class that is deleted meanwhile closes the window.
 - A copy has the decimal separator of the device, read at the press; a saved file needs none, as a workbook has numbers. The column titles are strings (`tableTexts()`), as they are translated, and come with the command.

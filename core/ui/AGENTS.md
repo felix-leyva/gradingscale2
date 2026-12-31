@@ -16,7 +16,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `uicomponents.screenreader`: `screenReaderTitle()` for the title of a modal or of a step in it; `ScreenReaderStep` for content that covers a screen without being a modal; `LocalIsScreenReaderOn` for tests.
 - `uicomponents.coachmark` (#351): help marks. `Modifier.coachMarkAnchor(CoachMarkTarget)` marks an element, `CoachMarkHelpButton` is the "?" of a screen, `coachMarksOf(CoachMarkScreen)` holds all marks with their texts; `CoachMarkLayer` draws them over the app (used by `CoachMarkHost` of `:composeApp`, which provides `LocalCoachMarks`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `numberFieldManager`, `dialogScopedViewModel`, `onPreviewTab`, `deviceDecimalSeparator()`, `rememberDeviceDecimalSeparator()`, `LocalDecimalSeparator` with `localizedDecimals()` / `withDecimalSeparator()`.
-- `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
+- `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo; `showLong` for a message without an action which takes longer to read).
 - `coreUiModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/core/ui/di/CoreUiModule.kt`): `SnackbarHostState`, both snackbar use cases, `ResourceGradeScaleGenerator` (as `GradeScaleGenerator` and `RetiredGradeScales`), `ResourceAppLanguage`, `ResourceBundledExampleRubric` (as `BundledExampleRubric` and `ShippedExamples`).
 
 ## How it works

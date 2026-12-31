@@ -1312,6 +1312,7 @@
     <string name="export_error_no_space">Nicht genug Speicherplatz. Geben Sie Platz frei oder wählen Sie einen anderen Ort.</string>
     <string name="export_error_no_permission">Keine Berechtigung, dort zu speichern. Wählen Sie einen anderen Ort.</string>
     <string name="export_error_not_saved">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="export_answer_lost">Die Datei wurde nicht gespeichert. Bitte exportieren Sie erneut.</string>
     <string name="export_error_older_incomplete">Falls Sie eine ältere Datei ersetzt haben, ist diese nun möglicherweise unvollständig.</string>
     <string name="export_error_not_copied">Die Tabelle konnte nicht kopiert werden.</string>
     <string name="export_error_not_read">Ihre Daten konnten nicht gelesen werden.</string>
