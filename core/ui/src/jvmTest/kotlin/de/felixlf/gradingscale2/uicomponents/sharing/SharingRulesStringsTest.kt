@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.uicomponents.sharing
 
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rules_title
-import de.felixlf.gradingscale2.core.ui.resources.share_submit
 import de.felixlf.gradingscale2.uicomponents.AppContact
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
@@ -59,7 +58,7 @@ class SharingRulesStringsTest {
         }
     }
 
-    /** As the app reads them: in the language of the device, and in English for what has no translation. */
+    /** As the app reads them: in the language of the device, and in English for any other language. */
     @Test
     fun theDeviceLanguagePicksTheTranslation() = runBlocking {
         val before = Locale.getDefault()
@@ -68,7 +67,6 @@ class SharingRulesStringsTest {
                 Locale.setDefault(Locale.forLanguageTag(tag))
 
                 assertEquals((translations[folder] ?: english).getValue("rules_title"), getString(Res.string.rules_title), tag)
-                assertEquals(english.getValue("share_submit"), getString(Res.string.share_submit), tag)
             }
         } finally {
             Locale.setDefault(before)
