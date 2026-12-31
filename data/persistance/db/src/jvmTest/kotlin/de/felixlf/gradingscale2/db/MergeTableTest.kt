@@ -86,8 +86,9 @@ class MergeTableTest {
         return (children + key).associate { row(it) to GONE } + marked.associate { entry(it) to PENDING }
     }
 
-    /** A class keeps what this device knew of its content, because it may have to come back. */
-    private fun knownDeleted(item: SyncItem, rev: Long) = known(item.key) to dead(rev, base = item.takeIf { it is SyncItem.SchoolClass })
+    /** A rubric and a class keep what this device knew of their content, because they may have to come back. */
+    private fun knownDeleted(item: SyncItem, rev: Long) =
+        known(item.key) to dead(rev, base = item.takeIf { SyncBase.isKept(it.key.collection) })
 
     private suspend fun PullTestDevice.fail(key: RowKey) = world.inStore { changes.settle(key, SyncableStatus.FAILED, "REFUSED") }
 
@@ -516,14 +517,30 @@ class MergeTableTest {
         }
     }
 
+    /** The server's last version. Without a readable one, what this device had synced last, never an unsent edit. */
     @Test
-    fun the_base_of_a_rubric_ends_with_its_tombstone() = syncedTest {
+    fun the_base_of_a_rubric_is_the_content_of_its_tombstone() {
         val rubric = SyncRowSamples.rubric
-        suspend fun base() = world.driver.value("SELECT body FROM sync_row WHERE collection = 'rubrics' AND k1 = 'r1'")
-        assertEquals(SyncBase.of(rubric), base())
-        account.delete(rubric.key, rev = 4)
-        assertPull()
-        assertEquals(null, base())
+        val newer = version(rubric, 1)
+        val deletions: List<Pair<SyncItem, PullTestDevice.(rev: Long) -> Unit>> = listOf(
+            newer to { rev -> account.delete(rubric.key, rev, kept = newer) },
+            rubric to { rev -> account.delete(rubric.key, rev) },
+            rubric to { rev ->
+                val damaged = Json.parseToJsonElement("""{"c":"rubrics","s":1,"by":"laptop","deletedAt":1,"v":{"id":"r1"}}""")
+                account.putRaw("rubrics~r1") { damaged.with("rev", rev).with("updatedAt", it) }
+            },
+        )
+        deletions.forEachIndexed { index, (expected, deleteThere) ->
+            syncedTest {
+                edit(version(rubric, 2))
+                deleteThere(4)
+                assertPull()
+                assertEquals(dead(4, base = expected), snapshot()[known(rubric.key)], "$index")
+                account.delete(rubric.key, rev = 5, kept = version(rubric, 3))
+                assertPull()
+                assertEquals(dead(5, base = version(rubric, 3)), snapshot()[known(rubric.key)], "$index: the newest counts")
+            }
+        }
     }
 
     private fun JsonElement.with(field: String, value: Long) =

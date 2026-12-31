@@ -36,7 +36,7 @@ object SyncRowDecoder {
         ensure(envelope.collection == key.collection.wireName) { DecodeProblem.KEY_MISMATCH }
         val isTombstone = envelope.deletedAt != null
         val content = envelope.content.takeUnless { it is JsonNull }
-        if (isTombstone && (content == null || key.collection != SyncCollectionType.Classes)) return@either null
+        if (isTombstone && (content == null || !SyncBase.isKept(key.collection))) return@either null
         item(key, content).bind()
     }
 

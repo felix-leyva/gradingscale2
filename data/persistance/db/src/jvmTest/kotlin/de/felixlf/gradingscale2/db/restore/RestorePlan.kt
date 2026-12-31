@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db.restore
 
+import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -44,12 +45,26 @@ internal class RestorePlan(val rows: List<Pair<String, JsonObject>>, val epoch: 
 
         private val JsonObject.revision: Long get() = getValue("rev").jsonPrimitive.long
 
+        private fun parentsOf(row: JsonObject): List<String> = parentFields.mapNotNull { row[it]?.jsonPrimitive?.content }
+
+        private fun hasKeptContent(row: JsonObject): Boolean =
+            "v" in row && SyncCollectionType.entries.any { SyncBase.isKept(it) && row["c"] == JsonPrimitive(it.wireName) }
+
+        /** Deleted rubrics and classes that a living evaluation needs, if both of its parents can live. */
+        private fun returning(rows: Map<String, JsonObject>): Set<String> = rows.values
+            .filter { it["c"] == JsonPrimitive(SyncCollectionType.Evaluations.wireName) && it.isAlive }
+            .map(::parentsOf)
+            .filter { parents -> parents.all { key -> rows[key]?.let { it.isAlive || hasKeptContent(it) } == true } }
+            .flatten()
+            .filterNotTo(mutableSetOf()) { rows.getValue(it).isAlive }
+
         /** Keys whose parents are alive too, and grades whose criterion the rubric has. */
         private fun survivors(rows: Map<String, JsonObject>): Set<String> {
             val alive = mutableSetOf<String>()
+            val back = returning(rows)
             rows.entries.sortedWith(compareBy({ rank(it.key) }, { it.key })).forEach { (key, row) ->
-                val hasParents = parentFields.mapNotNull { row[it]?.jsonPrimitive?.content }.all { it in alive }
-                if (row.isAlive && hasParents && hasCriterion(row, rows)) alive += key
+                val hasParents = parentsOf(row).all { it in alive }
+                if ((row.isAlive || key in back) && hasParents && hasCriterion(row, rows)) alive += key
             }
             return alive
         }
@@ -65,12 +80,12 @@ internal class RestorePlan(val rows: List<Pair<String, JsonObject>>, val epoch: 
             return row.getValue("v").jsonObject.getValue("criterionId") in leaves.map { it.getValue("id") }
         }
 
-        private fun living(row: JsonObject, rev: Long) = JsonObject(row + envelope(rev))
+        private fun living(row: JsonObject, rev: Long) = JsonObject(row - "deletedAt" + envelope(rev))
 
-        /** A class keeps its content. */
+        /** A rubric or a class keeps its content. */
         private fun tombstone(row: JsonObject, rev: Long): JsonObject {
-            val isClass = row["c"] == JsonPrimitive(SyncCollectionType.Classes.wireName)
-            val kept = row.filterKeys { it in setOf("c", "s") || (it == "v" && isClass) }
+            val hasContent = hasKeptContent(row)
+            val kept = row.filterKeys { it in setOf("c", "s") || (it == "v" && hasContent) }
             return JsonObject(kept + envelope(rev) + ("deletedAt" to SERVER_TIME))
         }
 

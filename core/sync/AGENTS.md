@@ -140,7 +140,7 @@ A database that was copied to another device, or put back from a backup, has cha
 - After every line but 0 `sync_row` describes the server's row, also for 3 and 5: the next push builds on that `rev`. The rule goes before the question for parents, or a deletion made here would be parked and never sent.
 - `DISCARDED` has the server key of the thing that explains the loss in `last_error`: see "Notices".
 - Children that go with their parent keep their `sync_row` alive with the old `rev`, as the server has them. `ServerOrphans` finds them by it.
-- A tombstone is applied without readable content, but not if `c` does not fit its key. A class keeps its content in `sync_row`: `WaitingRows` brings a class back from it that was deleted here.
+- A tombstone is applied without readable content, but not if `c` does not fit its key. A rubric and a class keep their content in `sync_row` (`Tombstone.asKnown`): that of the tombstone, which is the server's last living version, else what this device had synced. A damaged one is not sent, or the server would refuse the deletion. `WaitingRows` brings a class back from it that was deleted here.
 
 ### Line 3 (`UnsentRowKeeper`, §7.3)
 - Same content on both sides: nothing is merged or written, the entry is dropped. Else a rubric becomes the result of `RubricRowMerge` (`RubricThreeWayMerge` for the parts, the same rule for `sortKey` and `sourceShareId`); every other row stays as it is here. Contents are compared by `ContentHash`, never by `equals`.

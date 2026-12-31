@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.io.File
 import kotlin.test.Test
@@ -29,6 +30,25 @@ class RestorePlanTest {
         assertEquals(expectedRows.keys.toList(), plan.rows.map { it.first })
         assertEquals(expectedRows, plan.rows.toMap())
         assertEquals(expected["epoch"], plan.toEpoch())
+    }
+
+    /** The same case as in the tests of the script. */
+    @Test
+    fun a_deleted_rubric_or_class_with_content_that_an_evaluation_names_counts_as_alive() {
+        val backup = fixture("backup")
+        val rows = RestorePlan.rowsOf(backup)
+        fun restoredWithout(vararg keys: String, isContentKept: Boolean = true): Map<String, JsonObject> {
+            val gone = keys.associateWith { key ->
+                JsonObject(rows.getValue(key).filterKeys { isContentKept || it != "v" } + ("deletedAt" to JsonPrimitive(5)))
+            }
+            return RestorePlan.of(JsonObject(backup + ("rows" to JsonObject(rows + gone))), fixture("current")).rows.toMap()
+        }
+
+        assertEquals(expectedRows, restoredWithout("rubrics~r1"))
+        assertEquals(expectedRows, restoredWithout("rubrics~r1", "classes~k1"))
+        val bare = restoredWithout("rubrics~r1", isContentKept = false)
+        assertEquals(true, expectedRows.getValue("evaluations~e1").isAlive)
+        listOf("rubrics~r1", "evaluations~e1").forEach { assertEquals(false, bare.getValue(it).isAlive, it) }
     }
 
     /** One device had synced, the other one is new. Neither has anything to say about the restored rows. */

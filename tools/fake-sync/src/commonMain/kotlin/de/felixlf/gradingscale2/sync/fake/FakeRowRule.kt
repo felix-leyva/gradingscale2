@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync.fake
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -16,6 +17,9 @@ internal object FakeRowRule {
     private val deviceId = Regex("[A-Za-z0-9_-]+")
     private val required = setOf("c", "s", "rev", "updatedAt", "by")
     private val envelope = required + setOf("deletedAt", "p1", "p2", "p3", "v")
+
+    /** An evaluation can need them back (architecture 7.2). */
+    private val keptWhenDeleted = setOf("classes", "rubrics")
 
     fun allows(batch: FakeBatch, key: String): Boolean {
         val row = "rows/$key"
@@ -57,11 +61,11 @@ internal object FakeRowRule {
     private fun isTombstone(batch: FakeBatch, row: String): Boolean {
         val content = batch.new("$row/v")
         return FakeValues.long(batch.new("$row/deletedAt")) == batch.now &&
-            (!FakeValues.exists(content) || (isClass(batch, row) && FakeContentRule.allows("classes", content)))
+            (!FakeValues.exists(content) || isKept(FakeValues.string(batch.new("$row/c")), content))
     }
 
-    /** A class may have to come back with its name (architecture 7.2). */
-    private fun isClass(batch: FakeBatch, row: String): Boolean = FakeValues.string(batch.new("$row/c")) == "classes"
+    private fun isKept(collection: String?, content: JsonElement): Boolean =
+        collection != null && collection in keptWhenDeleted && FakeContentRule.allows(collection, content)
 
     private fun isLiving(batch: FakeBatch, key: String): Boolean =
         !FakeValues.exists(batch.new("rows/$key/deletedAt")) &&

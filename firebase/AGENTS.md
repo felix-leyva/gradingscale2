@@ -75,6 +75,11 @@ namespaces are created at once.
   merged data of the request. A field that may be missing is compared on the entry, not on the field, whose
   rule does not run when it is absent. Required fields of a row are checked on the node for the same reason.
 - **The rules follow `p1`-`p3`, not the ids in `v`.** An id in `v` that names a deleted row is accepted.
+- **Only the tombstone of a class or a rubric may keep `v`** (#407), the last living version: an evaluation on another device can need
+  the parent back. It is optional, because a device may not have it, and if it is there it passes every rule of `v`. All other
+  tombstones hold no content, so that names and grades leave the server. `SyncBase.isKept` (`core/domain`), `FakeRowRule`
+  (`tools/fake-sync`) and `KEPT_COLLECTIONS` (`review/restoreRows.mjs`) name the same collections: change them together, and
+  deploy the rules before an app that sends more, or the server refuses those deletions.
 - **`p1`-`p3` are bounded by their own rule**, to 768 characters of the key alphabet. On a living row the parent has to
   exist; on a tombstone nothing else looks at them.
 - **`now` is checked on the node, not on the field.** A write to one other field does not run the rule of `at`

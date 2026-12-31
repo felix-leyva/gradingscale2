@@ -4,7 +4,6 @@ import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowWrite
 import de.felixlf.gradingscale2.entities.sync.SyncBase
-import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
@@ -43,9 +42,12 @@ internal class PendingRowReader private constructor(
         return PendingRow.Upsert(BatchRow(FrozenRow(item.key, rev, change.hash), RowWrite.Upsert(row, rev)))
     }
 
-    /** The local row is gone, so the content that a class keeps on the server comes from what was last synced. */
+    /**
+     * The local row is gone, so the content that stays on the server comes from what was last synced. Only what [SyncBase] can
+     * read: the server refuses a damaged one, and with it the deletion.
+     */
     private fun tombstone(key: RowKey, rowKey: String, rev: Long, known: KnownRow?): BatchRow {
-        val keptContent = known?.base.takeIf { key.collection == SyncCollectionType.Classes }?.let(SyncBase::content)
+        val keptContent = known?.base?.takeIf { SyncBase.read(key, it).isRight() }?.let(SyncBase::content)
         return BatchRow(FrozenRow(key, rev, hash = null), RowWrite.Tombstone(rowKey, key.collection, rev, keptContent))
     }
 

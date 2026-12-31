@@ -14,7 +14,7 @@ const write = async (client, rows) => push(client, 'A', await batch(client, 'A',
 /** Revives a tombstone and says nothing about its content. */
 const envelopeOnly = (key) => rowPaths(key, { rev: 3, updatedAt: NOW, deletedAt: null });
 
-const { sortKey, ...withoutSortKey } = contents.classes;
+const withoutSortKey = ({ sortKey, ...others }) => others;
 
 const wrongType = (value) => (typeof value === 'string' ? 5 : `${value}`);
 
@@ -137,24 +137,37 @@ export const content = [
   ),
   {
     group: 'content',
-    name: 'a tombstone holds no content, except of a class',
+    name: 'a tombstone holds no content, except of a class or a rubric',
     real: null,
     arrange: async (client) => {
-      const [student, named, unnamed] = [rowKey('students'), rowKey('classes'), rowKey('classes')];
-      await pushed(client, 'A', [student, named, unnamed].map((key) => upsert(key)));
-      return { student, named, unnamed };
+      const keys = { student: rowKey('students'), named: rowKey('classes'), unnamed: rowKey('classes'), rubric: rowKey('rubrics'), withoutText: rowKey('rubrics') };
+      await pushed(client, 'A', Object.values(keys).map((key) => upsert(key)));
+      return keys;
     },
-    refused: async (client, { student, named }) => [
+    refused: async (client, { student, named, rubric }) => [
       refusal('a student with its content', await write(client, [tombstone(student, { extra: { v: contents.students } })])),
       refusal('deletedAt by path, so that the name stays', await write(client, [rowPaths(student, { rev: 2, updatedAt: NOW, deletedAt: NOW })])),
       refusal('a class with half of its content', await write(client, [tombstone(named, { extra: { v: { name: '9b' } } })])),
-      refusal('a class with its content but no sortKey', await write(client, [tombstone(named, { extra: { v: withoutSortKey } })])),
+      refusal('a class with its content but no sortKey', await write(client, [tombstone(named, { extra: { v: withoutSortKey(contents.classes) } })])),
+      ...(await Promise.all(
+        Object.entries({
+          'half of its content': { id: 'x' },
+          'its content but no sortKey': withoutSortKey(contents.rubrics),
+          [`a body of ${BODY + 1}`]: { ...contents.rubrics, body: 'x'.repeat(BODY + 1) },
+          'a number as body': { ...contents.rubrics, body: 5 },
+          'the content of a class': contents.classes,
+        }).map(async ([what, content]) => refusal(`a rubric with ${what}`, await write(client, [tombstone(rubric, { extra: { v: content } })]))),
+      )),
     ],
-    control: async (client, { student, named, unnamed }) => [
+    control: async (client, { student, named, unnamed, rubric, withoutText }) => [
       acceptance('a student without content', await write(client, [tombstone(student)])),
       acceptance('a class with its content', await write(client, [tombstone(named, { extra: { v: contents.classes } })])),
       acceptance('a class without', await write(client, [tombstone(unnamed)]), {
         holds: (await client.peek(`${userPath(client, 'A')}/rows/${named}/v/name`)) === contents.classes.name,
+      }),
+      acceptance('a rubric with its content', await write(client, [tombstone(rubric, { extra: { v: { ...contents.rubrics, body: 'x'.repeat(BODY) } } })])),
+      acceptance('a rubric without', await write(client, [tombstone(withoutText)]), {
+        holds: (await client.peek(`${userPath(client, 'A')}/rows/${rubric}/v/body`))?.length === BODY,
       }),
     ],
   },
@@ -163,19 +176,21 @@ export const content = [
     name: 'a row that lives has content',
     real: null,
     arrange: async (client) => {
-      const [kept, dropped, student] = [rowKey('classes'), rowKey('classes'), rowKey('students')];
-      await pushed(client, 'A', [kept, dropped, student].map((key) => upsert(key)));
-      await pushed(client, 'A', [tombstone(kept, { extra: { v: contents.classes } }), tombstone(dropped), tombstone(student)]);
-      return { kept, dropped, student };
+      const [kept, dropped, student, rubric] = [rowKey('classes'), rowKey('classes'), rowKey('students'), rowKey('rubrics')];
+      await pushed(client, 'A', [kept, dropped, student, rubric].map((key) => upsert(key)));
+      await pushed(client, 'A', [tombstone(kept, { extra: { v: contents.classes } }), tombstone(dropped), tombstone(student), tombstone(rubric)]);
+      return { kept, dropped, student, rubric };
     },
-    refused: async (client, { dropped, student }) => [
+    refused: async (client, { dropped, student, rubric }) => [
       refusal('a class revived without content', await write(client, [envelopeOnly(dropped)])),
       refusal('a student revived without content', await write(client, [envelopeOnly(student)])),
+      refusal('a rubric revived without content', await write(client, [envelopeOnly(rubric)])),
     ],
-    control: async (client, { kept, dropped, student }) => [
+    control: async (client, { kept, dropped, student, rubric }) => [
       acceptance('a class whose tombstone kept it', await write(client, [envelopeOnly(kept)])),
       acceptance('a class revived with content', await write(client, [upsert(dropped, { rev: 3 })])),
       acceptance('a student revived with content', await write(client, [upsert(student, { rev: 3 })])),
+      acceptance('a rubric revived with content', await write(client, [upsert(rubric, { rev: 3 })])),
     ],
   },
 ];

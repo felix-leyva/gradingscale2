@@ -192,6 +192,22 @@ class SyncRowDecoderTest {
         assertEquals(null.right(), contentOf("classes~k", row("classes", content = "null", more = ""","deletedAt":2""")))
     }
 
+    /** A deletion is taken over whether or not its content can be read. */
+    @Test
+    fun a_rubric_tombstone_keeps_the_rubric_and_with_bad_content_it_is_still_a_tombstone() {
+        val item = SyncFixtures.rubricItem(SyncFixtures.rubricOfDeletedScale, sourceShareId = null)
+        val encoded = SyncFixtures.encoded(item)
+        fun tombstone(content: String?) = row("rubrics", content, more = ""","deletedAt":2""")
+
+        assertEquals(item.right(), contentOf(encoded.key, tombstone("${encoded.fields["v"]}")))
+        listOf(null, "null").forEach { assertEquals(null.right(), contentOf(encoded.key, tombstone(it)), it) }
+        listOf("{}", "5", """{"id":"r-2","body":"{","sortKey":1}""").forEach { bad ->
+            val read = assertNotNull(decode(encoded.key, tombstone(bad)).getOrNull(), bad)
+            assertEquals(DecodeProblem.MALFORMED.left(), read.content, bad)
+            assertEquals(2, read.deletedAt, bad)
+        }
+    }
+
     @Test
     fun a_problem_never_quotes_the_row() {
         val secret = "Ada Example"
