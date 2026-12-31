@@ -923,10 +923,6 @@
     <string name="account_sign_in">Anmelden</string>
     <string name="account_label">Konto</string>
     <string name="account_expired_description">Konto, Anmeldung abgelaufen</string>
-    <string name="account_synced_description">Konto, synchronisiert</string>
-    <string name="account_syncing_description">Konto, Synchronisierung läuft</string>
-    <string name="account_offline_description">Konto, offline</string>
-    <string name="account_paused_description">Konto, Synchronisierung pausiert</string>
     <string name="account_to_check_description">Konto, etwas zu prüfen</string>
     <string name="account_update_description">Konto, App aktualisieren</string>
     <string name="account_confirm_email_description">Konto, E-Mail bestätigen</string>
@@ -935,7 +931,11 @@
     <string name="account_offline_label">Offline</string>
     <string name="account_paused_label">Pausiert</string>
     <string name="account_to_check_label">Prüfen</string>
-    <string name="account_attention_label">Achtung</string>
+    <string name="account_signed_out_state">Nicht angemeldet</string>
+    <string name="account_update_state">App aktualisieren</string>
+    <string name="account_confirm_email_state">E-Mail bestätigen</string>
+    <string name="account_expired_state">Anmeldung abgelaufen</string>
+    <string name="account_deletion_state">Löschen nicht abgeschlossen</string>
     <string name="account_sync_update_title">Zum Synchronisieren App aktualisieren</string>
     <string name="account_sync_update_body">Diese Version ist zu alt für Ihr Konto. Sie können weiterarbeiten: Ihre Daten sind auf diesem Gerät sicher.</string>
     <plurals name="account_sync_update_body_waiting">
@@ -1312,6 +1312,7 @@
     <string name="export_error_no_space">Nicht genug Speicherplatz. Geben Sie Platz frei oder wählen Sie einen anderen Ort.</string>
     <string name="export_error_no_permission">Keine Berechtigung, dort zu speichern. Wählen Sie einen anderen Ort.</string>
     <string name="export_error_not_saved">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="export_answer_lost">Die Datei wurde nicht gespeichert. Bitte exportieren Sie erneut.</string>
     <string name="export_error_older_incomplete">Falls Sie eine ältere Datei ersetzt haben, ist diese nun möglicherweise unvollständig.</string>
     <string name="export_error_not_copied">Die Tabelle konnte nicht kopiert werden.</string>
     <string name="export_error_not_read">Ihre Daten konnten nicht gelesen werden.</string>
@@ -1730,6 +1731,7 @@
     </plurals>
 
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_account">Konto und Synchronisierung</string>
     <string name="settings_chosen_grade_title">Wenn ich eine Note wähle</string>
     <string name="settings_chosen_grade_description">Diesen Prozentwert setzen die Rechner ein. Beispiel: eine Note ab %1$s\u00A0%, wenn die nächste bei %2$s\u00A0% beginnt.</string>
     <string name="settings_chosen_grade_lowest">Niedrigster Prozentwert</string>

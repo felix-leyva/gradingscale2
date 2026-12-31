@@ -106,11 +106,23 @@ test('without its texts the page still hands the answer over, and says in all la
     for (const language of ['en', 'de', 'es']) assert.match(fallback, new RegExp(`<p lang="${language}">\\S`));
 });
 
-const intent = (parameters, app) =>
-    `intent://google-return.invalid/answer?${parameters}#Intent;scheme=https;package=${app};end`;
+const intent = (extras, app) => `intent://google-return.invalid/answer#Intent;scheme=https;package=${app};${extras}end`;
+
+/** The parts of an address in their order, read as Android's Intent.parseUri does. */
+function partsAsAndroidReads(address) {
+    const start = address.lastIndexOf('#');
+    assert.ok(address.startsWith('#Intent;', start), address);
+    const parts = address.slice(start + '#Intent;'.length).split(';');
+    const end = parts.indexOf('end');
+    assert.equal(end, parts.length - 1, address);
+    return parts.slice(0, end).map((part) => {
+        const equals = part.indexOf('=');
+        return [part.slice(0, equals), decodeURIComponent(part.slice(equals + 1))];
+    });
+}
 
 test('an answer to the app goes to the app at once and with each tap, and to no page', async () => {
-    const address = intent('state=app.s&id_token=a.b.c', 'de.felixlf.gradingscale.dev');
+    const address = intent('S.state=app.s;S.id_token=a.b.c;', 'de.felixlf.gradingscale.dev');
     for (const language of ['en', 'de', 'es']) {
         const shown = await open({ state: 'app.s', languages: [language] });
 
@@ -152,7 +164,7 @@ test('only the page on this computer names the development app', () => {
         '127.0.0.1': 'de.felixlf.gradingscale.dev',
     };
     for (const [hostname, app] of Object.entries(apps)) {
-        assert.equal(appAddress('#state=app.s&id_token=a.b.c', hostname), intent('state=app.s&id_token=a.b.c', app), hostname);
+        assert.equal(appAddress('#state=app.s&id_token=a.b.c', hostname), intent('S.state=app.s;S.id_token=a.b.c;', app), hostname);
     }
 });
 
@@ -160,12 +172,39 @@ test('the app gets the state with the token or the error, and nothing which coul
     const app = 'de.felixlf.gradingscale';
     const address = (fragment) => appAddress(fragment, 'gradingscale2.web.app');
 
-    assert.equal(address('#authuser=0&state=app.s&error=access_denied&id_token=a.b.c'), intent('state=app.s&error=access_denied', app));
+    assert.equal(address('#authuser=0&state=app.s&error=access_denied&id_token=a.b.c'), intent('S.state=app.s;S.error=access_denied;', app));
     assert.equal(
         address('#state=app.s%3Bpackage%3Dcom.other%23Intent&id_token=a%26b%3Bend'),
-        intent('state=app.s%3Bpackage%3Dcom.other%23Intent&id_token=a%26b%3Bend', app),
+        intent('S.state=app.s%3Bpackage%3Dcom.other%23Intent;S.id_token=a%26b%3Bend;', app),
     );
     for (const nobodys of ['#state=web.app.s&id_token=a.b.c', '#state=app.s', '#id_token=a.b.c', '#app.', '']) {
         assert.equal(address(nobodys), null, nobodys);
+    }
+});
+
+test('the part which Android writes to its log holds nothing of the answer', () => {
+    for (const answer of ['id_token=a.b.c', 'error=access_denied']) {
+        const address = appAddress(`#state=app.s&${answer}`, 'gradingscale2.web.app');
+
+        assert.equal(address.split('#Intent;')[0], 'intent://google-return.invalid/answer', answer);
+    }
+});
+
+test('no value can end its extra or add a part, and Android reads it back as it was', () => {
+    const values = ["a;b=c%d#e+f g&ü😀!~*'();package=com.other;S.x=1;end", '%3B', '#Intent;package=com.other;end', '\n\t"<>`\\'];
+    for (const name of ['id_token', 'error']) {
+        for (const value of values) {
+            const state = `app.${value}`;
+            const fragment = `#state=${encodeURIComponent(state)}&${name}=${encodeURIComponent(value)}`;
+            const address = appAddress(fragment, 'gradingscale2.web.app');
+
+            assert.deepEqual(partsAsAndroidReads(address), [
+                ['scheme', 'https'],
+                ['package', 'de.felixlf.gradingscale'],
+                ['S.state', state],
+                [`S.${name}`, value],
+            ]);
+            assert.equal(new URL(address).href, address);
+        }
     }
 });

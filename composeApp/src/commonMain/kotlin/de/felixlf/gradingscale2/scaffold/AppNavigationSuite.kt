@@ -33,6 +33,7 @@ import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.navigation.isEditing
+import de.felixlf.gradingscale2.uicomponents.LocalSettingsMark
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListNotice
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListTopBarExtras
@@ -50,8 +51,8 @@ private val partsAnchor = Modifier.coachMarkAnchor(CoachMarkTarget.RubricParts)
  * Hosts the app content and, on every screen, the top-level navigation UI: bars at the bottom or rails, by
  * [NavigationLayout]. In "Rubrics & Classes" its three parts are there too: in a second bar, inside the rail, or in a
  * second rail, coloured while something is edited ([isEditing]). Only windows and the open keyboard may cover them. Tells
- * the content how much width the rails leave ([LocalContentWidth]). [account] is null in a build without accounts, whose
- * place [onOpenSettings] then takes (`WindowCorner.kt`); the suite never asks Koin itself, so it stays drawable without it.
+ * the content how much width the rails leave ([LocalContentWidth]). [account] is null in a build without accounts; else its
+ * mark stands on every gear, in the rails and in the content. The suite never asks Koin itself, so it stays drawable without it.
  */
 @Composable
 internal fun AppNavigationSuite(
@@ -66,42 +67,44 @@ internal fun AppNavigationSuite(
     val layout = currentNavigationLayout()
     val showsBars = layout == NavigationLayout.BottomBar
     var barsHeight by remember { mutableIntStateOf(0) }
-    Column(modifier = modifier) {
-        Surface(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.background) {
-            Row {
-                NavigationRails(layout, state.tab, litPart, appNavController, railFooter(layout, account, onOpenSettings))
-                // Same tree in every layout, so resizing the window never recreates the content. The bars already fill
-                // the bottom of the window, system navigation bar included, so the content does not pad for that part
-                // again: with the keyboard open it ends right above it, and the keyboard covers the bars. The rail does
-                // the same with the start side.
-                val coveredByBars = if (showsBars) with(LocalDensity.current) { barsHeight.toDp() } else 0.dp
-                val coveredByRail = if (layout.railWidth != null) {
-                    Modifier.consumeWindowInsets(NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start))
-                } else {
-                    Modifier
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .then(coveredByRail)
-                        .consumeWindowInsets(PaddingValues(bottom = coveredByBars))
-                        .imePadding(),
-                ) {
-                    val contentWidth = layout.contentWidth(currentWindowWidth(), currentSideInsets(), showsParts = litPart != null)
-                    CompositionLocalProvider(
-                        LocalContentWidth provides contentWidth,
-                        LocalListTopBarExtras provides rememberListTopBarExtras(account, layout, onOpenSettings),
-                        LocalListNotice provides account?.listNotice,
-                        content = content,
-                    )
+    CompositionLocalProvider(LocalSettingsMark provides account?.settingsMark) {
+        Column(modifier = modifier) {
+            Surface(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.background) {
+                Row {
+                    NavigationRails(layout, state.tab, litPart, appNavController, railFooter(layout, onOpenSettings))
+                    // Same tree in every layout, so resizing the window never recreates the content. The bars already fill
+                    // the bottom of the window, system navigation bar included, so the content does not pad for that part
+                    // again: with the keyboard open it ends right above it, and the keyboard covers the bars. The rail does
+                    // the same with the start side.
+                    val coveredByBars = if (showsBars) with(LocalDensity.current) { barsHeight.toDp() } else 0.dp
+                    val coveredByRail = if (layout.railWidth != null) {
+                        Modifier.consumeWindowInsets(NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start))
+                    } else {
+                        Modifier
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(coveredByRail)
+                            .consumeWindowInsets(PaddingValues(bottom = coveredByBars))
+                            .imePadding(),
+                    ) {
+                        val contentWidth = layout.contentWidth(currentWindowWidth(), currentSideInsets(), showsParts = litPart != null)
+                        CompositionLocalProvider(
+                            LocalContentWidth provides contentWidth,
+                            LocalListTopBarExtras provides rememberListTopBarExtras(account, layout, onOpenSettings),
+                            LocalListNotice provides account?.listNotice,
+                            content = content,
+                        )
+                    }
                 }
             }
-        }
-        if (showsBars) {
-            // Measured together: the content must know how much of the bottom both bars cover.
-            Column(modifier = Modifier.coachMarkAnchor(CoachMarkTarget.MainNavigation).onSizeChanged { barsHeight = it.height }) {
-                NavigationBars(state.tab, litPart, appNavController)
+            if (showsBars) {
+                // Measured together: the content must know how much of the bottom both bars cover.
+                Column(modifier = Modifier.coachMarkAnchor(CoachMarkTarget.MainNavigation).onSizeChanged { barsHeight = it.height }) {
+                    NavigationBars(state.tab, litPart, appNavController)
+                }
             }
         }
     }

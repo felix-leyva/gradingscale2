@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -32,6 +31,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.feature.settings.di.settingsFeatureModule
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
 import de.felixlf.gradingscale2.navigation.NavTestApp
@@ -43,7 +43,7 @@ import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The real way to "What sync changed" in the whole app: account button, card, list, class or rubric. */
+/** The real way to "What sync changed" in the whole app: gear, row, card, list, class or rubric. */
 @OptIn(ExperimentalTestApi::class)
 class SyncChangesInAppTest {
     private val teacher = Account("uid", "ana@example.com", AccountProvider.Password, isEmailConfirmed = true)
@@ -98,7 +98,7 @@ class SyncChangesInAppTest {
     )
     private val world = EvaluationTestWorld("Ana")
     private val app = NavTestApp(
-        world.modules + accountFeatureModule + AccountProbes().switchedOn + DeletionInAppFakes(service).module +
+        world.modules + settingsFeatureModule + accountFeatureModule + AccountProbes().switchedOn + DeletionInAppFakes(service).module +
             FirstSyncInAppFake().module +
             module {
                 single<AccountService> { service }
@@ -109,8 +109,7 @@ class SyncChangesInAppTest {
     )
 
     private fun ComposeUiTest.openList() {
-        onNodeWithContentDescription("Account").performClick()
-        waitForIdle()
+        openAccount()
         onNodeWithText("Look").performScrollTo().performClick()
         waitForIdle()
     }

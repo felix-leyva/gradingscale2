@@ -375,7 +375,7 @@ class AccountPanelUIModelTest {
         assertEquals(2, run.signOuts.size)
     }
 
-    /** The red badge leads here (AC3.10). */
+    /** The red mark on the gear and the row in the settings lead here (AC3.10). */
     @Test
     fun `AC3_10 an unanswered question about a deleted account opens instead of the panel`() = runTest {
         val question = PendingAccountDeletion("uid-1", removesLocalData = false, AccountDeletionStage.Local, isDeletedElsewhere = true)

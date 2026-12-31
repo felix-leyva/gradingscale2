@@ -22,13 +22,12 @@ import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 
 /**
  * The sign-in sheet or dialog, which goes on to the ways to sign in (#104). It ends with exactly one of [onDismiss],
- * [onDeleteAccount], [onSettings] and [onMySharedItems].
+ * [onDeleteAccount] and [onMySharedItems].
  */
 @Composable
 internal fun SignInWindow(
     onDismiss: () -> Unit,
     onDeleteAccount: () -> Unit,
-    onSettings: () -> Unit,
     onMySharedItems: (() -> Unit)?,
     viewModel: SignInViewModel = dialogScopedViewModel(),
     // Created only when the window goes on to it, so a sign-in alone never makes one.
@@ -36,7 +35,6 @@ internal fun SignInWindow(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnDeleteAccount by rememberUpdatedState(onDeleteAccount)
-    val currentOnSettings by rememberUpdatedState(onSettings)
     val currentOnMySharedItems by rememberUpdatedState(onMySharedItems)
     var methodsEntry by rememberSaveable { mutableStateOf<SignInMethodsEntry?>(null) }
     val methods = methodsEntry?.let { methodsViewModel() }
@@ -72,8 +70,7 @@ internal fun SignInWindow(
                     password = password,
                     onCommand = viewModel::sendCommand,
                     onNotNow = dismissal::request,
-                    // Both are off while a call runs, so nothing is cut off.
-                    onSettings = { dismissal.answer { currentOnSettings() } },
+                    // Off while a call runs, so nothing is cut off.
                     onMySharedItems = onMySharedItems?.let { { dismissal.answer { currentOnMySharedItems?.invoke() } } },
                 )
             }

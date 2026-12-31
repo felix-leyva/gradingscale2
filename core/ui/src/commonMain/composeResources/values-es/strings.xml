@@ -923,10 +923,6 @@
     <string name="account_sign_in">Iniciar sesión</string>
     <string name="account_label">Cuenta</string>
     <string name="account_expired_description">Cuenta, sesión caducada</string>
-    <string name="account_synced_description">Cuenta, sincronizada</string>
-    <string name="account_syncing_description">Cuenta, sincronizando</string>
-    <string name="account_offline_description">Cuenta, sin conexión</string>
-    <string name="account_paused_description">Cuenta, sincronización en pausa</string>
     <string name="account_to_check_description">Cuenta, hay algo que revisar</string>
     <string name="account_update_description">Cuenta, actualiza la app</string>
     <string name="account_confirm_email_description">Cuenta, confirma tu correo</string>
@@ -935,7 +931,11 @@
     <string name="account_offline_label">Sin red</string>
     <string name="account_paused_label">En pausa</string>
     <string name="account_to_check_label">Revisar</string>
-    <string name="account_attention_label">Atención</string>
+    <string name="account_signed_out_state">Sin iniciar sesión</string>
+    <string name="account_update_state">Actualiza la app</string>
+    <string name="account_confirm_email_state">Confirma tu correo</string>
+    <string name="account_expired_state">Sesión caducada</string>
+    <string name="account_deletion_state">Eliminación sin terminar</string>
     <string name="account_sync_update_title">Actualiza la app para seguir sincronizando</string>
     <string name="account_sync_update_body">Esta versión es demasiado antigua para tu cuenta. Puedes seguir trabajando: tus datos están seguros en este dispositivo.</string>
     <plurals name="account_sync_update_body_waiting">
@@ -1312,6 +1312,7 @@
     <string name="export_error_no_space">No hay espacio suficiente. Libera espacio o elige otro lugar.</string>
     <string name="export_error_no_permission">No hay permiso para guardar ahí. Elige otro lugar.</string>
     <string name="export_error_not_saved">No se pudo guardar el archivo.</string>
+    <string name="export_answer_lost">El archivo no se ha guardado. Vuelve a exportar.</string>
     <string name="export_error_older_incomplete">Si has reemplazado un archivo anterior, puede que ahora esté incompleto.</string>
     <string name="export_error_not_copied">No se pudo copiar la tabla.</string>
     <string name="export_error_not_read">No se pudieron leer tus datos.</string>
@@ -1730,6 +1731,7 @@
     </plurals>
 
     <string name="settings_title">Configuración</string>
+    <string name="settings_account">Cuenta y sincronización</string>
     <string name="settings_chosen_grade_title">Cuando elijo una nota</string>
     <string name="settings_chosen_grade_description">Las calculadoras ponen este porcentaje. Ejemplo: una nota desde el %1$s\u00A0%, si la siguiente empieza en el %2$s\u00A0%.</string>
     <string name="settings_chosen_grade_lowest">Porcentaje más bajo</string>

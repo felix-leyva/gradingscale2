@@ -6,6 +6,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
@@ -48,7 +49,7 @@ fun AdaptiveGradeScaleSelector(
 
     ListDetailPaneScaffold(
         modifier = modifier,
-        directive = navigator.scaffoldDirective,
+        directive = navigator.scaffoldDirective.withoutAutoFocus(),
         value = navigator.scaffoldValue,
         // Plain panes without AnimatedPane: pane animations on every window resize freeze the app on desktop
         // (same issue the old debounced WindowSizeClass provider worked around).
@@ -68,6 +69,26 @@ fun AdaptiveGradeScaleSelector(
     )
 }
 
+/**
+ * The scaffold would request focus for the current pane, which only an `AnimatedPane` can receive: with the plain panes
+ * above every start printed "FocusRequester is not initialized". Built by hand, as `copy` cannot set the flag.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun PaneScaffoldDirective.withoutAutoFocus() = PaneScaffoldDirective(
+    maxHorizontalPartitions = maxHorizontalPartitions,
+    horizontalPartitionSpacerSize = horizontalPartitionSpacerSize,
+    maxVerticalPartitions = maxVerticalPartitions,
+    verticalPartitionSpacerSize = verticalPartitionSpacerSize,
+    defaultPanePreferredWidth = defaultPanePreferredWidth,
+    defaultPanePreferredHeight = defaultPanePreferredHeight,
+    excludedBounds = excludedBounds,
+    shouldAutoFocusCurrentDestination = false,
+)
+
+/**
+ * The label wraps where it is wider than the field, so that it is never cut. A floating one then reaches higher above the
+ * field: [GradeScaleSelectorRow] makes that room.
+ */
 @Composable
 fun GradeScaleSelectorDropdown(
     items: PersistentList<GradeScaleNameAndId>,
@@ -85,6 +106,6 @@ fun GradeScaleSelectorDropdown(
         },
         modifier = modifier,
         label = stringResource(Res.string.gradescale_list_select_grade_scale),
-        labelMaxLines = 1,
+        fillWidth = true,
     )
 }

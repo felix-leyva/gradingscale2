@@ -958,10 +958,6 @@
     <string name="account_sign_in">Sign in</string>
     <string name="account_label">Account</string>
     <string name="account_expired_description">Account, sign-in expired</string>
-    <string name="account_synced_description">Account, synced</string>
-    <string name="account_syncing_description">Account, syncing</string>
-    <string name="account_offline_description">Account, offline</string>
-    <string name="account_paused_description">Account, sync paused</string>
     <string name="account_to_check_description">Account, something to look at</string>
     <string name="account_update_description">Account, update the app</string>
     <string name="account_confirm_email_description">Account, confirm your email</string>
@@ -970,7 +966,11 @@
     <string name="account_offline_label">Offline</string>
     <string name="account_paused_label">Paused</string>
     <string name="account_to_check_label">To check</string>
-    <string name="account_attention_label">Attention</string>
+    <string name="account_signed_out_state">Not signed in</string>
+    <string name="account_update_state">Update the app</string>
+    <string name="account_confirm_email_state">Confirm your email</string>
+    <string name="account_expired_state">Sign-in expired</string>
+    <string name="account_deletion_state">Deletion not finished</string>
     <string name="account_sync_update_title">Update the app to keep syncing</string>
     <string name="account_sync_update_body">This version is too old for your account. You can keep working: your data is safe on this device.</string>
     <plurals name="account_sync_update_body_waiting">
@@ -1538,6 +1538,8 @@
     <string name="export_error_no_space">Not enough free space. Free some space or choose another place.</string>
     <string name="export_error_no_permission">No permission to save there. Choose another place.</string>
     <string name="export_error_not_saved">The file could not be saved.</string>
+    <!-- Android only: the app was ended while the "Save as" dialog was open -->
+    <string name="export_answer_lost">The file was not saved. Please export again.</string>
     <string name="export_error_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
     <string name="export_error_not_copied">The table could not be copied.</string>
     <string name="export_error_not_read">Your data could not be read.</string>
@@ -1784,6 +1786,7 @@
     </plurals>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_account">Account and sync</string>
     <string name="settings_chosen_grade_title">When I choose a grade</string>
     <string name="settings_chosen_grade_description">The calculators fill in this percentage. Example: a grade from %1$s\u00A0%, when the next one starts at %2$s\u00A0%.</string>
     <string name="settings_chosen_grade_lowest">Lowest percentage</string>

@@ -96,6 +96,25 @@ class ShowTextSnackbarUseCaseImplTest {
     }
 
     @Test
+    fun showLong_noAction_andDurationIsLong_andReplacesTheVisibleOne() = runTest {
+        val hostState = SnackbarHostState()
+        val sut = createSut(hostState)
+        sut(UiText.Dynamic("File saved"), onUndo = null)
+        runCurrent()
+
+        sut.showLong(UiText.Dynamic("Download started."))
+        runCurrent()
+
+        val visuals = assertNotNull(hostState.currentSnackbarData).visuals
+        assertEquals("Download started.", visuals.message)
+        assertNull(visuals.actionLabel)
+        assertEquals(SnackbarDuration.Long, visuals.duration)
+        hostState.currentSnackbarData!!.dismiss()
+        runCurrent()
+        assertNull(hostState.currentSnackbarData, "The replaced message must not come back")
+    }
+
+    @Test
     fun secondCall_replacesTheFirst_andTheFirstUndoNeverRuns() = runTest {
         val hostState = SnackbarHostState()
         val sut = createSut(hostState)

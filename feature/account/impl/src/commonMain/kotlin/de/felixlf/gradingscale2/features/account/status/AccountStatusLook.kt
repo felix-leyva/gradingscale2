@@ -22,10 +22,3 @@ private fun SyncMark.indicator(): AccountIndicator = when (this) {
     SyncMark.Synced -> AccountIndicator.Synced
     SyncMark.None -> AccountIndicator.SignedIn
 }
-
-internal fun AccountStatusUIState.initial(): String? = when (this) {
-    AccountStatusUIState.Restoring, AccountStatusUIState.SignedOut -> null
-    is AccountStatusUIState.SignedIn -> initial
-    is AccountStatusUIState.Expired -> initial
-    is AccountStatusUIState.DeletionOpen -> initial
-}

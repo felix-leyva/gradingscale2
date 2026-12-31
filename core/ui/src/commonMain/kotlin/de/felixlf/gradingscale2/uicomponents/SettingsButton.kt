@@ -1,8 +1,5 @@
 package de.felixlf.gradingscale2.uicomponents
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,11 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            imageVector = Icons.Filled.Settings,
-            contentDescription = stringResource(Res.string.settings_title),
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        SettingsGear(contentDescription = stringResource(Res.string.settings_title), tint = MaterialTheme.colorScheme.primary)
     }
 }
 

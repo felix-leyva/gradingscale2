@@ -22,15 +22,10 @@ internal fun AccountWindows(
     leaveScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
-    val onSettings = {
-        show(null)
-        onOpenSettings()
-    }
     when (open) {
-        AccountWindow.SignIn -> SignInWindow(show, onSettings)
-        AccountWindow.Account -> AccountPanel(show, onSettings, leaveScreens)
+        AccountWindow.SignIn -> SignInWindow(show)
+        AccountWindow.Account -> AccountPanel(show, leaveScreens)
         AccountWindow.SignInMethods -> koinInject<SignInMethodsWindowEntry>()(onDismiss = { show(null) })
         AccountWindow.MySharedItems -> koinInject<MySharedItemsWindowEntry>()(onDismiss = { show(null) })
         AccountWindow.DeleteAccount -> koinInject<DeleteAccountWindowEntry>()(
@@ -54,18 +49,17 @@ internal fun AccountWindows(
 }
 
 @Composable
-private fun SignInWindow(show: (AccountWindow?) -> Unit, onSettings: () -> Unit) {
+private fun SignInWindow(show: (AccountWindow?) -> Unit) {
     val entry = koinInject<SignInWindowEntry>()
     entry(
         onDismiss = { show(null) },
         onDeleteAccount = { show(AccountWindow.DeleteAccount) },
-        onSettings = onSettings,
         onMySharedItems = sharedItemsLink(show),
     )
 }
 
 @Composable
-private fun AccountPanel(show: (AccountWindow?) -> Unit, onSettings: () -> Unit, leaveScreens: suspend () -> Unit) {
+private fun AccountPanel(show: (AccountWindow?) -> Unit, leaveScreens: suspend () -> Unit) {
     val entry = koinInject<AccountPanelEntry>()
     entry(
         railWidth = currentNavigationLayout().railWidth,
@@ -74,7 +68,6 @@ private fun AccountPanel(show: (AccountWindow?) -> Unit, onSettings: () -> Unit,
         onDeleteAccount = { show(AccountWindow.DeleteAccount) },
         onShowSyncChanges = { show(AccountWindow.SyncChanges) },
         onSignInMethods = { show(AccountWindow.SignInMethods) },
-        onSettings = onSettings,
         onMySharedItems = sharedItemsLink(show),
         onUpdate = rememberOpenAppUpdate(),
         leaveScreens = leaveScreens,
