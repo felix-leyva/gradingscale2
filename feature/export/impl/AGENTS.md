@@ -16,7 +16,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - While a system dialog is open (`isBusy`) further taps do nothing, so there is one file.
 - `ClassExportUIModel`: everything is ticked; unticked ids are kept, so an evaluation that is added meanwhile is ticked. "Continue" reads the grades of the ticked ones; "Back" drops a read which still runs. A class that is deleted meanwhile closes the window.
 - A copy has the decimal separator of the device, read at the press; a saved file needs none, as a workbook has numbers. The column titles are strings (`tableTexts()`), as they are translated, and come with the command.
-- Cells (`GradeCells.kt`): names and titles are `TableCell.Text`, final grades and criterion levels `TableCell.Grade`, percentages `TableCell.Number`, a missing value an empty text.
+- Cells (`GradeCells.kt`): names and titles are `TableCell.Text`, final grades and criterion levels `TableCell.Grade`, percentages `TableCell.Number`, a missing value an empty text. A percentage has the decimals the teacher chose (#398), written with the scale of its own evaluation (`EvaluationGrades.gradeScale`). The rounding of "Export results" is in its UI state, because its preview is live; "Export grades" reads it when it saves or copies.
 - Pupil data: never log a file name, path, exception or content. The `toString` of the UI states hides it.
 - The ViewModels are `dialogScopedViewModel`, so closing the window ends an export. State is not saved: after the process ended the window is fresh.
 

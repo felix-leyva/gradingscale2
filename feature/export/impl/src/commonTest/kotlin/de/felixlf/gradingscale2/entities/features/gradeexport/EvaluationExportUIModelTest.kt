@@ -7,8 +7,10 @@ import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
 import de.felixlf.gradingscale2.entities.features.export.SavedPlace
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.evaluation
+import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.rounding
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.student
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.texts
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -100,6 +102,24 @@ class EvaluationExportUIModelTest {
             listOf("book [[Name, All, Prozent, Note], [Ana, , #50, ~4]]", "book [[Name, Prozent, Note], [Ana, #50, ~4]]"),
             run.savedFiles.map { it.content.decodeToString() },
         )
+    }
+
+    @Test
+    fun decimals_chosen_while_the_window_is_open_change_the_preview_and_then_the_file() = runTest {
+        val grades = evaluation("e", student("Ana", percentage = 0.8766, grade = "2"))
+        run.stored = listOf(grades).right()
+        val sut = run.evaluationUIModel(backgroundScope)
+        sut.send(this, EvaluationExportCommand.Load("e"))
+        assertEquals(EvaluationExportUIState(grades = grades), sut.uiState.value)
+
+        run.roundings.value = rounding(ShownDecimals.Whole)
+        runCurrent()
+        assertEquals(EvaluationExportUIState(grades = grades, rounding = rounding(ShownDecimals.Whole)), sut.uiState.value)
+        sut.send(this, save)
+        sut.send(this, copy)
+
+        assertEquals(listOf("book [[Name, All, Prozent, Note], [Ana, , #88, ~2]]"), run.savedFiles.map { it.content.decodeToString() })
+        assertTrue(run.copies.single().all { "[Ana, , #88, ~2]" in it })
     }
 
     @Test

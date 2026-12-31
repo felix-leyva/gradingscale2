@@ -6,9 +6,11 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationSnac
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
@@ -20,7 +22,6 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCas
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -57,6 +58,7 @@ internal class GradeStudentUIModelImpl(
     setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
     getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
     setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
+    getResultRounding: GetResultRoundingUseCase,
     showSnackbar: ShowSnackbarUseCase,
     accountFeatures: AccountFeatures,
     getAllGradeScales: GetAllGradeScalesUseCase,
@@ -98,10 +100,19 @@ internal class GradeStudentUIModelImpl(
         stored,
         results,
         combine(selectedStudentId, sheet, ::Selection),
-        combine(autoAdvance.value, axes.value, ::GradingToggles),
+        combine(autoAdvance.value, axes.value, getResultRounding(), ::GradingPreferences),
         writer.pending,
-    ) { stored, results, selection, toggles, pending ->
-        GradingStateInput(stored, results, selection.studentId, selection.sheet, toggles.autoAdvance, pending.values, toggles.axesSwapped)
+    ) { stored, results, selection, preferences, pending ->
+        GradingStateInput(
+            stored = stored,
+            results = results,
+            studentId = selection.studentId,
+            sheet = selection.sheet,
+            autoAdvance = preferences.autoAdvance,
+            pending = pending.values,
+            rounding = preferences.rounding,
+            axesSwapped = preferences.axesSwapped,
+        )
     }.combine(goneLevelScales) { input, scales -> input.copy(goneLevelScales = scales) }
 
     override val uiState: StateFlow<GradeStudentUIState> = inputs
@@ -159,7 +170,7 @@ internal class GradeStudentUIModelImpl(
     private fun stepStudent(step: Int) {
         val results = loadedResults() ?: return
         val current = selectedStudentId.value
-        val studentIds = StudentStatusItems.of(results.evaluation, results, keepStudentId = current).map { it.studentId }.toImmutableList()
+        val studentIds = StudentStatusItems.idsOf(results.evaluation, results, keepStudentId = current)
         if (studentIds.size < 2) return
         StudentCycle.neighbour(studentIds, current.orEmpty(), step)?.let(::showStudent)
     }
@@ -199,7 +210,7 @@ internal class GradeStudentUIModelImpl(
 
     private data class Selection(val studentId: String?, val sheet: GradingSheet?)
 
-    private data class GradingToggles(val autoAdvance: Boolean, val axesSwapped: Boolean)
+    private data class GradingPreferences(val autoAdvance: Boolean, val axesSwapped: Boolean, val rounding: ResultRounding)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

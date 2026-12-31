@@ -16,7 +16,7 @@ import kotlin.math.abs
 /** Half of one step of the app's two-decimal formatter: the furthest a rounded rendering sits from its value. */
 private const val ROUNDED_ECHO_TOLERANCE = 0.005
 
-/** One step: a cut rendering (`gradedPercentText`, "80.999" → "80.99") sits less than this below its value. */
+/** One step: a cut rendering (`ResultRounding` below a threshold, "80.999" → "80.99") sits less than this below its value. */
 private const val TWO_DECIMAL_STEP = 0.01
 
 /** Absorbs last-bit binary floating-point noise exactly on the half-step boundary (0.115 - 0.11). */

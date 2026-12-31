@@ -77,6 +77,7 @@ class GetStudentDetailsUseCaseTest {
                     leftClass = false,
                     hasGrades = true,
                     status = StudentGradingStatus.Complete(0.95, ClassesTestHarness.germanScale.grades[0].toPointedGrade(100.0)),
+                    gradeScale = ClassesTestHarness.germanScale,
                 ),
                 complete,
             )
@@ -89,6 +90,7 @@ class GetStudentDetailsUseCaseTest {
             assertEquals("8a", leaver.className)
             assertEquals("Essay", noScale.rubricName)
             assertNull(noScale.status)
+            assertNull(noScale.gradeScale)
             assertEquals(false, noScale.hasGrades)
             cancelAndIgnoreRemainingEvents()
         }

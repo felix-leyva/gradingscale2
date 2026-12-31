@@ -12,6 +12,8 @@ import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModel
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIModel
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentActions
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
@@ -71,6 +73,7 @@ class ClassesFeatureModuleTest {
             single<UndoAddClassMembersUseCase> { UndoAddClassMembersUseCase { Some(Unit) } }
             single<RemoveClassMemberUseCase> { RemoveClassMemberUseCase { _, _ -> RemoveClassMemberError.NotMember.left() } }
             single<RestoreClassMemberUseCase> { RestoreClassMemberUseCase { Some(Unit) } }
+            single<GetResultRoundingUseCase> { GetResultRoundingUseCase { flowOf(CalculationStrategies.defaultRounding) } }
             single<GetStudentDetailsUseCase> { GetStudentDetailsUseCase { flowOf(null) } }
             single<RenameStudentUseCase> { RenameStudentUseCase { _, _ -> Some(Unit) } }
             single<DeleteStudentUseCase> { DeleteStudentUseCase { _, _ -> DeleteStudentError.NotFound.left() } }

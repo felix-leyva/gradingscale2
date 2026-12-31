@@ -14,7 +14,7 @@ internal data class GradingCriterionItem(
     /** MainCriterionResult counts: the desktop group row's "2 of 3 graded" while incomplete. */
     val gradedCount: Int,
     val totalCount: Int,
-    /** Only when complete and not graded directly: "92" (gradedPercentText) and the grade name (null without a band). */
+    /** Only when complete and not graded directly: "92" and the grade name (null without a band). */
     val subtotalPercentText: String?,
     val subtotalGradeName: String?,
     val leaves: ImmutableList<GradingLeafItem>,

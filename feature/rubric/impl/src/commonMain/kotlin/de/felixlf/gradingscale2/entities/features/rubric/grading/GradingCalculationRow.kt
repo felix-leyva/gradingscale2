@@ -8,7 +8,7 @@ internal data class GradingCalculationRow(
     val weightText: String,
     val gradedCount: Int,
     val totalCount: Int,
-    /** Complete only. */
+    /** Complete only. Always up to two decimals, whatever the teacher chose. */
     val subtotalPercentText: String?,
     val subtotalGradeName: String?,
     /** weightedContribution as percent points, half up (OQ-13); null → "–". */

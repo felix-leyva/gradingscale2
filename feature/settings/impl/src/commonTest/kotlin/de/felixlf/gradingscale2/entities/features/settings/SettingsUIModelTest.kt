@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage.Highest
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage.Lowest
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage.Middle
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,6 +78,18 @@ class SettingsUIModelTest {
                 state.options.toList(),
             )
         }
+    }
+
+    @Test
+    fun the_percentages_of_the_options_have_the_chosen_decimals() {
+        fun percent(
+            option: ChosenGradePercentage,
+            decimals: ShownDecimals,
+        ) = ChosenGradeExample.percentText(CalculationSettings(option, decimals))
+
+        assertEquals(listOf("91", "91.9", "91.99"), ShownDecimals.entries.map { percent(Highest, it) })
+        assertEquals(listOf("86", "86", "86"), ShownDecimals.entries.map { percent(Middle, it) })
+        assertEquals(listOf("81", "81", "81"), ShownDecimals.entries.map { percent(Lowest, it) })
     }
 
     @Test

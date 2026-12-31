@@ -131,7 +131,7 @@ private fun CriterionRow(row: GradingCalculationRow) {
 
 @Composable
 private fun TotalRow(result: GradingResultSummary) {
-    val percent = result.percentText?.takeIf { result.isFinal }
+    val percent = result.calculationPercentText?.takeIf { result.isFinal }
     TableRow(modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)) {
         Text(
             text = stringResource(Res.string.rubric_grading_desktop_total),

@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.gradeexport
 
 import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
 
 internal data class EvaluationExportUIState(
     /** Null until read. */
@@ -10,6 +12,7 @@ internal data class EvaluationExportUIState(
     /** A dialog of the system is open, or a file is being written. */
     val isBusy: Boolean = false,
     val error: TableExportError? = null,
+    val rounding: ResultRounding = CalculationStrategies.defaultRounding,
 ) {
     val canDeliver: Boolean = grades != null && !isBusy
 

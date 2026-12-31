@@ -151,6 +151,16 @@ class GetEvaluationGradesUseCaseTest {
     }
 
     @Test
+    fun an_evaluation_names_the_scale_its_grades_come_from() = runTest {
+        val rubrics = listOf(withoutScale, onEmptyScale, oneCriterion)
+        val sut = createSUT(evaluations = rubrics.map { evaluation(it.id, it.id, member("ana", "Ana")) })
+
+        val grades = sut.read(*rubrics.map { it.id }.toTypedArray())
+
+        assertEquals(listOf(null, emptyScale, scale), grades.map { it.gradeScale })
+    }
+
+    @Test
     fun without_ids_or_evaluations_the_list_is_empty() = runTest {
         assertEquals(persistentListOf(), createSUT(evaluations = listOf(evaluation("e1", oneCriterion.id))).read())
         assertEquals(persistentListOf(), createSUT().read("e1"))

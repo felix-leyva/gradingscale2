@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
 import de.felixlf.gradingscale2.entities.features.export.WorkbookWriter
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.lines
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
@@ -20,6 +21,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The stored data, the dialogs and the clipboard of one window. */
 internal class ExportTestRun {
@@ -29,6 +31,8 @@ internal class ExportTestRun {
     val reads = mutableListOf<List<String>>()
     var readGate: CompletableDeferred<Unit>? = null
     val classDetails = MutableSharedFlow<ClassDetails?>(replay = 1)
+
+    val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
 
     val savedFiles = mutableListOf<ExportFile>()
     var saveResult: ExportSaveResult = ExportSaveResult.Saved(SavedPlace.Chosen)
@@ -89,7 +93,7 @@ internal class ExportTestRun {
         texts = exportTexts,
     )
 
-    fun evaluationUIModel(scope: CoroutineScope) = EvaluationExportUIModelImpl(scope, getEvaluationGrades, delivery)
+    fun evaluationUIModel(scope: CoroutineScope) = EvaluationExportUIModelImpl(scope, getEvaluationGrades, { roundings }, delivery)
 
-    fun classUIModel(scope: CoroutineScope) = ClassExportUIModelImpl(scope, { classDetails }, getEvaluationGrades, delivery)
+    fun classUIModel(scope: CoroutineScope) = ClassExportUIModelImpl(scope, { classDetails }, getEvaluationGrades, { roundings }, delivery)
 }

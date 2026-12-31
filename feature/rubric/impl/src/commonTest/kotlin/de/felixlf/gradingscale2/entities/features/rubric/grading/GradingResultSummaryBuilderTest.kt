@@ -5,8 +5,13 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.LENA
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.PAUL
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.rubric
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.rubric.RubricResult
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -20,8 +25,24 @@ import kotlin.test.assertTrue
 class GradingResultSummaryBuilderTest {
     private val results = GradingTestFixtures.results()
 
-    private fun summary(studentId: String, results: EvaluationResults = this.results, rubric: Rubric = GradingTestFixtures.rubric) =
-        GradingResultSummaryBuilder.build(rubric, results.resultForStudent(studentId)!!.result)
+    private fun summary(
+        studentId: String,
+        results: EvaluationResults = this.results,
+        rubric: Rubric = GradingTestFixtures.rubric,
+        decimals: ShownDecimals = ShownDecimals.Two,
+    ) = build(rubric, results.resultForStudent(studentId)!!.result, results.gradeScale, decimals)
+
+    private fun build(
+        rubric: Rubric,
+        result: RubricResult,
+        gradeScale: GradeScale = GradingTestFixtures.german,
+        decimals: ShownDecimals = ShownDecimals.Two,
+    ) = GradingResultSummaryBuilder.build(
+        rubric,
+        gradeScale,
+        result,
+        CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
+    )
 
     private fun GradingCalculationRow.texts() = listOf(subtotalGradeName, subtotalPercentText, pointsText)
 
@@ -70,11 +91,41 @@ class GradingResultSummaryBuilderTest {
     }
 
     @Test
+    fun summary_onlyTheResultFollowsTheChosenDecimals_theCalculationDoesNot() {
+        val whole = summary(ANNA, decimals = ShownDecimals.Whole)
+        val one = summary(JONAS, decimals = ShownDecimals.One)
+        val two = summary(ANNA)
+
+        assertEquals("88", whole.percentText)
+        assertEquals("74.2", one.percentText)
+        assertEquals("87.7", two.percentText)
+        assertEquals(listOf("87.7", "74.15", "87.7"), listOf(whole, one, two).map { it.calculationPercentText })
+        assertEquals(two.rows, whole.rows)
+        assertEquals("79.75", whole.rows[1].subtotalPercentText)
+        assertEquals("31.9", whole.rows[1].pointsText)
+        assertEquals(two.copy(percentText = "88"), whole)
+    }
+
+    @Test
+    fun summary_justBelowAThreshold_neverReadsAsTheNextGrade() {
+        val grades = GradingTestFixtures.annaGrades.map { it.copy(exactPercent = 0.80999) }
+        val results = GradingTestFixtures.results(grades)
+
+        val whole = summary(ANNA, results, decimals = ShownDecimals.Whole)
+
+        assertEquals("3", whole.gradeName)
+        assertEquals("80", whole.percentText)
+        assertEquals("80.99", whole.calculationPercentText)
+        assertEquals(listOf("80.99", "80.99", "80.99"), whole.rows.map { it.subtotalPercentText })
+    }
+
+    @Test
     fun summary_nothingGraded_hasNoNumbers() {
         val paul = summary(PAUL)
         assertFalse(paul.isFinal)
         assertEquals(0, paul.gradedCount)
         assertNull(paul.percentText)
+        assertNull(paul.calculationPercentText)
         assertNull(paul.gradeName)
         assertNull(paul.gradeBadgeText)
         assertFalse(paul.showsFullGradeName)
@@ -107,9 +158,9 @@ class GradingResultSummaryBuilderTest {
         val uneven = rubric.copy(criteria = rubric.criteria.zip(weights) { main, weight -> main.copy(weight = weight) }.toPersistentList())
         val result = RubricCalculator.calculate(uneven, GradingTestFixtures.german, GradingTestFixtures.annaGrades.toImmutableList())
         assertEquals(0.9999999999999999, weights.sum())
-        assertEquals("100", GradingResultSummaryBuilder.build(uneven, result).totalWeightText)
+        assertEquals("100", build(uneven, result).totalWeightText)
         val empty = rubric.copy(criteria = persistentListOf(), descriptors = persistentListOf())
         val emptyResult = RubricCalculator.calculate(empty, GradingTestFixtures.german, persistentListOf())
-        assertEquals("0", GradingResultSummaryBuilder.build(empty, emptyResult).totalWeightText)
+        assertEquals("0", build(empty, emptyResult).totalWeightText)
     }
 }

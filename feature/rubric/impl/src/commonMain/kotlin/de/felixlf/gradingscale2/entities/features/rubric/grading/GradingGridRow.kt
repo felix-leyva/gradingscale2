@@ -13,7 +13,7 @@ internal sealed interface GradingGridRow {
         val weightText: String,
         val gradedCount: Int,
         val totalCount: Int,
-        /** Complete only: "90" (gradedPercentText) and the grade name; else the UI shows "2 of 3 graded" / "Not graded yet". */
+        /** Complete only: "90" and the grade name; else the UI shows "2 of 3 graded" / "Not graded yet". */
         val subtotalPercentText: String?,
         val subtotalGradeName: String?,
         val damagedCount: Int = 0,

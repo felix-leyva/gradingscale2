@@ -20,6 +20,9 @@ import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestF
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestFixtures.details
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestFixtures.summary
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
@@ -65,6 +68,7 @@ class AllStudentsUIModelTest {
     private val deletes = mutableListOf<Pair<String, Int>>()
     private var deleteGate: CompletableDeferred<Unit>? = null
     private val deleteResults = ArrayDeque<Either<DeleteStudentError, DeletedStudent>>()
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
     private val snackbars = mutableListOf<RecordedSnackbar>()
     private val states = mutableListOf<AllStudentsUIState>()
 
@@ -106,6 +110,7 @@ class AllStudentsUIModelTest {
                 showTextSnackbar = snackbars.recorder(),
                 texts = FakeClassesTexts,
             ),
+            getResultRounding = { roundings },
         )
         if (collect) backgroundScope.launch { sut.uiState.collect { states += it } }
         select?.let { sut.sendCommand(AllStudentsCommand.Select(it)) }
@@ -135,6 +140,19 @@ class AllStudentsUIModelTest {
         assertEquals("mia", state.selectedStudentId)
         assertEquals("Mia Koch", state.selected?.name)
         assertEquals(listOf("mia"), state.rows.filter { it.isSelected }.map { it.studentId })
+    }
+
+    @Test
+    fun chosenDecimals_changeTheOpenStudentAtOnce() = runTest {
+        detailsFlows["mia"] = MutableStateFlow(details(mia, summary("a", complete(0.8766))))
+        createSut(select = "mia")
+        assertEquals("87.66", state.selected?.evaluations?.single()?.percentText)
+
+        roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+        runCurrent()
+
+        assertEquals("88", state.selected?.evaluations?.single()?.percentText)
+        assertEquals(listOf("mia"), subscriptions)
     }
 
     @Test

@@ -15,6 +15,10 @@ import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestF
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestFixtures.summary
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.classes.StudentDetails
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -33,10 +37,14 @@ class AllStudentsUIStateBuilderTest {
         stored: AllStudentsStored?,
         local: AllStudentsLocalState = AllStudentsLocalState(),
         status: NameSaveStatus = NameSaveStatus.Saved,
-    ) = AllStudentsUIStateBuilder.of(stored, local, status)
+        rounding: ResultRounding = CalculationStrategies.defaultRounding,
+    ) = AllStudentsUIStateBuilder.of(stored, local, status, rounding)
 
-    private fun open(details: StudentDetails, local: AllStudentsLocalState = AllStudentsLocalState(selectedId = details.student.id)) =
-        of(stored(SelectedStudentStored.Found(details.student.id, details)), local)
+    private fun open(
+        details: StudentDetails,
+        local: AllStudentsLocalState = AllStudentsLocalState(selectedId = details.student.id),
+        rounding: ResultRounding = CalculationStrategies.defaultRounding,
+    ) = of(stored(SelectedStudentStored.Found(details.student.id, details)), local, rounding = rounding)
 
     @Test
     fun builder_nothingStored_loading() {
@@ -182,6 +190,19 @@ class AllStudentsUIStateBuilderTest {
         assertEquals("8b", items[5].className)
         assertNull(items[5].status)
         assertEquals(StudentGradingStatus.InProgress(3, 6), items[3].status)
+    }
+
+    @Test
+    fun evaluationItems_followTheChosenDecimals_withTheScaleOfTheirEvaluation() {
+        val withoutThreshold = summary("c", complete(0.806)).copy(gradeScale = StudentsTestFixtures.scale.copy(grades = persistentListOf()))
+        val student = details(mia, summary("a", complete(0.8766)), summary("b", complete(0.806)), withoutThreshold)
+        fun items(decimals: ShownDecimals) =
+            open(student, rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals))).selected!!.evaluations
+
+        assertEquals(listOf<String?>("88", "80", "81"), items(ShownDecimals.Whole).map { it.percentText })
+        assertEquals(listOf<String?>("87.7", "80.6", "80.6"), items(ShownDecimals.One).map { it.percentText })
+        assertEquals(listOf<String?>("87.66", "80.6", "80.6"), items(ShownDecimals.Two).map { it.percentText })
+        assertEquals(listOf<String?>("2", "3", "3"), items(ShownDecimals.Whole).map { it.gradeName })
     }
 
     @Test

@@ -13,11 +13,15 @@ import de.felixlf.gradingscale2.entities.features.gradeexport.EvaluationExportUI
 import de.felixlf.gradingscale2.entities.features.gradeexport.EvaluationTable
 import de.felixlf.gradingscale2.entities.features.gradeexport.TableExportError
 import de.felixlf.gradingscale2.entities.features.gradeexport.TableTexts
+import de.felixlf.gradingscale2.entities.models.Grade
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 
 /** The class and the evaluation of the boards. */
 internal object GradeExportPreviewData {
@@ -38,6 +42,14 @@ internal object GradeExportPreviewData {
             student("Mia Koch", persistentListOf("2", null, null, null, null, null)),
             student("Paul Schneider", persistentListOf("4", "3", "4", "4", "3", "4"), 0.58, "4"),
         ),
+        gradeScale = GradeScale(
+            id = "de",
+            gradeScaleName = "German grades 1–6",
+            totalPoints = 100.0,
+            grades = listOf("1" to 0.92, "2" to 0.81, "3" to 0.67, "4" to 0.5, "5" to 0.3, "6" to 0.0)
+                .map { (name, start) -> Grade(namedGrade = name, percentage = start, nameOfScale = "de", uuid = name) }
+                .toPersistentList(),
+        ),
     )
 
     private fun student(name: String, levels: ImmutableList<String?>, percentage: Double? = null, grade: String? = null) =
@@ -49,7 +61,12 @@ internal object GradeExportPreviewData {
         error = TableExportError.NotSaved(ExportSaveResult.Stopped(ExportSaveStop.NoSpace, isOlderFileIncomplete = true)),
     )
     val evaluationNotRead = EvaluationExportUIState(hasReadFailed = true)
-    val table: SheetTable = EvaluationTable.of(grades, showsCriteria = true, texts = texts)
+    val table: SheetTable = EvaluationTable.of(
+        grades,
+        showsCriteria = true,
+        texts = texts,
+        rounding = CalculationStrategies.defaultRounding,
+    )
 
     private val names = listOf(
         "Spanish oral exam" to "Oral exam", "Vocabulary test 1" to "Vocabulary", "Reading comprehension" to "Reading",

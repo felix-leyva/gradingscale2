@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
 import kotlinx.collections.immutable.ImmutableCollection
 import kotlinx.collections.immutable.ImmutableList
 
@@ -13,6 +14,7 @@ internal data class GradingStateInput(
     /** Effective value: the screen's own toggle, else the remembered preference. */
     val autoAdvance: Boolean,
     val pending: ImmutableCollection<PendingGrade>,
+    val rounding: ResultRounding,
     /** Effective "Swap axes" of the desktop grid; last and defaulted so the phone-only call sites stay unchanged. */
     val axesSwapped: Boolean = false,
     /**

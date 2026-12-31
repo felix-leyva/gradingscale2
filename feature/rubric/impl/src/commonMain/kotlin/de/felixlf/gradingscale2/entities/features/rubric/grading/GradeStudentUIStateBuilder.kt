@@ -11,7 +11,6 @@ import de.felixlf.gradingscale2.entities.rubric.MainCriterionResult
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.utils.fractionToPercentText
-import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -32,7 +31,7 @@ internal object GradeStudentUIStateBuilder {
 
     private fun evaluationState(evaluation: Evaluation, input: GradingStateInput): GradeStudentUIState {
         val results = (input.results as? GradingResults.Loaded)?.results
-        val students = StudentStatusItems.of(evaluation, results, keepStudentId = input.studentId)
+        val students = StudentStatusItems.of(evaluation, results, input.rounding, keepStudentId = input.studentId)
         val index = students.indexOfFirst { it.studentId == input.studentId }
         val student = students.getOrNull(index)
         val header = GradeStudentUIState(
@@ -66,20 +65,26 @@ internal object GradeStudentUIStateBuilder {
         // The release switch, at one point: everything below shows what it is handed.
         val result = if (input.goneLevelScales != null) calculated else calculated.withoutGoneLevels()
         val leafBuilder = GradingLeafItemBuilder(results.rubric, results.gradeScale, grades)
+        val percentText = { percentage: Double -> input.rounding.percentText(percentage, results.gradeScale) }
         val criteria = results.rubric.criteria
-            .zip(result.mainCriteria) { main, mainResult -> criterionItem(main, mainResult, leafBuilder) }
+            .zip(result.mainCriteria) { main, mainResult -> criterionItem(main, mainResult, leafBuilder, percentText) }
             .toImmutableList()
         return header.copy(
             criteria = criteria,
             grid = GradingGridBuilder.build(criteria, input.axesSwapped),
-            result = GradingResultSummaryBuilder.build(results.rubric, result),
+            result = GradingResultSummaryBuilder.build(results.rubric, results.gradeScale, result, input.rounding),
             levelSheet = levelSheet(input.sheet, criteria, leafBuilder, results),
             saveStatus = PendingGrades.statusFor(studentId, results, input.pending),
             levelGoneNote = input.goneLevelScales?.let { GradingLevelGoneNoteBuilder.build(results.rubric, result, grades, it) },
         )
     }
 
-    private fun criterionItem(main: Criterion, mainResult: MainCriterionResult, leafBuilder: GradingLeafItemBuilder): GradingCriterionItem {
+    private fun criterionItem(
+        main: Criterion,
+        mainResult: MainCriterionResult,
+        leafBuilder: GradingLeafItemBuilder,
+        percentText: (Double) -> String,
+    ): GradingCriterionItem {
         val showsSubtotal = !main.isLeaf
         return GradingCriterionItem(
             criterionId = main.id,
@@ -89,7 +94,7 @@ internal object GradeStudentUIStateBuilder {
             isComplete = mainResult.isComplete,
             gradedCount = mainResult.gradedCount,
             totalCount = mainResult.totalCount,
-            subtotalPercentText = mainResult.subtotalPercentage?.takeIf { showsSubtotal }?.gradedPercentText(),
+            subtotalPercentText = mainResult.subtotalPercentage?.takeIf { showsSubtotal }?.let(percentText),
             subtotalGradeName = mainResult.subtotalGrade?.takeIf { showsSubtotal }?.namedGrade,
             leaves = main.leaves().zip(mainResult.leaves, leafBuilder::build).toImmutableList(),
             damagedCount = mainResult.damagedCount,

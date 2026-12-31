@@ -50,14 +50,16 @@ internal object StudentsPreviewData {
                 "9b",
                 "Oral exam, year 9",
                 StudentGradingStatus.Complete(0.84, grade("2", 0.8)),
+                percentText = "84",
             ),
-            StudentEvaluationItem("e2", "Vocabulary test", "9b", "Vocabulary, year 9", StudentGradingStatus.NotStarted),
+            StudentEvaluationItem("e2", "Vocabulary test", "9b", "Vocabulary, year 9", StudentGradingStatus.NotStarted, percentText = null),
             StudentEvaluationItem(
                 "e3",
                 "Final oral exam",
                 "8b · 2025/26",
                 "Oral exam, year 8",
                 StudentGradingStatus.Complete(0.785, grade("3", 0.65)),
+                percentText = "78.5",
             ),
         ),
         gradedEvaluationCount = 2,
@@ -70,6 +72,7 @@ internal object StudentsPreviewData {
             "9b",
             "Oral exam, year 9",
             StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 3, totalCount = 6),
+            percentText = null,
         ),
         StudentEvaluationItem(
             "e7",
@@ -77,6 +80,7 @@ internal object StudentsPreviewData {
             "9b",
             "Vocabulary, year 9",
             StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 0, totalCount = 6),
+            percentText = null,
         ),
     )
 
@@ -101,7 +105,7 @@ internal object StudentsPreviewData {
     /** Graded but in no class (e.g. after the class was deleted): the "keep the student" wording. */
     val noClassConfirm = ninaNoClass.copy(
         evaluations = persistentListOf(
-            StudentEvaluationItem("e4", "Final oral exam", "8b · 2025/26", null, StudentGradingStatus.InProgress(3, 6)),
+            StudentEvaluationItem("e4", "Final oral exam", "8b · 2025/26", null, StudentGradingStatus.InProgress(3, 6), percentText = null),
         ),
         gradedEvaluationCount = 1,
         deleteConfirmation = DeleteConfirmation("Nina Lang", persistentListOf(), 1),
@@ -113,7 +117,7 @@ internal object StudentsPreviewData {
         saveStatus = NameSaveStatus.Failed,
         classes = persistentListOf(StudentClassChip("9a", "9a"), StudentClassChip("9b", "9b"), StudentClassChip("club", "Spanish club")),
         addToOptions = persistentListOf(),
-        evaluations = persistentListOf(StudentEvaluationItem("e5", "Spanish oral exam", "9b", null, null)),
+        evaluations = persistentListOf(StudentEvaluationItem("e5", "Spanish oral exam", "9b", null, null, percentText = null)),
     )
 
     val allStudents = AllStudentsUIState(isLoading = false, rows = rows(selectedId = null), totalCount = 14, activeClassCount = 3)

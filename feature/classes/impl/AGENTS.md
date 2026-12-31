@@ -15,6 +15,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `ClassUIModel` is reused across classes: `Load(id)` resets local state and bumps `visit`; async results check it. `ClassPane` shows Loading until the state's id matches.
 - Matching and parsing of names are domain code (`StudentNameMatcher`, `StudentNameParser` in `/core/domain`), so preview, hint and write agree.
 - A student's evaluation row shows "1 grade can't be read" in the error colour for `StudentGradingStatus.Unreadable`.
+- The percentage beside a grade (`StudentEvaluationItem.percentText`) comes from `ResultRounding` with the scale of its evaluation (#398). `AllStudentsUIStateBuilder` writes it; the setting changes an open student at once.
 - A failed removal from a class (`RemoveClassMemberError.Failed`) shows `saveFailed`; `NotMember` stays silent.
 - "Export grades" (sheet row, desktop button) is disabled with a reason while no evaluation uses the class.
 - Classes are archived, never deleted (#269): no screen offers it, only the Undo of "New class" takes one back. Delete student first asks with 0; grades turn it into a confirmation with their count.

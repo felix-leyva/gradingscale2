@@ -19,10 +19,15 @@ import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -43,6 +48,7 @@ class EvaluationUIModelTest {
 
     private data class RenameCall(val evaluationId: String, val name: String)
 
+    private var roundings: MutableSharedFlow<ResultRounding> = MutableStateFlow(CalculationStrategies.defaultRounding)
     private val renames = mutableListOf<RenameCall>()
     private val renameResults = ArrayDeque<Option<Unit>>()
     private val renameGates = ArrayDeque<CompletableDeferred<Unit>>()
@@ -74,6 +80,7 @@ class EvaluationUIModelTest {
                 if (deleteResult.isSome()) db.value = null
                 deleteResult
             },
+            getResultRounding = { roundings },
             showSnackbar = { message, _, _ ->
                 snackbars += message
                 log += "snackbar:${message.key}"
@@ -237,6 +244,34 @@ class EvaluationUIModelTest {
         assertEquals(listOf("delete", "snackbar:rubric_evaluation_deleted_snackbar", "event:Deleted"), log)
         assertTrue(renames.isEmpty())
         assertTrue(sut.uiState.value.isMissing)
+    }
+
+    @Test
+    fun chosenDecimals_changeTheOpenPageAtOnce_andBack() = runTest {
+        val sut = createSut()
+        fun percents() = sut.uiState.value.students.take(2).map { it.percentText }
+        assertEquals(listOf<String?>("87.7", "74.2"), percents())
+        val grades = sut.uiState.value.students.map { it.gradeName }
+
+        roundings.emit(CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole)))
+        runCurrent()
+        assertEquals(listOf<String?>("88", "74"), percents())
+        assertEquals(grades, sut.uiState.value.students.map { it.gradeName })
+
+        roundings.emit(CalculationStrategies.defaultRounding)
+        runCurrent()
+        assertEquals(listOf<String?>("87.7", "74.2"), percents())
+    }
+
+    @Test
+    fun beforeTheDecimalsAreRead_thePageIsLoading() = runTest {
+        roundings = MutableSharedFlow(replay = 1)
+        val sut = createSut()
+        assertTrue(sut.uiState.value.isLoading)
+
+        roundings.emit(CalculationStrategies.defaultRounding)
+        runCurrent()
+        assertFalse(sut.uiState.value.isLoading)
     }
 
     @Test

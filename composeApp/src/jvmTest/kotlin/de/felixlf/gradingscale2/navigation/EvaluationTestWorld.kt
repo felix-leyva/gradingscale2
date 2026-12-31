@@ -285,6 +285,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
             students = evaluation.students
                 .map { StudentGrades(it, persistentListOf(null), percentage = null, gradeName = null) }
                 .toImmutableList(),
+            gradeScale = TestGradeScales.first,
         )
     }.toImmutableList()
 

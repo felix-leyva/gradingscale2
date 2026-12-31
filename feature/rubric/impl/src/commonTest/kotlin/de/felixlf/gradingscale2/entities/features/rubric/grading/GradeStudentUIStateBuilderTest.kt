@@ -19,8 +19,10 @@ import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
-import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
@@ -39,6 +41,7 @@ class GradeStudentUIStateBuilderTest {
         pending: List<PendingGrade> = emptyList(),
         axesSwapped: Boolean = false,
         goneLevelScales: List<GradeScale>? = null,
+        decimals: ShownDecimals = ShownDecimals.Two,
     ) = GradeStudentUIStateBuilder.build(
         GradingStateInput(
             stored,
@@ -47,6 +50,7 @@ class GradeStudentUIStateBuilderTest {
             sheet,
             autoAdvance,
             pending.toImmutableList(),
+            CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
             axesSwapped = axesSwapped,
             goneLevelScales = goneLevelScales?.toImmutableList(),
         ),
@@ -196,13 +200,50 @@ class GradeStudentUIStateBuilderTest {
             val grades = results.resultForStudent(studentId)!!.grades
             val calculated = RubricCalculator.calculate(GradingTestFixtures.rubric, GradingTestFixtures.german, grades)
             val state = build(studentId, GradingResults.Loaded(results))
-            assertEquals(calculated.finalPercentage?.gradedPercentText(), state.result?.percentText)
+            assertEquals(
+                calculated.finalPercentage?.let {
+                    CalculationStrategies.defaultRounding.percentText(it, GradingTestFixtures.german)
+                },
+                state.result?.percentText,
+            )
             assertEquals(calculated.finalGrade?.namedGrade, state.result?.gradeName)
             assertEquals(calculated.mainCriteria.map { it.weightedContribution?.pointsText() }, state.result?.rows?.map { it.pointsText })
             assertEquals(calculated.gradedLeafCount, state.result?.gradedCount)
         }
         assertEquals("87.7", build(ANNA).result?.percentText)
         assertEquals("74.15", build(JONAS).result?.percentText)
+    }
+
+    /** The result, the subtotals and the pickers follow; what was typed and where a level starts do not. */
+    @Test
+    fun build_chosenDecimals_changeTheResultsOnly() {
+        val grades = GradingTestFixtures.annaGrades.map { if (it.criterionId == "accents") it.copy(exactPercent = 0.725) else it }
+        val perOption = ShownDecimals.entries.map { decimals -> build(ANNA, loaded(grades), decimals = decimals) }
+        val (whole, one, two) = perOption
+
+        assertEquals(listOf("86", "86.4", "86.35"), perOption.map { it.result?.percentText })
+        assertEquals(perOption.map { it.result?.percentText }, perOption.map { it.students.first().percentText })
+        assertEquals(listOf("76", "76.4", "76.38"), perOption.map { it.criteria[1].subtotalPercentText })
+        assertEquals(1, perOption.map { state -> state.leaf("accents") }.distinct().size)
+        assertEquals("72.5", whole.leaf("accents").choice?.exactPercentText)
+        assertEquals("72.5", whole.leaf("accents").options.single { it.isSelected }.enteredPercentText)
+        assertEquals(
+            two.leaf("range").options.map {
+                it.startPercent to it.endPercent
+            },
+            whole.leaf("range").options.map { it.startPercent to it.endPercent },
+        )
+        assertEquals(two.result?.rows, whole.result?.rows)
+        assertEquals(two.result?.calculationPercentText, one.result?.calculationPercentText)
+        assertEquals(two.result?.gradeName, whole.result?.gradeName)
+    }
+
+    @Test
+    fun build_groupRowOfTheGrid_readsLikeTheCard() {
+        val state = build(ANNA, decimals = ShownDecimals.Whole)
+        val groups = state.grid?.rows.orEmpty().filterIsInstance<GradingGridRow.Group>()
+        assertEquals(listOf("90", "80"), state.criteria.dropLast(1).map { it.subtotalPercentText })
+        assertEquals(listOf("90", "80"), groups.map { it.subtotalPercentText })
     }
 
     @Test

@@ -12,7 +12,6 @@ import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
 import de.felixlf.gradingscale2.features.rubric.components.levels.gradeBadgeText
 import de.felixlf.gradingscale2.utils.fractionToPercentText
-import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.math.roundToInt
@@ -33,7 +32,7 @@ internal class GradingLeafItemBuilder(
     fun build(criterion: Criterion, leaf: LeafCriterionResult): GradingLeafItem {
         val grade = grades.firstOrNull { it.criterionId == criterion.id }
         val chosenKey = grade?.takeIf { leaf.isGraded }?.let { GradingLevelLookup.levelOf(it, levels, gradeScale) }?.key
-        val exactPercentText = grade?.takeUnless { leaf.isDamaged }?.exactPercent?.gradedPercentText()
+        val exactPercentText = grade?.takeUnless { leaf.isDamaged }?.exactPercent?.fractionToPercentText()
         val options = levels.mapIndexed { index, level ->
             option(criterion.id, index, level, isSelected = level.key == chosenKey, exactPercentText = exactPercentText)
         }.toImmutableList()

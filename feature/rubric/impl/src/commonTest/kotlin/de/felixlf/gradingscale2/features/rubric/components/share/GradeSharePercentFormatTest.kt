@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class GradeSharePercentFormatTest {
 
     @Test
-    fun formatSharePercentRounding() {
+    fun formatSharePercent_roundsHalfUp() {
         assertEquals("0", formatSharePercent(0.0))
         assertEquals("18", formatSharePercent(0.18))
         assertEquals("12.5", formatSharePercent(0.125))

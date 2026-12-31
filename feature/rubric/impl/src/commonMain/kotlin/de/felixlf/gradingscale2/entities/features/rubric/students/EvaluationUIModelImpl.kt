@@ -5,6 +5,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_faile
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_deleted_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_save_failed
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
@@ -41,6 +43,7 @@ internal class EvaluationUIModelImpl(
     private val getRubric: GetRubricUseCase,
     private val renameEvaluation: RenameEvaluationUseCase,
     private val deleteEvaluation: DeleteEvaluationUseCase,
+    getResultRounding: GetResultRoundingUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ) : EvaluationUIModel {
     override val events: Channel<EvaluationUIEvent> = Channel(Channel.BUFFERED)
@@ -66,6 +69,7 @@ internal class EvaluationUIModelImpl(
         evaluationId.filterNotNull().flatMapLatest { id -> getEvaluationResults(id) },
         rubricName,
         isBusy,
+        getResultRounding(),
         ::stateOf,
     ).stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EvaluationUIState.Loading)
 
@@ -92,6 +96,7 @@ internal class EvaluationUIModelImpl(
         results: EvaluationResults?,
         rubricName: String?,
         busy: Boolean,
+        rounding: ResultRounding,
     ): EvaluationUIState = when (stored) {
         Stored.Loading -> EvaluationUIState.Loading
         Stored.Missing -> EvaluationUIState(isLoading = false, isMissing = true, isBusy = busy)
@@ -102,7 +107,7 @@ internal class EvaluationUIModelImpl(
             classId = stored.evaluation.classId,
             className = stored.evaluation.className,
             rubricName = rubricName,
-            students = StudentStatusItems.of(stored.evaluation, results),
+            students = StudentStatusItems.of(stored.evaluation, results, rounding),
             isBusy = busy,
         )
     }

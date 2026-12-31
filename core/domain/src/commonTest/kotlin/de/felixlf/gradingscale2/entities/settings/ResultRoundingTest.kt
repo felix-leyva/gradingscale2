@@ -63,12 +63,28 @@ class ResultRoundingTest {
     }
 
     @Test
+    fun `an entered percentage with two decimals reads as it was entered`() {
+        assertPercent(0.9198999999999999, whole, "91", "91.9", "91.99")
+        assertPercent(0.7212000000000001, whole, "72", "72.1", "72.12")
+        assertPercent(0.29, whole, "29", "29", "29")
+        assertPercent(0.9199999999999999, whole, "92", "92", "92")
+    }
+
+    @Test
     fun `points are rounded unless that reads as another grade`() {
         assertPoints(0.81 * 27, 27.0, whole, "22", "21.9", "21.87")
         assertPoints(80.999, 100.0, whole, "80", "80.9", "80.99")
         assertPoints(8.1, 10.0, whole, "9", "8.1", "8.1")
         assertPoints(25_000_000.75, 50_000_000.0, whole, "25000001", "25000000.8", "25000000.75")
         assertPoints(12_345_678_901.255, 20_000_000_000.0, whole, "12345678901", "12345678901.3", "12345678901.26")
+    }
+
+    @Test
+    fun `points just below a threshold are cut`() {
+        assertPoints(8.0999, 10.0, whole, "8", "8", "8.09")
+        assertPoints(80.999, 100.0, whole, "80", "80.9", "80.99")
+        assertPoints(80.499999, 100.0, whole, "80", "80.5", "80.5")
+        assertPoints(8.1, 10.0, whole, "9", "8.1", "8.1")
     }
 
     @Test
