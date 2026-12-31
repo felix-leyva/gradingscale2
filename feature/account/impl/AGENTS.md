@@ -1,7 +1,7 @@
 # :feature:account:impl — signing in, the account panel, deleting the account, "What sync changed"
 
 ## Purpose
-The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), the account sheet or side panel (#121), deleting the account (#123), the account button, rail item, "sign-in expired" notice and the screens of the first sync (#120); and the list "What sync changed" (#122).
+The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), the account sheet or side panel (#121), deleting the account (#123), the mark on the gear and the row in the settings (#446), the "sign-in expired" notice and the screens of the first sync (#120); and the list "What sync changed" (#122).
 
 ## Public surface
 - `accountFeatureModule` (Koin): the only public symbol; binds the entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `SyncSetup`, a `SyncServer` (only `isConfigured`), `GetSyncWordUseCase`, `ShowSnackbarUseCase`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed), `AccountDevices` and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
@@ -12,8 +12,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - While a call runs, `isBusy` stays true until all of it is done (create includes the confirmation mail) and all commands, typing too, are ignored. `Finished` is queued before busy ends. A screen must not dispose the model while busy, or the call is cancelled.
 - `SignInUIEvent.Finished` is sent at most once, after a completed sign-in.
 - `SignInStep.SignedIn` holds only what a sign-in has to say: the address and "Done". A completed sign-in lands there only when Google was asked for one account and another was chosen (`SignInNotice.OtherAccount`). Everything about the account itself is in the panel. Signed out, the providers step links "My shared items" where the host offers it.
-- The "Settings" row (#396, `WindowLinkRow` of `:core:ui`) is the last row of the panel, also with an expired sign-in, and stands in the providers step and the check-inbox step: until the address is confirmed the account button always leads there. In the sign-in window it is off while a call runs, because it answers the window and would cut the call off.
-- `AccountPanelEntryImpl` is a class, not a lambda in the module like the other entries: with ten parameters or more a composable lambda does not compile for Wasm (it does for the JVM).
+- `AccountPanelEntryImpl` is a class, not a lambda in the module like the other entries: with ten parameters or more a composable lambda does not compile for Wasm (it does for the JVM). It has nine now; one more must not break it.
 - `AccountError.NotATestAccount` (#374) comes only in development builds, so its text is English only and is not translated.
 - Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
@@ -30,15 +29,15 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Opening the sign-in window signed in, and a completed sign-in (not a new account), first ask `UnfinishedDeletionCheck` (15 s at most each for resume and answer, longer than the delete window, so that a deletion of another device is not missed here; the marker gets 12 s of the answer's 15 s, or a silent server would also lose what the record says). A half-deleted account leads to the delete window, also before a confirmation mail. Data left by another account does not, or nobody could sign out.
 - `AccountStatusUIModelImpl` also reads the deletion record: `DeletionOpen` comes before all other states. It uses `getOpenDeletion` of `:core:domain`, never the raw record: one that only repeats the clear-up of old copies after a removal is no deletion, so the notice goes with the removal although the record stays. `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
 
-### Sync state on the button, rail item and notice (`status/`, #121)
+### Sync state on the gear, in the settings and in the notice (`status/`, #121)
 - One mark at a time (`syncMarkOf`): open deletion or account gone on the server, expired, too old, email not confirmed, then something to look at (`SyncChange.isToLookAt`), offline or paused, syncing, synced. Unreadable notices never give "synced"; sync `Off` shows no mark and reads no notices.
 - `SyncPause.ACCOUNT_DELETED` without a deletion record is "not deleted yet" with "Finish deleting", never "was deleted": nobody knows how far it got. A `SIGN_IN_EXPIRED` pause counts as expired before the session says so.
 - The expired and update cards name the waiting changes.
-- A paused sync moves nothing while `SyncSetup` stays `SettingUp`. Where the notice has a card for the pause (`PauseCard`: app too old, sign-in expired, account gone), the first-sync card and progress window (`setup/`) hide, so none claims progress next to it; for the other pauses they stay, as only the mark says why. `PauseCard.of` is the one list: the notice, the mark and `setup/` read it.
-- `announcement/SignInAnnouncement` is one `single` outside the ViewModels (several buttons would each say it). Due after `SignedOut` or `SignInExpired` turned into `SignedIn`, said when `SyncSetup` is `Done` and the sync word is `Synced`; a restored session is never announced.
+- A paused sync moves nothing while `SyncSetup` stays `SettingUp`. Where the notice has a card for the pause (`PauseCard`: app too old, sign-in expired, account gone), the first-sync card and progress window (`setup/`) hide, so none claims progress next to it; for the other pauses they stay, as only the row in the settings says why. `PauseCard.of` is the one list: the notice, the mark and `setup/` read it.
+- `announcement/SignInAnnouncement` is one `single` outside the ViewModels (several of them would each say it). Due after `SignedOut` or `SignInExpired` turned into `SignedIn`, said when `SyncSetup` is `Done` and the sync word is `Synced`; a restored session is never announced.
 
 ### Account panel (`panel/`, #121; screens v2 06 and 13, v1 06, 10, 11)
-- `AccountButtonEntry` leads here. The model waits for the first session which is not `Restoring` (the panel comes back before it after a restart) and then decides whether the panel is the right window: restoring, signed out, an unconfirmed address or an own deletion record send `OpenSignIn` and nothing is drawn. It does not wait for the server, so it opens at once offline; the shared count, the ways to sign in and the check for a deletion of another device arrive later, and a silent server just leaves them out.
+- The row in the settings (`AccountSettingsRowEntry`) leads here. The model waits for the first session which is not `Restoring` (the panel comes back before it after a restart) and then decides whether the panel is the right window: restoring, signed out, an unconfirmed address or an own deletion record send `OpenSignIn` and nothing is drawn. It does not wait for the server, so it opens at once offline; the shared count, the ways to sign in and the check for a deletion of another device arrive later, and a silent server just leaves them out.
 - One state card (`panelStateCardOf`), worst first: deletion not finished, expired, app too old, address not confirmed, first sync not set up, offline, paused, syncing, synced. "Synced" is never said while there is something to look at or the list cannot be read; the amber look card stands beside the state card (offline) or in place of "synced". Its sentence about another device shows only if it is true for every line.
 - Devices and changes show only while the data on this device belongs to the session's account (`PanelContents`): a sign-out which keeps the data keeps the other account's list of devices too. An expired session without an account counts as the owner's.
 - A sign-out which fails after the session has ended closes the panel; there is nothing left to show the failure on. A removal then says instead that the data is still here (`SignOutStep.DataKept`).
@@ -50,7 +49,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - The first call of a removal already removes when nothing would be lost. So before **every** removal call the model sends `LeaveScreens` and goes on only for `ScreensLeft` (screens left, `ModalMotion.awaitRest()` true, window not dismissed). It passes an empty `SignOutLoss` first; after `MayLose` only the button of that question passes on the loss it named, and a larger one asks again.
 - A dismiss during the call hides the window until the call ends. If there is something to read (`PanelSignOut.reopensWindow`) it comes back, otherwise it closes.
 - `AccountDeleted` is only the marker, so `AskWhetherAccountIsGoneUseCase` is asked before the answer: gone or still there lead to the delete window (`OpenDeletion`), unclear offers only to keep the data. A window closed meanwhile comes back instead of opening another one, unless the account is gone (the host then asks by itself).
-- An unanswered question about an account deleted elsewhere opens the delete window instead of the panel, also signed out: the red badge leads there. Not beside another account.
+- An unanswered question about an account deleted elsewhere opens the delete window instead of the panel, also signed out: the red mark on the gear and the row in the settings lead there. Not beside another account.
 - Opening asks for a round (a new device rings nobody), and what had no answer offline (shared count, ways to sign in) is asked again when sync leaves `Offline`.
 - Every link answers once and replaces the panel; "Update" does not.
 
@@ -115,7 +114,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Used by: `:composeApp`, behind the release switch (see `../AGENTS.md`).
 
 ## Verify
-`src/commonTest` (UI models, Koin graph; `FakeAccountService` records calls, its `gate` holds them) and `src/jvmTest` (Compose UI tests: masking, busy, dismissal, button and notice semantics).
+`src/commonTest` (UI models, Koin graph; `FakeAccountService` records calls, its `gate` holds them) and `src/jvmTest` (Compose UI tests: masking, busy, dismissal, mark, row and notice semantics).
 ```bash
 ./gradlew :feature:account:impl:jvmTest :feature:account:impl:testAndroidHostTest
 ./gradlew :feature:account:impl:ktlintCheck :feature:account:impl:compileKotlinWasmJs  # ktlintCheck exits 0 with violations: read the output

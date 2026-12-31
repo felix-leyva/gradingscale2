@@ -1,6 +1,6 @@
 package de.felixlf.gradingscale2.uicomponents.account
 
-/** How the account button looks; core:ui knows no session types. */
+/** The state of the account, as the mark on the gear and the row in the settings say it; core:ui knows no session types. */
 enum class AccountIndicator {
     /** The session is not known yet: must not invite to sign in. */
     Unknown,

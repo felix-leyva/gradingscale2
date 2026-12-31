@@ -1,41 +1,39 @@
 package de.felixlf.gradingscale2.features.account.status
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.settings_account
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIState
 import de.felixlf.gradingscale2.entities.features.account.status.SyncMark
-import de.felixlf.gradingscale2.uicomponents.account.AccountAvatarButton
-import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
+import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
+import de.felixlf.gradingscale2.uicomponents.account.AccountWarningMark
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
 import de.felixlf.gradingscale2.uicomponents.account.UpdateAppNotice
+import de.felixlf.gradingscale2.uicomponents.account.accountRowState
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+/** On the gear of the settings. */
 @Composable
-internal fun AccountButton(
-    modifier: Modifier,
-    onClick: () -> Unit,
-    viewModel: AccountStatusViewModel = koinViewModel(),
-) {
+internal fun AccountStatusMark(viewModel: AccountStatusViewModel = koinViewModel()) {
     val status by viewModel.uiState.collectAsStateWithLifecycle()
-    AccountAvatarButton(indicator = status.indicator(), initial = status.initial(), onClick = onClick, modifier = modifier)
+    AccountWarningMark(status.indicator())
 }
 
+/** In the settings: the title never changes, only the state beside it. */
 @Composable
-internal fun AccountRailButton(
-    modifier: Modifier,
-    showLabel: Boolean,
-    onClick: () -> Unit,
-    viewModel: AccountStatusViewModel = koinViewModel(),
-) {
+internal fun AccountSettingsRow(onClick: () -> Unit, viewModel: AccountStatusViewModel = koinViewModel()) {
     val status by viewModel.uiState.collectAsStateWithLifecycle()
-    AccountRailItem(
-        indicator = status.indicator(),
-        initial = status.initial(),
-        showLabel = showLabel,
+    WindowLinkRow(
+        icon = Icons.Outlined.Person,
+        title = stringResource(Res.string.settings_account),
+        value = accountRowState(status.indicator()),
         onClick = onClick,
-        modifier = modifier,
     )
 }
 

@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.account.panel
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Key
@@ -12,7 +11,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_title
 import de.felixlf.gradingscale2.core.ui.resources.mine_title
-import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_title
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIState
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -33,7 +31,6 @@ internal fun PanelRows(uiState: AccountPanelUIState, links: PanelLinks = PanelLi
         if (uiState.hasSeenChangesOnly) {
             WindowLinkRow(Icons.Outlined.History, stringResource(Res.string.sync_changes_title), onClick = links.onShowSyncChanges)
         }
-        WindowLinkRow(Icons.Filled.Settings, stringResource(Res.string.settings_title), onClick = links.onSettings)
     }
 }
 

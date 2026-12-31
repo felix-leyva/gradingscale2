@@ -19,7 +19,6 @@ fun interface AccountPanelEntry {
         onDeleteAccount: () -> Unit,
         onShowSyncChanges: () -> Unit,
         onSignInMethods: () -> Unit,
-        onSettings: () -> Unit,
         onMySharedItems: (() -> Unit)?,
         onUpdate: (() -> Unit)?,
         leaveScreens: suspend () -> Unit,

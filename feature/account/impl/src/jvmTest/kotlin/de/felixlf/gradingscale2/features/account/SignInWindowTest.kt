@@ -63,7 +63,6 @@ class SignInWindowTest {
     private var accountService = FakeAccountService()
     private var dismissals = 0
     private var deletions = 0
-    private var settings = 0
     private var sharedItems = 0
     private var offersSharedItems = false
 
@@ -71,7 +70,6 @@ class SignInWindowTest {
     private fun Window(viewModel: SignInViewModel) = SignInWindow(
         onDismiss = { dismissals++ },
         onDeleteAccount = { deletions++ },
-        onSettings = { settings++ },
         onMySharedItems = if (offersSharedItems) ({ sharedItems++ }) else null,
         viewModel = viewModel,
     )
@@ -272,69 +270,39 @@ class SignInWindowTest {
         accountService = FakeAccountService(AccountSession.SignedIn(testAccount(isEmailConfirmed = false), survivesRestart = true))
     }
 
-    private fun ComposeUiTest.tapSettings() {
-        onNodeWithText("Settings").performScrollTo()
-        click("Settings")
-    }
-
-    @Test
-    fun settings_takeThePlaceOfADismissal() = runComposeUiTest {
-        showWindow()
-
-        tapSettings()
-
-        assertEquals(1, settings)
-        assertEquals(0, dismissals)
-    }
-
-    /** The account button always leads here until the address is confirmed, so a wide window has no other way to the settings. */
-    @Test
-    fun settings_areOfferedWhileTheAddressIsNotConfirmed() = runComposeUiTest {
-        useUnconfirmedAddress()
-        showWindow()
-        onNodeWithText("Check your inbox").assertExists()
-
-        tapSettings()
-
-        assertEquals(1, settings)
-        assertEquals(0, dismissals)
-        assertEquals(0, deletions)
-    }
-
-    @Test
-    fun settings_areNotInTheEmailForm() = runComposeUiTest {
-        openEmailSignIn()
-
-        onNodeWithText("Sign in").assertExists()
-        onNodeWithText("Settings").assertDoesNotExist()
-    }
-
     /** Leaving would cut the call off. */
     @Test
-    fun settings_areOffWhileACallRuns() {
+    fun sharedItems_areOffWhileACallRuns() = runComposeUiTest {
         useGoogle()
-        assertSettingsOffAfter("Continue with Google")
-        useUnconfirmedAddress()
-        assertSettingsOffAfter("Send it again")
-    }
-
-    private fun assertSettingsOffAfter(button: String) = runComposeUiTest {
+        offersSharedItems = true
         val call = CompletableDeferred<Unit>().also { accountService.gate = it }
         accountService.googleResult = ProviderSignInError.Cancelled.left()
         showWindow()
-        onNodeWithText("Settings").assertIsEnabled()
 
-        onNodeWithText(button).performScrollTo()
-        click(button)
-
-        onNodeWithText("Settings").assertIsNotEnabled()
-        tapSettings()
-        assertEquals(0, settings)
+        click("Continue with Google")
+        onNodeWithText("My shared items").assertIsNotEnabled()
 
         call.complete(Unit)
         waitForIdle()
-        onNodeWithText("Settings").assertIsEnabled()
+        onNodeWithText("My shared items").assertIsEnabled()
     }
+
+    /** The settings lead here (#446), so the window must not lead back. */
+    @Test
+    fun noStepLeadsToTheSettings() {
+        runComposeUiTest {
+            showWindow()
+            onNodeWithText("Not now").assertExists()
+            onNodeWithText("Settings").assertDoesNotExist()
+        }
+        useUnconfirmedAddress()
+        runComposeUiTest {
+            showWindow()
+            onNodeWithText("Check your inbox").assertExists()
+            onNodeWithText("Settings").assertDoesNotExist()
+        }
+    }
+
 
     private fun useGoogle() {
         accountService = FakeAccountService(canSignInWithGoogle = true)

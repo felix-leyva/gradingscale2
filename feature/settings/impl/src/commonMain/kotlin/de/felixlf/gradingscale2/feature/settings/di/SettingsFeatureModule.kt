@@ -20,7 +20,9 @@ import org.koin.plugin.module.dsl.viewModel
 val settingsFeatureModule = module {
     factory { create(::provideSettingsUIModel) } bind SettingsUIModel::class
     viewModel<SettingsViewModel>()
-    single<SettingsWindowEntry> { SettingsWindowEntry { onDismiss -> SettingsWindow(onDismiss = onDismiss) } }
+    single<SettingsWindowEntry> {
+        SettingsWindowEntry { onDismiss, accountRow -> SettingsWindow(onDismiss = onDismiss, accountRow = accountRow) }
+    }
 }
 
 /** The UIModel owns a main-immediate scope that its ViewModel cancels. */
