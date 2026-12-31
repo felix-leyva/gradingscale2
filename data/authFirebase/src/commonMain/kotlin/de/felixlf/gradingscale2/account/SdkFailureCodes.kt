@@ -11,8 +11,11 @@ internal object SdkFailureCodes {
     /** A call which needs a user found none. */
     const val NO_USER = "no-current-user"
 
-    /** Our own code for a dialog that the teacher closed; the web SDK has its own. */
+    /** Our own code for a page which the teacher left without an answer; the web has others. */
     const val CANCELLED = "cancelled"
+
+    /** Our own code for a device without a browser. */
+    const val BROWSER_NOT_OPENED = "browser-not-opened"
 
     /** The web and iOS SDKs say it also when the server knows no such user. */
     const val USER_MISMATCH = "user-mismatch"
@@ -53,9 +56,8 @@ internal object SdkFailureCodes {
         "token-expired",
     )
 
-    /** The last one is Android's for a browser tab which the teacher closed, and also for a device without a browser. */
-    private val cancelled =
-        setOf(CANCELLED, "popup-closed-by-user", "cancelled-popup-request", "user-cancelled", "web-context-canceled")
+    /** All but [CANCELLED] are spelled as the SDKs', but come from our own way to Google's page (#279). */
+    private val cancelled = setOf(CANCELLED, "popup-closed-by-user", "cancelled-popup-request", "user-cancelled")
 
     /** Adding or removing a way to sign in found it done already. */
     private val alreadyChanged = setOf("provider-already-linked", "no-such-provider")
@@ -85,6 +87,7 @@ internal object SdkFailureCodes {
     fun providerErrorOf(failure: SdkFailure): ProviderSignInError = when (failure.code) {
         in cancelled -> ProviderSignInError.Cancelled
         "popup-blocked" -> ProviderSignInError.PopupBlocked
+        BROWSER_NOT_OPENED -> ProviderSignInError.BrowserNotOpened
         OTHER_SIGN_IN -> ProviderSignInError.EmailHasOtherSignIn(failure.email)
         else -> ProviderSignInError.Failed(withoutPasswordError(failure))
     }

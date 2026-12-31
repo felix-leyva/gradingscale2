@@ -37,7 +37,7 @@ internal class SdkAccountService(
     private val methods = SdkSignInMethods(gateway, state, calls)
 
     init {
-        // For an account from before, and for a sign-in which ends after its call did, as one in a browser tab can.
+        // For an account from before, and for a sign-in which ends after its call did.
         // Outside [calls]: a click on Google's button must not wait behind it on web.
         scope.launch {
             gateway.changes.collect {

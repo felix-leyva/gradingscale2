@@ -114,23 +114,32 @@ export const signInTexts = {
     },
 };
 
-/** The page to which Google sends its answer (/google-return.html). It does not name who asked: any page may have. */
+/**
+ * The page to which Google sends its answer (/google-return.html). It does not name who asked, as any page may have, but
+ * for the Android app, whose answer it can only pass on by opening it.
+ */
 export const returnTexts = {
     en: {
         documentTitle: 'Sign in with Google - GradingScale',
         oneMoment: 'One moment…',
+        appDoesNotOpen: 'If the app does not open by itself, tap the button.',
+        toApp: 'Back to GradingScale',
         canClose: 'You can close this window.',
         ended: 'This sign-in has ended. Close this window and start again.',
     },
     de: {
         documentTitle: 'Mit Google anmelden - GradingScale',
         oneMoment: 'Einen Moment…',
+        appDoesNotOpen: 'Wenn sich die App nicht von selbst öffnet, tippen Sie auf die Schaltfläche.',
+        toApp: 'Zurück zu GradingScale',
         canClose: 'Sie können dieses Fenster schließen.',
         ended: 'Diese Anmeldung ist nicht mehr gültig. Schließen Sie dieses Fenster und starten Sie erneut.',
     },
     es: {
         documentTitle: 'Iniciar sesión con Google - GradingScale',
         oneMoment: 'Un momento…',
+        appDoesNotOpen: 'Si la app no se abre sola, toca el botón.',
+        toApp: 'Volver a GradingScale',
         canClose: 'Ya puedes cerrar esta ventana.',
         ended: 'Este inicio de sesión ya no es válido. Cierra esta ventana y vuelve a empezar.',
     },

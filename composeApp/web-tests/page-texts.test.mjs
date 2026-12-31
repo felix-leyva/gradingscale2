@@ -63,7 +63,7 @@ test('no page shows a text of one language before its script runs', () => {
     for (const page of ['desktop-signin.html', 'google-return.html']) {
         const html = read(page);
         const shown = html.slice(html.indexOf('<body>'))
-            .replace(/<!--[\s\S]*?-->|<noscript>[\s\S]*?<\/noscript>|<div id="without-texts" hidden>[\s\S]*?<\/div>/g, '');
+            .replace(/<!--[\s\S]*?-->|<noscript>[\s\S]*?<\/noscript>|<div id="without-texts" hidden>[\s\S]*?<\/div>|<button [^>]*hidden>GradingScale<\/button>/g, '');
 
         assert.equal(shown.replace(/<[^>]*>/g, ' ').trim(), 'GradingScale', page);
         assert.match(html, /<title>GradingScale<\/title>/, page);
