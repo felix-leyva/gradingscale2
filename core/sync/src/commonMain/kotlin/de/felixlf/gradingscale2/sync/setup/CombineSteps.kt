@@ -8,14 +8,25 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Turns what becomes of the units into steps: what differs from [local] is written parents first, what is gone is removed
- * children first, and then what the account is known to have is recorded.
+ * children first, and then what the account is known to have is recorded. A row that only stands elsewhere in its list becomes
+ * the account's, here because the ids and references are final only after the settling.
  */
 internal class CombineSteps(private val local: LocalContent, private val account: AccountContent) {
     fun of(changes: List<UnitChange>): ImmutableList<CombineStep> {
         val removed = changes.flatMap { it.removed }.toSet()
-        val after = local.rowsByKey.filterKeys { it !in removed } + changes.flatMap { it.put }.associateBy { it.key }
+        val settled = local.rowsByKey.filterKeys { it !in removed } + changes.flatMap { it.put }.associateBy { it.key }
+        val after = settled.mapValues { (_, item) -> atPlaceOfAccount(item) }
         val storedAfter = local.storedKeys.filter { it !in removed }.toSet() + after.keys
         return (writes(after) + removals(storedAfter) + knows(storedAfter, after, changes)).toImmutableList()
+    }
+
+    /**
+     * Only so it is known: else this device would send its own over what another one changes before the first pull here.
+     * [RubricSettling] does it for the rubrics, as one that cannot be rewritten must stay as it is.
+     */
+    private fun atPlaceOfAccount(mine: SyncItem): SyncItem {
+        val theirs = account.item(mine.key)?.takeUnless { mine is SyncItem.Rubric } ?: return mine
+        return if (mine.hasContentOf(theirs)) theirs else mine
     }
 
     private fun writes(after: Map<RowKey, SyncItem>): List<CombineStep> = after.values

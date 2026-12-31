@@ -96,6 +96,19 @@ internal object SetupFixtures {
     fun cell(evaluationId: String, studentId: String, criterionId: String, levelKey: String, exact: Double? = null) =
         SyncItem.CriterionGrade(evaluationId, studentId, criterionId, levelKey, exact)
 
+    /** This row in another place of its list. A cell has none. */
+    fun SyncItem.at(place: Long): SyncItem = when (this) {
+        is SyncItem.GradeScale -> copy(sortKey = place)
+        is SyncItem.Grade -> copy(sortKey = place)
+        is SyncItem.Rubric -> copy(sortKey = place)
+        is SyncItem.SchoolClass -> copy(sortKey = place)
+        is SyncItem.Student -> copy(sortKey = place)
+        is SyncItem.ClassMember -> copy(position = place.toInt())
+        is SyncItem.Evaluation -> copy(sortKey = place)
+        is SyncItem.RosterRow -> copy(position = place.toInt())
+        is SyncItem.CriterionGrade -> this
+    }
+
     fun key(collection: SyncCollectionType, vararg ids: String) = RowKey(collection, ids.toList().toImmutableList())
 
     fun damaged(id: String, scaleId: String, vararg leaves: String) =

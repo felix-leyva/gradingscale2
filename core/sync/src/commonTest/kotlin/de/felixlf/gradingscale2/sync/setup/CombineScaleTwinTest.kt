@@ -101,6 +101,17 @@ class CombineScaleTwinTest {
         assertEquals(setOf(scaleKey("m")), run.knownDeleted())
     }
 
+    /** A known limit: the scale could become "t", but a grade left behind under its key makes a copy, equal or not to one there. */
+    @Test
+    fun a_scale_with_another_grade_below_its_missing_header_is_copied_instead_of_being_paired() {
+        val leftBehind = scale("m", g("Good", 0.7)).last()
+        val run = PlanRun.of(local(sameScale("m")), account(leftBehind, sameScale("t")))
+
+        assertEquals(listOf("Good" to 0.5, "Bad" to 0.0), run.all<SyncItem.Grade>().map { it.name to it.percentage })
+        assertTrue(run.scales().single() !in listOf("m", "t"))
+        assertTrue(run.known.isEmpty())
+    }
+
     @Test
     fun a_scale_that_a_damaged_rubric_uses_is_not_paired() {
         val here = local(sameScale("m"), damaged = listOf(damaged("d", "m", "d-c")))

@@ -98,9 +98,15 @@ internal class ScaleSettling(
         return if (isSame || unit.id in local.pinnedScaleIds) keep() else copies.copy(unit)
     }
 
-    /** Grades left behind below a scale that is gone there: the first pull would put them into the one that stays here. */
-    private fun hasOtherGradesOnAccount(unit: ScaleUnit): Boolean =
-        accountGrades[unit.id].orEmpty().any { it.key !in unit.keys }
+    /**
+     * Grades left behind below a scale that is gone there: one more would join the scale that stays here, and one that
+     * differs would be written over. One that only this device has is no difference, or a scale which the account deleted
+     * would not come back under its key.
+     */
+    private fun hasOtherGradesOnAccount(unit: ScaleUnit): Boolean {
+        val mine = unit.content().grades
+        return accountGrades[unit.id].orEmpty().any { GradeContent.of(it) !in mine }
+    }
 
     private fun keep(known: List<RowKey> = emptyList()): SettledScale =
         SettledScale(UnitChange(known = known.toImmutableList()))

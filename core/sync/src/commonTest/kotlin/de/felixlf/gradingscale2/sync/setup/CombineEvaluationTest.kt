@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.newer
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.at
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.cell
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.damaged
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.evaluation
@@ -86,6 +87,26 @@ class CombineEvaluationTest {
 
         assertTrue(run.written.isEmpty() && run.removed.isEmpty())
         assertEquals(setOf(rubric.key), run.knownAlive())
+    }
+
+    /** Only after the rubrics are settled do the two agree. */
+    @Test
+    fun an_evaluation_whose_rubric_became_the_accounts_takes_its_place() {
+        val mine = listOf(rubric("r", "s", name = "Shared", share = "x"), evaluation("d", "r"), rows.first().at(3), rows.drop(1))
+        val theirs = listOf(
+            rubric("t", "s", name = "Shared", share = "x"),
+            evaluation("e", "t").at(8),
+            cell("e", "p", "t-content", "s-1"),
+        )
+        val run = PlanRun.of(local(mine, people), account(theirs))
+
+        assertEquals(theirs[1], run.all<SyncItem.Evaluation>().single { it.id == "e" })
+        assertEquals(evaluation("d", "t"), run.all<SyncItem.Evaluation>().single { it.id == "d" })
+        assertEquals(
+            listOf(cell("e", "p", "t-content", "s-1"), cell("e", "q", "t-style", "s-2", exact = 0.5)),
+            run.all<SyncItem.CriterionGrade>(),
+        )
+        assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
     }
 
     @Test

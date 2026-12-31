@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.BUILT_IN
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.OTHER_BUILT_IN
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.at
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.builtIn
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.cell
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.damaged
@@ -152,13 +153,19 @@ class CombineScaleTest {
         assertEquals(rows.map { it.key }.toSet(), run.knownAlive())
     }
 
-    /** The place in the list is no content: nothing is copied, and the row which differs in it is sent by the engine. */
+    /** The place in the list is no content: nothing is copied, and the row which differs in it becomes the account's. */
     @Test
     fun rule_4_another_place_in_the_list_is_no_other_scale() {
-        val run = PlanRun.of(local(scale("s", g("1", 0.9), sortKey = 3)), account(scale("s", g("1", 0.9), sortKey = 8)))
+        val mine = scale("s", g("1", 0.9), g("2", 0.0), sortKey = 3)
+        val theirs = listOf(mine[0].at(8), mine[1], mine[2].at(7))
 
-        assertTrue(run.written.isEmpty() && run.removed.isEmpty())
-        assertEquals(setOf(gradeKey("s-1")), run.knownAlive())
+        listOf(emptyList(), listOf(damaged("d", "s", "d-c"))).forEach { damaged ->
+            val run = PlanRun.of(local(mine, damaged = damaged), account(theirs))
+
+            assertEquals(listOf(theirs[0], theirs[2]), run.written)
+            assertTrue(run.removed.isEmpty())
+            assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
+        }
     }
 
     @Test
@@ -170,6 +177,17 @@ class CombineScaleTest {
         // The third grade is not here: known as alive, the engine's repair deletes it for all devices.
         assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
         assertNull(run.row(gradeKey("$BUILT_IN-3")))
+    }
+
+    @Test
+    fun rule_5_an_equal_grade_takes_the_accounts_place_and_the_changed_one_stays() {
+        val mine = scale(BUILT_IN, g("1", 0.95), g("2", 0.5), g("6", 0.0), name = "Shipped $BUILT_IN")
+        val run = PlanRun.of(local(mine[0], mine[1].at(4), mine[2].at(5), mine[3]), account(builtIn()))
+
+        assertEquals(listOf(builtIn()[2]), run.written)
+        assertEquals(mine[1].at(4), run.row(gradeKey("$BUILT_IN-1")))
+        assertTrue(run.removed.isEmpty())
+        assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
     }
 
     /** Changed here, with the third grade removed. */
@@ -427,11 +445,12 @@ class CombineScaleTest {
     fun a_scale_of_a_damaged_rubric_stays_although_the_account_has_other_grades_below_a_header_that_is_gone() {
         val mine = scale("s", g("1", 0.9))
         val here = local(mine, damaged = listOf(damaged("d", "s", "d-c")))
-        val leftBehind = scale("s", g("1", 0.9), g("2", 0.0)).last()
+        val leftBehind = listOf(scale("s", g("1", 0.9), g("2", 0.0)).last(), scale("s", g("1", 0.7)).last())
 
-        listOf(account(tombstone(mine[0].key), leftBehind), account(leftBehind)).forEach {
+        leftBehind.flatMap { listOf(account(tombstone(mine[0].key), it), account(it)) }.forEach {
             val run = PlanRun.of(here, it)
             assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+            assertTrue(run.knownAlive().isEmpty())
         }
     }
 
@@ -527,6 +546,39 @@ class CombineScaleTest {
         val known = PlanRun.of(local(inUse, rubric("r", "s")), account(deleted, inUse.last()))
         assertTrue(known.removed.isEmpty())
         assertEquals(inUse.dropLast(1).map { it.key }.toSet(), known.knownDeleted())
+    }
+
+    /** The value of the other device, where the header is only missing or a third device brings the scale back. */
+    @Test
+    fun a_grade_that_differs_below_a_header_that_is_gone_is_not_written_over() {
+        val grade = inUse[2] as SyncItem.Grade
+        val leftBehind = listOf(
+            grade.copy(percentage = 0.6),
+            grade.copy(name = "Renamed"),
+            newer(grade.copy(percentage = 0.6)),
+            listOf(inUse[1], grade.copy(percentage = 0.6)),
+        )
+
+        leftBehind.forEach { theirs ->
+            assertMovesAway(inUse, tombstone(scaleKey("s")), theirs)
+            assertMovesAway(inUse, theirs)
+        }
+    }
+
+    @Test
+    fun an_equal_grade_below_a_header_that_is_gone_keeps_the_scale() = listOf(inUse[2], inUse[2].at(7)).forEach { theirs ->
+        val here = local(inUse, rubric("r", "s"))
+        val deleted = PlanRun.of(here, account(tombstone(scaleKey("s")), theirs))
+        val missing = PlanRun.of(here, account(theirs))
+
+        listOf(deleted, missing).forEach { run ->
+            assertEquals(setOf("s"), run.scales())
+            assertTrue(run.removed.isEmpty())
+            assertEquals(theirs, run.row(theirs.key))
+            assertEquals(setOf(theirs.key), run.knownAlive())
+        }
+        assertEquals(setOf(scaleKey("s")), deleted.knownDeleted())
+        assertTrue(missing.knownDeleted().isEmpty())
     }
 
     @Test

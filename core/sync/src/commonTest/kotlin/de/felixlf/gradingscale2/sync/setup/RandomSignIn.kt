@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.at
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.random.Random
@@ -16,6 +17,9 @@ import kotlin.random.Random
  * twice, and the preinstalled example, on each side in some language, changed or not, used or not. References hold on each side,
  * as in a database.
  *
+ * Every row stands in a place of its own on each side, and the account can have grades left behind below a scale that it
+ * deleted or never had.
+ *
  * Not generated: levels of a deleted scale and rows whose key cannot be named (the tests of the rules have them), and an
  * scale of the account which a damaged rubric here uses and which cannot even be decoded. The latter stays under its key and
  * meets the account's grades: the known limit in `core/sync/AGENTS.md`.
@@ -25,6 +29,9 @@ internal class RandomSignIn(seed: Int) {
 
     /** Of its own, so that these draws change nothing else in the case of a seed. */
     private val places = Random(seed.inv())
+
+    /** As [places], for what is done to a side once it is complete. */
+    private val afterwards = Random(seed + 1_000_000)
     private val scales: List<List<SyncItem>> =
         listOf(SetupFixtures.builtIn(), SetupFixtures.builtIn(SetupFixtures.OTHER_BUILT_IN)) +
             (1..random.nextInt(0, 3)).map { n -> newScale("s$n") }
@@ -151,7 +158,7 @@ internal class RandomSignIn(seed: Int) {
         } + classes + pupils + classes.flatMap { school -> pupils.filter { chance(50) }.map { SetupFixtures.member(school.id, it.id) } } +
             keptEvaluations.flatten()
         val damaged = keptRubrics.filter { it.rubric.id in damagedIds }.map { SetupFixtures.storedRubricOf(it) }
-        return RandomSide(rows, damaged)
+        return RandomSide(placed(rows), damaged)
     }
 
     private fun accountSide(): RandomSide {
@@ -177,7 +184,25 @@ internal class RandomSignIn(seed: Int) {
         val unreadable = unreadableKeys(rows + twins) - pinned
         val malformed = unreadable.filter { chance(40) }.toSet()
         val newer = unreadable - malformed + pinned.filter { chance(40) }
-        return RandomSide(rows + twins, deleted = deleted, newer = newer, malformed = malformed)
+        val leftBehind = gradesLeftBehind(rows, deleted.toSet())
+        return RandomSide(placed(rows + twins + leftBehind), deleted = deleted, newer = newer, malformed = malformed)
+    }
+
+    /** The rubrics have got their place in [installed]. */
+    private fun placed(rows: List<SyncItem>): List<SyncItem> =
+        rows.map { if (it is SyncItem.Rubric) it else it.at(afterwards.nextLong(3)) }
+
+    /**
+     * Grades with another percentage below a scale of which the account has no row in [rows], as another device can leave
+     * them. Not below one that a damaged rubric here uses: it cannot move, the known limit.
+     */
+    private fun gradesLeftBehind(rows: List<SyncItem>, deleted: Set<RowKey>): List<SyncItem> {
+        val present = rows.filterIsInstance<SyncItem.GradeScale>().map { it.id } + local.damaged.map { it.gradeScaleId }
+        return scales.filterNot { (it.first() as SyncItem.GradeScale).id in present }
+            .flatten()
+            .filterIsInstance<SyncItem.Grade>()
+            .filter { it.key !in deleted && afterwards.nextInt(100) < 90 }
+            .map { it.copy(percentage = 0.7) }
     }
 
     /** Most accounts can be read as a whole. */
