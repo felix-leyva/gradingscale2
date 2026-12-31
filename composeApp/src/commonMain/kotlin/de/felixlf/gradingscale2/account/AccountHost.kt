@@ -29,7 +29,8 @@ import kotlin.time.Duration
  * because drawing one creates the AccountService. On: it also hosts the account windows, above the navigation, so that a
  * running call survives a change of tab or window size. [leaveScreens] (before the data is removed) and
  * [closeScreens] (before the first sync) return when no screen can write any more.
- * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed. The settings lead to the account and close first ([onCloseSettings]).
+ * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed. The settings lead to the account and close
+ * first ([onCloseSettings]).
  * While [isSettingsOpen], no window opens by itself over them.
  */
 @Composable

@@ -20,7 +20,10 @@ import kotlinx.collections.immutable.persistentListOf
 import java.util.Locale
 import kotlin.test.Test
 
-/** The header with "?" and gear on phones, mostly in German (#396), also with the mark of the account (#446); renders only when PREVIEW_OUTPUT_DIR is set. */
+/**
+ * The header with "?" and gear on phones, mostly in German (#396), also with the mark of the account (#446); renders only
+ * when PREVIEW_OUTPUT_DIR is set.
+ */
 class CalculatorHeaderSettingsRenderTest {
     private data class Render(
         val widthDp: Int,

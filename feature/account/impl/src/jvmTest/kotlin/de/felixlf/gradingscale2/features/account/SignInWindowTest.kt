@@ -303,7 +303,6 @@ class SignInWindowTest {
         }
     }
 
-
     private fun useGoogle() {
         accountService = FakeAccountService(canSignInWithGoogle = true)
     }

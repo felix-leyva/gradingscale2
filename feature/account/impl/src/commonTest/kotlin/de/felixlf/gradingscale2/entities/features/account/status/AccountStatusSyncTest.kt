@@ -23,7 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** What sync adds to the account button and the notice. */
+/** What sync adds to the mark on the gear, the row in the settings and the notice. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountStatusSyncTest {
     private val sync = FakeSyncService(SyncPhase.Synced)

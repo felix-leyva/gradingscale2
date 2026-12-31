@@ -202,6 +202,17 @@ class AccountPanelWindowTest {
     }
 
     @Test
+    fun theQuestionBeforeSigningOut_hidesTheLinkRows() = runComposeUiTest {
+        showPanel()
+        val links = listOf("Ways to sign in", "My shared items")
+        links.forEach { onNodeWithText(it).assertExists() }
+
+        tap("Sign out of this device")
+
+        links.forEach { onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    @Test
     fun whereTheSignInWindowBelongs_nothingIsDrawnAndItIsAskedFor() = runComposeUiTest {
         service.session.value = AccountSession.SignedOut
 

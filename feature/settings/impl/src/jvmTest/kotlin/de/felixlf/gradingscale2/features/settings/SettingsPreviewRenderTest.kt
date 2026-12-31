@@ -26,7 +26,10 @@ import org.jetbrains.compose.resources.stringResource
 import java.util.Locale
 import kotlin.test.Test
 
-/** PNGs of the settings for the pull request (#397, #398), also with the row of the account (#446); renders only when PREVIEW_OUTPUT_DIR is set. */
+/**
+ * PNGs of the settings for the pull request (#397, #398), also with the row of the account (#446); renders only when
+ * PREVIEW_OUTPUT_DIR is set.
+ */
 class SettingsPreviewRenderTest {
     private data class Render(
         val layout: AdaptiveLayout,
