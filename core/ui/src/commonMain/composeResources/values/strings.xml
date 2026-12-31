@@ -1442,10 +1442,6 @@
     <string name="shared_back">Back</string>
     <string name="shared_find_title">Find shared rubrics</string>
     <string name="shared_find_body">See what other teachers share</string>
-    <plurals name="shared_rubric_count">
-        <item quantity="one">%1$d shared rubric</item>
-        <item quantity="other">%1$d shared rubrics</item>
-    </plurals>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d grade</item>
         <item quantity="other">%1$d grades</item>

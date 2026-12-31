@@ -35,7 +35,10 @@ internal fun SharedListPane(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "filters") { SharedFilters(state, layout, callbacks) }
-        if (state.part == ImportPart.GradeScales) officialSection(state.official, callbacks)
+        when (state.part) {
+            ImportPart.GradeScales -> officialSection(state.official, callbacks)
+            ImportPart.Rubrics -> exampleSection(state.examples, callbacks)
+        }
         sharedSection(state, callbacks)
         item(key = "note") {
             Text(

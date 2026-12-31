@@ -25,12 +25,18 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 
 ### Example rubrics (#350)
-- Screen in `features/import/examples/`, state in `entities/features/examples/`. `PublicImportScreen` is stateless: it composes only the part of `ImportPlace` in view, so the examples are asked for when that part first shows. `SharedImportScreen` does not show them yet. Both screens use the part selector `ImportPartSelector`, which stacks the parts where a word would break in a segment (German, large text). The public screen also stacks where the check would lose its place beside the word; the shared one only where the word itself would break (#421).
+- Screen in `features/import/examples/`, state in `entities/features/examples/`. `PublicImportScreen` is stateless: it composes only the part of `ImportPlace` in view, so the examples are asked for when that part first shows. `SharedImportScreen` lists them too (below); both open `ExampleRubricModal`, which also passes the finished import on. Both screens use the part selector `ImportPartSelector`, which stacks the parts where a word would break in a segment (German, large text). The public screen also stacks where the check would lose its place beside the word; the shared one only where the word itself would break (#421).
 - `ExampleRubricsUIModel` (plain flows) asks `ExampleRubricApi` in the language of `AppLanguage`. Nothing stored on the server is `Empty`, any error is `Failed`; both offer Retry.
 - The preview names the scale of the copy: the last selected one, else the first. The import takes the one shown (`ImportExampleRubricUseCase` refuses it when it is gone). One import runs at a time.
 - An import has no snackbar: `Imported` goes to `onOpenCopy`, and the editor with the new rubric is the confirmation. It is not sent when the preview was closed meanwhile; the copy is then in the list.
 - "Not official" (`ExampleRubricNotice`, `:core:ui`) and `PrivacyPolicyLink` must stay. No help marks and no "?" in this part.
 - On a phone on its side the part selector takes a row from the scale list, so it drops its margin there.
+
+### Example rubrics beside shared ones (#395)
+- `ExampleRubricsHost` gives `SharedImportScreen` the examples and their modal. It collects them only while the Rubrics part is in view, so the scales part asks for nothing.
+- `exampleSection` stands above "Shared by teachers", as "Official" does in the other part. `Empty` (none on the server, or none for the search: `ExampleListState.matching`) shows no section. The country does not filter them.
+- "Nothing found" shows only if `SharedScreenState.mayHaveOwnOffer` is false: no match in the official scales or the examples of this part, and none still loading or failed.
+- They are not what teachers shared: no sharing rules, no report, hide or block, no "Open mine". The preview is the modal on a wide window too, not the side pane.
 
 ### Shared scales and rubrics (#128)
 - Screen in `features/import/shared/`, state in `entities/features/shared/`: `SharedImportUIModel` (plain flows) reads the `SharedCatalog` port. The old UIModel still loads the public scales and runs their import dialog.
