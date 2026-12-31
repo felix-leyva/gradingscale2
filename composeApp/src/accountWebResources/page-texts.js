@@ -113,3 +113,25 @@ export const signInTexts = {
         unexpectedStartAgain: 'Algo ha salido mal. Vuelve a empezar en la app.',
     },
 };
+
+/** The page to which Google sends its answer (/google-return.html). It does not name who asked: any page may have. */
+export const returnTexts = {
+    en: {
+        documentTitle: 'Sign in with Google - GradingScale',
+        oneMoment: 'One moment…',
+        canClose: 'You can close this window.',
+        ended: 'This sign-in has ended. Close this window and start again.',
+    },
+    de: {
+        documentTitle: 'Mit Google anmelden - GradingScale',
+        oneMoment: 'Einen Moment…',
+        canClose: 'Sie können dieses Fenster schließen.',
+        ended: 'Diese Anmeldung ist beendet. Schließen Sie dieses Fenster und starten Sie erneut.',
+    },
+    es: {
+        documentTitle: 'Iniciar sesión con Google - GradingScale',
+        oneMoment: 'Un momento…',
+        canClose: 'Ya puedes cerrar esta ventana.',
+        ended: 'Este inicio de sesión ha terminado. Cierra esta ventana y vuelve a empezar.',
+    },
+};
