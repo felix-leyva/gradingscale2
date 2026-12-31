@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_calculator
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_done_title
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_elsewhere_body
-import de.felixlf.gradingscale2.core.ui.resources.account_delete_elsewhere_calculator
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_elsewhere_continue
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_elsewhere_keep
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_elsewhere_remove
@@ -79,7 +79,7 @@ private fun KeepOrRemove(uiState: DeleteAccountUIState, onChoose: (removes: Bool
 private fun removalText(uiState: DeleteAccountUIState): String = listOfNotNull(
     uiState.overview.countsText()?.let { stringResource(Res.string.account_delete_elsewhere_remove_counts, it) }
         ?: stringResource(Res.string.account_delete_elsewhere_remove),
-    stringResource(Res.string.account_delete_elsewhere_calculator),
+    stringResource(Res.string.account_delete_calculator),
     if (uiState.overview?.hasOldAppData == true) stringResource(Res.string.account_panel_loss_old_app) else null,
 ).joinToString(" ")
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_calculator
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_keep_body
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_keep_title
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_other_data
@@ -50,13 +51,14 @@ internal fun LocalDataChoice(uiState: DeleteAccountUIState, saysCounts: Boolean,
     }
 }
 
+/** The calculator is in no list and in no number, and so is the data of the previous app. */
 @Composable
 private fun removalText(uiState: DeleteAccountUIState, saysCounts: Boolean): String {
     val removal = uiState.overview.countsText()?.takeIf { saysCounts }
         ?.let { stringResource(Res.string.account_delete_remove_body_counts, it) }
         ?: stringResource(Res.string.account_delete_remove_body)
     val oldAppData = if (uiState.overview?.hasOldAppData == true) stringResource(Res.string.account_panel_loss_old_app) else null
-    return listOfNotNull(removal, oldAppData).joinToString(" ")
+    return listOfNotNull(removal, stringResource(Res.string.account_delete_calculator), oldAppData).joinToString(" ")
 }
 
 @Preview(widthDp = 390)
