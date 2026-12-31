@@ -63,6 +63,10 @@ What comes back is the account as it was in the backup, **plus what a device had
 after the backup are undone. Rows that the backup has below a deleted parent, and grades whose criterion its rubric does
 not have, are deleted: `check` counts them.
 
+One exception: a rubric or a class that is deleted in the backup, while an evaluation there still uses it, comes back with
+the evaluation and its grades. A deleted rubric or class keeps its content on the server for that. `check` does not count it
+as a row of the backup. If the content is missing, the evaluation is deleted like the other rows below a deleted parent.
+
 Not everything unsent is used as it is:
 
 - A grade for an evaluation or a student that the backup does not have is not used. "What sync changed" on that device

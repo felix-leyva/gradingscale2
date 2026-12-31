@@ -13,7 +13,8 @@ class OldCopyConvergenceTest {
 
     /** About half of what the default seeds did when this was written, as in [RandomConvergenceTest]. */
     private val minimums = mapOf(
-        Tally.RESET_UNSENT to 190,
+        Tally.RESET_UNSENT to 200,
+        Tally.RUBRIC_BACK to 4,
         Tally.BOTH_UNSENT to 50,
         Tally.LIVING_END to 60,
         Tally.nameOf(Fault.LOST_ANSWER) to 18,

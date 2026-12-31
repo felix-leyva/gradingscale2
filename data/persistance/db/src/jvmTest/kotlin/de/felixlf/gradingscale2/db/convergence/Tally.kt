@@ -24,6 +24,7 @@ internal class Tally {
         const val LIVING_END = "seeds that end with grades, evaluations and members"
         const val SET_ASIDE = "outcome: grades set aside"
         const val CLASS_BACK = "outcome: class came back"
+        const val RUBRIC_BACK = "outcome: deleted rubric came back"
         const val COMBINED = "outcome: rubric combined"
         const val RESTORE_DELETED = "seeds whose restore deleted rows"
         const val RESTORE_REVIVED = "seeds whose restore brought deleted rows back"

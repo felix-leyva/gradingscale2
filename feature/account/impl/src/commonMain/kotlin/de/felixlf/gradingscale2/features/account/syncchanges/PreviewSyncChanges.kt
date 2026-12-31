@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -63,6 +64,11 @@ internal fun previewScaleGone(id: Long, isScaleLocked: Boolean): SyncNotice.Scal
     val device = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
     val rubricName = if (isScaleLocked) "Lab report" else "Presentation"
     return SyncNotice.ScaleGone(id, previewRowKey(SyncCollectionType.Rubrics, rubricName), device, rubricName, isScaleLocked)
+}
+
+internal fun previewRubricBack(id: Long, deleted: DeletedWhere): SyncNotice.RubricIsBack {
+    val device = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
+    return SyncNotice.RubricIsBack(id, previewRowKey(SyncCollectionType.Rubrics, "b"), device, "Oral exam", "Reading test", deleted)
 }
 
 internal fun previewRowKey(collection: SyncCollectionType, id: String): RowKey =

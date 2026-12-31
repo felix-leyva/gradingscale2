@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.sync.store
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import de.felixlf.gradingscale2.SyncReconcileQueries
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
@@ -40,6 +41,10 @@ internal class SqlStoredRelations(private val queries: SyncReconcileQueries) : S
         queries.selectEvaluationsOfClass(classId).awaitAsList()
             .map { RowKey(SyncCollectionType.Evaluations, persistentListOf(it)) }
             .toImmutableList()
+
+    override suspend fun firstEvaluationWith(rubricId: String): RowKey? =
+        queries.selectFirstEvaluationOfRubric(rubricId).awaitAsOneOrNull()
+            ?.let { RowKey(SyncCollectionType.Evaluations, persistentListOf(it)) }
 
     override suspend fun nextRosterPosition(evaluationId: String): Int =
         queries.selectNextRosterPosition(evaluationId).awaitAsOne().toInt()

@@ -68,6 +68,7 @@ internal class FakeSyncNotices(vararg initial: SyncNotice) : SyncNotices {
         is SyncNotice.GradesSetAside -> if (id in ids) SyncNotice.GradesSetAside(id, subject, device, rubricName, grades, true) else this
         is SyncNotice.DeletedElsewhere -> takeUnless { id in ids }
         is SyncNotice.ClassIsBack -> takeUnless { id in ids }
+        is SyncNotice.RubricIsBack -> takeUnless { id in ids }
         is SyncNotice.RubricCombined -> takeUnless { id in ids }
         is SyncNotice.LevelsGone -> takeUnless { id in ids }
         is SyncNotice.ScaleGone -> takeUnless { id in ids }

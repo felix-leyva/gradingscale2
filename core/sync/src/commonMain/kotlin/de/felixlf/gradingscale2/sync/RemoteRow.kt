@@ -34,7 +34,7 @@ internal class RemoteRow private constructor(
 
     companion object {
         /** Nobody's name, so a notice says "another device". The restore script signs its rows the same way. */
-        private const val NO_DEVICE = "restore"
+        const val NO_DEVICE = "restore"
 
         /** Stands for the tombstone that the server does not have. */
         fun missing(rowKey: String, key: RowKey) = RemoteRow(

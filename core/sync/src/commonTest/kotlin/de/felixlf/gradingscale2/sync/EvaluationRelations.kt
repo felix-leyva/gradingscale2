@@ -8,6 +8,8 @@ import kotlinx.collections.immutable.ImmutableList
 internal class EvaluationRelations(private val evaluations: ImmutableList<RowKey>) : StoredRelations {
     override suspend fun evaluationsOf(classId: String): ImmutableList<RowKey> = evaluations
 
+    override suspend fun firstEvaluationWith(rubricId: String) = error("not read")
+
     override suspend fun rubricsWithoutLevelsOf(scaleId: String) = error("not read")
 
     override suspend fun rubricsOf(scaleId: String) = error("not read")

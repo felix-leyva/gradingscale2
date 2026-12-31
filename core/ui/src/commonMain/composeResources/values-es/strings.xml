@@ -1478,6 +1478,11 @@
     <string name="sync_changes_class_back_unnamed">Ha vuelto una clase</string>
     <string name="sync_changes_class_deleted_here">Se eliminó en este dispositivo, pero %1$s en %2$s la usa.</string>
     <string name="sync_changes_class_deleted_there">Se eliminó en %1$s, pero %2$s en este dispositivo la usa.</string>
+    <string name="sync_changes_rubric_back_title">%1$s ha vuelto</string>
+    <string name="sync_changes_rubric_back_unnamed">Ha vuelto una rúbrica</string>
+    <string name="sync_changes_rubric_deleted_here">Se eliminó en este dispositivo, pero %1$s en %2$s la usa.</string>
+    <string name="sync_changes_rubric_deleted_there">Se eliminó en %1$s, pero %2$s en este dispositivo la usa.</string>
+    <string name="sync_changes_rubric_deleted_somewhere">Se eliminó, pero %1$s en %2$s la usa.</string>
     <string name="sync_changes_not_uploaded_title">No se pudo subir %1$s</string>
     <string name="sync_changes_not_uploaded_safe">Está a salvo en este dispositivo.</string>
     <string name="sync_changes_others_synced">Los demás cambios se sincronizaron.</string>

@@ -62,4 +62,14 @@ class SyncGoldenFilesTest {
         assertEquals(SyncFixtures.schoolClass.right(), read?.content)
         assertEquals(1_782_500_100_000, read?.deletedAt)
     }
+
+    @Test
+    fun a_rubric_tombstone_still_holds_the_rubric() {
+        val (rowKey, row) = golden("rubrics-tombstone")
+
+        val read = SyncRowDecoder.decode(rowKey, row).getOrNull()
+
+        assertEquals(SyncFixtures.allItems.filterIsInstance<SyncItem.Rubric>().single().right(), read?.content)
+        assertEquals(1_782_500_100_000, read?.deletedAt)
+    }
 }

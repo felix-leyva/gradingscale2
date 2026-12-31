@@ -29,9 +29,11 @@ import de.felixlf.gradingscale2.core.ui.resources.sync_changes_open_class
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_see_grades
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_send_report
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_try_again
+import de.felixlf.gradingscale2.core.ui.resources.sync_set_aside_open_rubric
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesCommand
 import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.AppContact
 import org.jetbrains.compose.resources.pluralStringResource
@@ -47,6 +49,7 @@ internal fun SyncChangeRow(
     onCommand: (SyncChangesCommand) -> Unit = {},
     onSeeGrades: (SyncNotice.GradesSetAside) -> Unit = {},
     onOpenClass: (classId: String) -> Unit = {},
+    onOpenRubric: (rubricId: String) -> Unit = {},
     onSendReport: (SyncNotice.NotAccepted) -> Unit = {},
 ) {
     Column(modifier) {
@@ -63,7 +66,7 @@ internal fun SyncChangeRow(
                 SyncChangeWords(change, isAllElseSynced)
                 if (isAddressShown) NoMailText()
                 FlowRow(Modifier.offset(x = -BUTTON_TEXT_INSET)) {
-                    SyncChangeActions(change, onCommand, onSeeGrades, onOpenClass, onSendReport)
+                    SyncChangeActions(change, onCommand, onSeeGrades, onOpenClass, onOpenRubric, onSendReport)
                 }
             }
         }
@@ -107,6 +110,7 @@ private fun SyncChangeActions(
     onCommand: (SyncChangesCommand) -> Unit,
     onSeeGrades: (SyncNotice.GradesSetAside) -> Unit,
     onOpenClass: (classId: String) -> Unit,
+    onOpenRubric: (rubricId: String) -> Unit,
     onSendReport: (SyncNotice.NotAccepted) -> Unit,
 ) {
     // Also for a line which was confirmed: this is the only way to the grades.
@@ -118,6 +122,9 @@ private fun SyncChangeActions(
     when (val notice = change.notice) {
         is SyncNotice.ClassIsBack -> Action(stringResource(Res.string.sync_changes_open_class)) {
             onOpenClass(notice.subject.components.first())
+        }
+        is SyncNotice.RubricIsBack -> Action(stringResource(Res.string.sync_set_aside_open_rubric)) {
+            onOpenRubric(notice.subject.components.first())
         }
         is SyncNotice.NotAccepted -> {
             Action(stringResource(Res.string.sync_changes_try_again)) { onCommand(SyncChangesCommand.TryAgain(notice.subject)) }
@@ -157,6 +164,18 @@ private fun SyncChangeRowScaleGonePreview() = AppTheme(darkTheme = false) {
         Column {
             listOf(false, true).forEach { isLocked ->
                 SyncChangeRow(SyncChange(previewScaleGone(id = 1, isScaleLocked = isLocked)), isAllElseSynced = true)
+            }
+        }
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun SyncChangeRowRubricBackPreview() = AppTheme(darkTheme = true) {
+    Surface {
+        Column {
+            DeletedWhere.entries.forEach { deleted ->
+                SyncChangeRow(SyncChange(previewRubricBack(id = 1, deleted = deleted)), isAllElseSynced = true)
             }
         }
     }

@@ -31,24 +31,32 @@ internal class WaitingRows private constructor(
     /** Marked in this pass. The server still has them alive, but their children can go in the same batch. */
     private var deletedNow: PersistentSet<RowKey> = persistentSetOf()
 
+    private val parentsReturn = ParentsReturn(transaction, reader)
+
     /** The only ones that wait for a place; all other rows are parked for a fault of their own. */
     private val waitingKeys = entries.filter { it.reason == ParkReason.MISSING_PARENT }.map { it.rowKey }.toSet()
 
     /**
-     * Classes come back first, because their members would be taken for children of a deleted class. The others go parents first,
-     * so that a chain is done in one pass.
+     * Classes come back first, because their members would be taken for children of a deleted class, and with them the rubrics of
+     * their evaluations. Then the evaluations that miss only a rubric, and the others parents first, so that a chain is done in
+     * one pass.
      */
     suspend fun settle() {
-        waiting(SyncCollectionType.Evaluations).filter { actionFor(it) == WaitingRowAction.REVIVE_CLASS }
-            .groupBy { row -> row.item.parents.first { it.collection == SyncCollectionType.Classes } }
-            .forEach { (classKey, evaluations) -> repair { bringBack(classKey, evaluations) } }
+        val evaluations = waiting(SyncCollectionType.Evaluations)
+        parentsReturn.byMissingClass(returning()).forEach { (classKey, evaluations) -> repair { bringClassBack(classKey, evaluations) } }
+        parentsReturn.byOnlyMissingRubric(returning()).values.forEach { evaluations -> repair { bringBack(evaluations) } }
         SyncCollectionType.entries.flatMap(::waiting).forEach { settle(it) }
+        if (evaluations.isNotEmpty()) repair { parentsReturn.tellRubrics(evaluations) }
     }
+
+    /** Asked again for the rubrics: an evaluation whose class was refused a moment ago still misses it, and waits. */
+    private suspend fun returning(): List<WaitingRow> =
+        waiting(SyncCollectionType.Evaluations).filter { actionFor(it) == WaitingRowAction.REVIVE_PARENTS }
 
     private suspend fun settle(row: WaitingRow) = when (actionFor(row)) {
         WaitingRowAction.WAIT -> Unit
-        // It was refused a moment ago, and what belongs to the class waits with it
-        WaitingRowAction.REVIVE_CLASS -> Unit
+        // It was refused a moment ago, and what belongs to the evaluation waits with it
+        WaitingRowAction.REVIVE_PARENTS -> Unit
         WaitingRowAction.DELETE_ON_SERVER -> repair { deleteOnServer(row) }
         WaitingRowAction.SET_ASIDE -> repair {
             setAside(row.item as SyncItem.CriterionGrade, row.upsert.by)
@@ -79,18 +87,18 @@ internal class WaitingRows private constructor(
     }
 
     /** With the rosters of its evaluations, which name its members: later nobody would look for them. */
-    private suspend fun bringBack(classKey: RowKey, evaluations: List<WaitingRow>) {
-        transaction.rowWriter.write(checkNotNull(reader.contentOfClass(classKey)))
-        evaluations.forEach { takeOver(it) }
+    private suspend fun bringClassBack(classKey: RowKey, evaluations: List<WaitingRow>) {
+        bringBack(evaluations)
         val evaluationKeys = evaluations.map { it.key }.toSet()
         waiting(SyncCollectionType.RosterRows)
             .filter { row -> row.item.parents.any { it in evaluationKeys } && actionFor(row) == WaitingRowAction.APPLY }
             .forEach { takeOver(it) }
-        transaction.recordChanged(listOf(classKey))
-        val classReturn = ClassReturn(transaction)
-        classReturn.completeMembers(classKey)
-        val devices = evaluations.associate { it.key to it.upsert.by }
-        classReturn.tell(classKey, wasDeletedHere = true) { evaluationKey -> devices[evaluationKey] }
+        parentsReturn.completeClass(classKey, evaluations)
+    }
+
+    private suspend fun bringBack(evaluations: List<WaitingRow>) {
+        parentsReturn.bringBack(evaluations)
+        evaluations.forEach { takeOver(it) }
     }
 
     /** With capture off, like any row of the page: it is the server's version. */
@@ -138,7 +146,7 @@ internal class WaitingRows private constructor(
                 upserts,
                 shelf,
                 entries = transaction.parkedRows.all(),
-                reader = WaitingRowReader(transaction, transaction.wantedClasses()),
+                reader = WaitingRowReader(transaction, transaction.wantedParents()),
             )
     }
 }

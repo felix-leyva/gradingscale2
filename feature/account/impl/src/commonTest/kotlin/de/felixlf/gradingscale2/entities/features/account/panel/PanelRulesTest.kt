@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
 import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.features.account.panel.previewPanelExpired
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -105,6 +106,17 @@ class PanelRulesTest {
     @Test
     fun aDeletionWhichCostNothingHereIsNotAnEditOfBoth() {
         assertEquals(false, panelLookCardOf(changes(back(1), deleted(2, lostGrades = 0)), isSynced = false)?.isAboutOtherDevice)
+    }
+
+    /** A third device can have deleted a rubric that this one never touched. */
+    @Test
+    fun aRubricThatIsBackIsAnEditOfBothOnlyIfItIsKnownWhereItWasDeleted() {
+        val isAboutOtherDevice = DeletedWhere.entries.associateWith { deleted ->
+            val rubricBack = SyncNotice.RubricIsBack(2, rowKey, device = null, rubricName = "Oral", evaluationName = "Test", deleted)
+            panelLookCardOf(changes(back(1), rubricBack), isSynced = true)?.isAboutOtherDevice
+        }
+
+        assertEquals(mapOf(DeletedWhere.HERE to true, DeletedWhere.ELSEWHERE to true, DeletedWhere.UNKNOWN to false), isAboutOtherDevice)
     }
 
     @Test

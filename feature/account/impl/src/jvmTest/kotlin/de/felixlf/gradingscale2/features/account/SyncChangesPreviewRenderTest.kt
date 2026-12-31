@@ -25,11 +25,13 @@ import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.features.account.syncchanges.SetAsideContent
 import de.felixlf.gradingscale2.features.account.syncchanges.SetAsideDeleteContent
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
 import de.felixlf.gradingscale2.features.account.syncchanges.previewLevelsGone
 import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
+import de.felixlf.gradingscale2.features.account.syncchanges.previewRubricBack
 import de.felixlf.gradingscale2.features.account.syncchanges.previewScaleGone
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSetAside
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSyncChanges
@@ -40,6 +42,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.SidePanelSurface
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 
@@ -109,7 +112,27 @@ class SyncChangesPreviewRenderTest {
         ).toSyncChanges(),
     )
 
+    /** The three texts of a rubric that is back. */
+    private val rubricBack = SyncChangesUIState(
+        isLoaded = true,
+        changes = DeletedWhere.entries.mapIndexed { index, deleted -> previewRubricBack(id = 3L - index, deleted = deleted) }
+            .toImmutableList<SyncNotice>()
+            .toSyncChanges(),
+    )
+
+    /** The list of the design with a rubric that is back. */
+    private val listWithRubricBack = SyncChangesUIState(
+        isLoaded = true,
+        changes = (previewSyncChanges().changes.map { it.notice } + previewRubricBack(id = 9, deleted = DeletedWhere.ELSEWHERE))
+            .sortedBy { it is SyncNotice.NotAccepted }
+            .toImmutableList()
+            .toSyncChanges(),
+        isAllElseSynced = true,
+    )
+
     private val states = mapOf(
+        "14-rubric-back" to rubricBack,
+        "14-list-rubric-back" to listWithRubricBack,
         "14-list" to previewSyncChanges(),
         "14-after-ok" to seen,
         "14-other-sentences" to others,

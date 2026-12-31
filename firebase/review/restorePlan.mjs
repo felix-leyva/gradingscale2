@@ -1,7 +1,7 @@
 // Everything a restore writes, worked out before anything is written. Pure: no database, no clock.
 import { createHash } from 'node:crypto';
 import { Stop } from './review.mjs';
-import { collectionOf, COLLECTION_NAMES, envelopeProblem, gradableCriteria, isAlive, isRowKey, parentsOf, rowProblem } from './restoreRows.mjs';
+import { collectionOf, COLLECTION_NAMES, envelopeProblem, gradableCriteria, hasKeptContent, isAlive, isRowKey, parentsOf, rowProblem } from './restoreRows.mjs';
 
 /** Why: a device asks again with a bigger page when a whole page has one server time, and a part has one. */
 export const MAX_ROWS = 500;
@@ -23,11 +23,25 @@ function checkRows(rows, side, problemOf) {
 }
 
 /**
+ * Deleted rubrics and classes that a living evaluation needs. The devices would bring them back from their content, so
+ * the restore does: else it would delete an evaluation with its grades. Only if both parents of the evaluation can live.
+ */
+function returning(rows) {
+  const canLive = (key) => isAlive(rows[key]) || hasKeptContent(rows[key]);
+  const needed = Object.values(rows)
+    .filter((row) => row.c === 'evaluations' && isAlive(row) && parentsOf(row).every(canLive))
+    .flatMap(parentsOf);
+  return new Set(needed.filter((key) => !isAlive(rows[key])));
+}
+
+/**
  * The keys that will be alive. A daily backup can catch the moment between a parent's deletion and its children's, and
- * a rubric without a criterion that still has grades. Written as it is, every device would delete such rows again.
+ * a rubric without a criterion that still has grades. Below a parent that does not come back (`returning`), every device
+ * would delete such rows again.
  */
 export function survivors(rows) {
   const alive = new Set();
+  const back = returning(rows);
   const criteriaOf = new Map();
   const hasCriterion = (row) => {
     const rubricKey = rows[row.p2].p1;
@@ -35,7 +49,7 @@ export function survivors(rows) {
     return criteriaOf.get(rubricKey)?.has(row.v.criterionId) ?? true;
   };
   for (const [key, row] of parentsFirst(Object.entries(rows))) {
-    if (!isAlive(row) || !parentsOf(row).every((parent) => alive.has(parent))) continue;
+    if (!(isAlive(row) || back.has(key)) || !parentsOf(row).every((parent) => alive.has(parent))) continue;
     if (row.c === 'criterionGrades' && !hasCriterion(row)) continue;
     alive.add(key);
   }
@@ -47,10 +61,12 @@ const byKey = ([a], [b]) => (a < b ? -1 : 1);
 const parentsFirst = (entries) => entries.toSorted((a, b) => rank(a) - rank(b) || byKey(a, b));
 const childrenFirst = (entries) => entries.toSorted((a, b) => rank(b) - rank(a) || byKey(a, b));
 
-/** A class keeps its content, so that a device that still needs it can bring it back. */
-const tombstone = ({ c, s, v }, rev) => ({ c, s, rev, updatedAt: SERVER_TIME, deletedAt: SERVER_TIME, by: 'restore', ...(c === 'classes' && v !== undefined ? { v } : {}) });
+/** A rubric or a class keeps its content, so that a device that still needs it can bring it back. */
+const tombstone = (row, rev) => ({
+  c: row.c, s: row.s, rev, updatedAt: SERVER_TIME, deletedAt: SERVER_TIME, by: 'restore', ...(hasKeptContent(row) ? { v: row.v } : {}),
+});
 
-const living = (row, rev) => ({ ...row, rev, updatedAt: SERVER_TIME, by: 'restore' });
+const living = ({ deletedAt, ...row }, rev) => ({ ...row, rev, updatedAt: SERVER_TIME, by: 'restore' });
 
 /**
  * Why this order: after every part the account is complete in itself, because a device that sees it half restored must

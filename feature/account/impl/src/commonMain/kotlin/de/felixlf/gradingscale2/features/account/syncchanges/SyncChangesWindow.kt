@@ -48,6 +48,7 @@ internal fun SyncChangesWindow(
                 onCommand = viewModel::sendCommand,
                 onSeeGrades = selection::open,
                 onOpenClass = onOpenClass,
+                onOpenRubric = onOpenRubric,
                 onSendReport = { notice ->
                     val mail = SyncReportMail.uri(AppContact.EMAIL, notice.subject.collection, notice.code, BuildConfigs.VERSION_CODE)
                     if (Either.catch { uriHandler.openUri(mail) }.isLeft()) {

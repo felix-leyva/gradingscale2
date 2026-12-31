@@ -32,6 +32,7 @@ internal class WorkerRun private constructor(
     private val teacher = RandomTeacher(ledger, choices, tally) { passSome() }
 
     private suspend fun problems(): List<ConvergenceProblem> {
+        ledger.rubricDeletions.lookIn(EvaluationPlaces(worlds, server))
         StartData.store(TeacherAtDevice(phone.world, ledger, choices))
         phone.open()
         pass(5.seconds)
@@ -44,7 +45,7 @@ internal class WorkerRun private constructor(
         }
         if (wasUnsentOnTwo) tally.count(Tally.BOTH_UNSENT)
         ledger.steps += "both online and visible"
-        return ConvergenceEnding(worlds, ConvergenceCheck(worlds, ledger, server::transport), tally, ::settle).problems()
+        return ConvergenceEnding(worlds, ConvergenceCheck(worlds, ledger, server::transport), ledger, tally, ::settle).problems()
     }
 
     private suspend fun step() {

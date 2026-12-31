@@ -207,6 +207,18 @@ class SqlLocalRowDeleteTest {
     }
 
     @Test
+    fun a_rubric_is_in_use_while_it_has_an_evaluation() = syncTest {
+        takeOver(SyncRowSamples.all + SyncRowSamples.unusedRubric)
+        assertFalse(isInUse(SyncRowSamples.unusedRubric.key))
+        assertTrue(isInUse(rubric))
+        delete(key(SyncCollectionType.Evaluations, "e1"))
+        assertTrue(isInUse(rubric), "one of two is left")
+        delete(key(SyncCollectionType.Evaluations, "e3"))
+        assertFalse(isInUse(rubric))
+        assertFalse(isInUse(key(SyncCollectionType.Rubrics, "gone")))
+    }
+
+    @Test
     fun a_roster_row_is_in_use_while_it_has_a_grade() = syncTest {
         takeOver()
         assertFalse(isInUse(SyncRowSamples.ungradedRosterRow.key))
@@ -222,7 +234,7 @@ class SqlLocalRowDeleteTest {
     @Test
     fun no_other_row_is_in_use() = syncTest {
         takeOver()
-        val neededByOthers = setOf(SyncCollectionType.Classes, SyncCollectionType.RosterRows)
+        val neededByOthers = setOf(SyncCollectionType.Classes, SyncCollectionType.Rubrics, SyncCollectionType.RosterRows)
         SyncRowSamples.all.filter { it.key.collection !in neededByOthers }.forEach { assertFalse(isInUse(it.key), "${it.key}") }
     }
 }

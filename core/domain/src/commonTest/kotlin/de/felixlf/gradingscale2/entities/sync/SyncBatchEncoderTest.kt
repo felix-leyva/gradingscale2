@@ -22,6 +22,10 @@ class SyncBatchEncoderTest {
         put("id", "c1")
         put("name", "9b")
     }
+    private val keptRubric = buildJsonObject {
+        put("id", "r1")
+        put("body", "{}")
+    }
 
     private fun json(body: String) = Json.parseToJsonElement(body)
 
@@ -37,6 +41,8 @@ class SyncBatchEncoderTest {
                 RowWrite.Upsert(grade, rev = 4),
                 RowWrite.Tombstone("students~s1", SyncCollectionType.Students, rev = 2),
                 RowWrite.Tombstone("classes~c1", SyncCollectionType.Classes, rev = 5, keptContent = keptClass),
+                RowWrite.Tombstone("rubrics~r1", SyncCollectionType.Rubrics, rev = 3, keptContent = keptRubric),
+                RowWrite.Tombstone("rubrics~r2", SyncCollectionType.Rubrics, rev = 3),
             ),
         )
 
@@ -62,7 +68,9 @@ class SyncBatchEncoderTest {
               "rows/grades~g-1/v/scaleId": "de-1-6",
               "rows/grades~g-1/v/sortKey": 2,
               "rows/students~s1": {"c":"students","s":1,"rev":2,"updatedAt":$now,"deletedAt":$now,"by":"phone"},
-              "rows/classes~c1": {"c":"classes","s":1,"rev":5,"updatedAt":$now,"deletedAt":$now,"by":"phone","v":{"id":"c1","name":"9b"}}
+              "rows/classes~c1": {"c":"classes","s":1,"rev":5,"updatedAt":$now,"deletedAt":$now,"by":"phone","v":{"id":"c1","name":"9b"}},
+              "rows/rubrics~r1": {"c":"rubrics","s":1,"rev":3,"updatedAt":$now,"deletedAt":$now,"by":"phone","v":{"id":"r1","body":"{}"}},
+              "rows/rubrics~r2": {"c":"rubrics","s":1,"rev":3,"updatedAt":$now,"deletedAt":$now,"by":"phone"}
             }
         """
         assertEquals(json(expected), json(batch.body))
@@ -114,7 +122,7 @@ class SyncBatchEncoderTest {
     }
 
     @Test
-    fun aRowTwiceOrContentOnAnotherTombstoneThanAClassIsAMistake() {
+    fun aRowTwiceOrContentOnATombstoneThatKeepsNoneIsAMistake() {
         assertFailsWith<IllegalArgumentException> {
             SyncBatchEncoder.batch(
                 "phone",
@@ -125,17 +133,21 @@ class SyncBatchEncoderTest {
                 persistentListOf(RowWrite.Upsert(grade, 1), RowWrite.Tombstone(grade.key, SyncCollectionType.Grades, 2)),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
-            RowWrite.Tombstone("students~s1", SyncCollectionType.Students, rev = 2, keptContent = keptClass)
+        val withoutContent = SyncCollectionType.entries - setOf(SyncCollectionType.Rubrics, SyncCollectionType.Classes)
+        withoutContent.forEach { collection ->
+            assertFailsWith<IllegalArgumentException>("$collection") {
+                RowWrite.Tombstone("x", collection, rev = 2, keptContent = keptClass)
+            }
         }
     }
 
     @Test
     fun a_body_is_read_back_row_by_row() {
-        val sentRows = SyncFixtures.allItems.filterNot { it is SyncItem.SchoolClass }.map { SyncFixtures.encoded(it) }
+        val sentRows = SyncFixtures.allItems.filterNot { SyncBase.isKept(it.key.collection) }.map { SyncFixtures.encoded(it) }
         val rows = sentRows.map { RowWrite.Upsert(it, rev = 1) } +
             RowWrite.Tombstone("classes~c1", SyncCollectionType.Classes, rev = 5, keptContent = keptClass) +
             RowWrite.Tombstone("classes~c2", SyncCollectionType.Classes, rev = 5) +
+            RowWrite.Tombstone("rubrics~r1", SyncCollectionType.Rubrics, rev = 5, keptContent = keptRubric) +
             RowWrite.Tombstone("students~s1", SyncCollectionType.Students, rev = 2)
         val batch = SyncBatchEncoder.batch("phone", "b", 1, epoch = 1, createsEpoch = false, rows = rows.toImmutableList())
 
@@ -143,6 +155,7 @@ class SyncBatchEncoderTest {
 
         sentRows.forEach { assertEquals(it.fields["v"], body.contentOf(it.key), it.key) }
         assertEquals(keptClass, body.contentOf("classes~c1"))
+        assertEquals(keptRubric, body.contentOf("rubrics~r1"))
         listOf("classes~c2", "students~s1", "students~s2").forEach { assertNull(body.contentOf(it), it) }
     }
 

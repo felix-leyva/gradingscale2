@@ -4,6 +4,7 @@ import arrow.core.Option
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.SyncWorld
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -54,4 +55,10 @@ internal class TeacherAtDevice(
 
     /** Of the scale; empty if it is not stored. */
     suspend fun gradeIds(scaleId: String): List<String> = column("SELECT uuid FROM grade WHERE scale_id = '$scaleId' ORDER BY uuid")
+
+    /** What a grade can be. Empty: its scale is gone and nobody could keep the levels. */
+    suspend fun levelKeys(rubric: Rubric): List<String> = when (val mode = rubric.levelMode) {
+        is LevelMode.Custom -> mode.levels.map { it.id }.sorted()
+        LevelMode.OnePerGrade -> gradeIds(rubric.gradeScaleId).ifEmpty { rubric.deletedScaleLevels.map { it.id }.sorted() }
+    }
 }

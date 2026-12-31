@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import de.felixlf.gradingscale2.SelectNotices
 import de.felixlf.gradingscale2.SyncNoticeQueries
 import de.felixlf.gradingscale2.entities.sync.RowKey
@@ -34,6 +35,7 @@ internal class StoredNoticeReader(
             .filterNot { it.body is NoticeBody.GradesSetAside && it.grades.isEmpty() }
             .filterNot { it.body is NoticeBody.LevelsGone && it.gradesWithoutLevel == 0 }
             .filterNot { it.body is NoticeBody.ScaleGone && it.isScaleLocked == null }
+            .filterNot { it.body is NoticeBody.RubricIsBack && it.evaluationName == null }
             .toImmutableList()
     }
 
@@ -57,11 +59,15 @@ internal class StoredNoticeReader(
             otherLostChanges = otherChanges.sumOf { it.rowCount }.toInt(),
             gradesWithoutLevel = if (body is NoticeBody.LevelsGone) gradesWithoutLevel.count(subject, body.levelKeys) else 0,
             isScaleLocked = (body as? NoticeBody.ScaleGone)?.let { deletedScaleUse.isLocked(subject, it.gradeScaleId) },
+            evaluationName = if (body is NoticeBody.RubricIsBack) firstEvaluationNameOf(subject) else null,
         )
     }
 
     private fun gradesOf(rubricKey: RowKey, gradesByRubric: Map<String, List<SetAsideGradeBody>>): ImmutableList<SetAsideGradeBody> =
         gradesByRubric[rubricKey.components.first()].orEmpty().toImmutableList()
+
+    private suspend fun firstEvaluationNameOf(rubricKey: RowKey): String? =
+        queries.selectFirstEvaluationName(rubricKey.components.first()).awaitAsOneOrNull()
 
     private fun deviceOf(row: SelectNotices): AccountDevice? {
         val id = row.device_id ?: return null

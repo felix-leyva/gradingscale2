@@ -45,6 +45,7 @@ internal class RoundsRun(
 
     private suspend fun resetFalsely(device: ConvergenceDevice) {
         if (Outcomes.isUnsent(device.world)) tally.count(Tally.RESET_UNSENT)
+        ledger.noteFalseOldCopy(device.world)
         device.beTakenForOldCopy(group.server::transport)
         ledger.steps += "${device.world.deviceId}: taken for an old copy, now ${device.world.currentDeviceId}"
     }

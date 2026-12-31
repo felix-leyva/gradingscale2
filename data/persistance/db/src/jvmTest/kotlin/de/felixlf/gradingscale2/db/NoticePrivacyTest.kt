@@ -12,6 +12,9 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBody
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBodyJson
 import de.felixlf.gradingscale2.sync.RoundResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import de.felixlf.gradingscale2.sync.syncRound
@@ -85,6 +88,7 @@ class NoticePrivacyTest {
         laptop.inStore { listOf(SyncRowSamples.student.key, key(SyncCollectionType.Classes, "k0")).forEach { rowWriter.delete(it) } }
         // The scale of the poem only
         laptop.inStore { rowWriter.delete(key(SyncCollectionType.GradeScales, "g0")) }
+        laptop.inStore { rowWriter.delete(SyncRowSamples.unusedRubric.key) }
         laptop.round()
 
         phone.edit(
@@ -93,6 +97,7 @@ class NoticePrivacyTest {
             SyncItem.CriterionGrade("e1", "ben", "c2", "l1", exactPercent = 0.8),
             SyncRowSamples.rubric.copy(rubric = SyncRowSamples.rubric1.copy(name = "Phone")),
             SyncItem.Evaluation("e9", "r2", "New", "k0", sortKey = 30),
+            SyncItem.Evaluation("e8", SyncRowSamples.unusedRubric.rubric.id, "New", "k1", sortKey = 31),
             SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
             SyncItem.CriterionGrade("e2", "ben", "d1", "g1a"),
             refused,
@@ -119,7 +124,7 @@ class NoticePrivacyTest {
         val server = FakeSyncServer()
         SyncWorld.open(server, deviceId = "phone").use { phone ->
             SyncWorld.open(server, deviceId = "laptop").use { laptop ->
-                phone.edit(*SyncRowSamples.all.toTypedArray(), poem, poemEvaluation, poemRosterRow)
+                phone.edit(*SyncRowSamples.all.toTypedArray(), poem, poemEvaluation, poemRosterRow, SyncRowSamples.unusedRubric)
                 listOf(phone, laptop).forEach { it.round() }
                 Napier.i { "The log is recorded" }
 
@@ -140,6 +145,9 @@ class NoticePrivacyTest {
                 assertTrue(scaleGone.rubricName in scaleBody)
                 assertFalse(CANARY in scaleBody)
                 assertFalse(logs.lines.any { scaleGone.rubricName in it }, "the name of the rubric in a log")
+                val backBody = phone.driver.value("SELECT body FROM sync_notice WHERE kind = 'RUBRIC_IS_BACK'")!!
+                val rubricName = SyncRowSamples.unusedRubric.rubric.name
+                assertEquals(NoticeBody.RubricIsBack(rubricName, DeletedWhere.ELSEWHERE), NoticeBodyJson.read(backBody))
 
                 repeat(2) { listOf(phone, laptop).forEach { it.round() } }
                 phone.refuseNothing()
@@ -160,6 +168,7 @@ class NoticePrivacyTest {
         is SyncNotice.DeletedElsewhere -> notice.id
         is SyncNotice.GradesSetAside -> notice.id
         is SyncNotice.ClassIsBack -> notice.id
+        is SyncNotice.RubricIsBack -> notice.id
         is SyncNotice.RubricCombined -> notice.id
         is SyncNotice.LevelsGone -> notice.id
         is SyncNotice.ScaleGone -> notice.id

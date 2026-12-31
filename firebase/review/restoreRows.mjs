@@ -17,6 +17,8 @@ const COLLECTIONS = {
   },
 };
 export const COLLECTION_NAMES = Object.keys(COLLECTIONS);
+/** Their tombstones keep `v`, because an evaluation can bring them back: `SyncBase.isKept` in the app. */
+const KEPT_COLLECTIONS = ['rubrics', 'classes'];
 
 const ROW_ID = /^(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)$/;
 /** The app's own limit: the server allows 768 bytes for the whole path. */
@@ -26,6 +28,7 @@ const MAX_FIELD_NAME = 30;
 const PARENT_FIELDS = ['p1', 'p2', 'p3'];
 
 export const collectionOf = (key) => key.split('~')[0];
+export const hasKeptContent = (row) => row !== undefined && KEPT_COLLECTIONS.includes(row.c) && row.v !== undefined;
 export const isAlive = (row) => row !== undefined && row.deletedAt === undefined;
 export const parentsOf = (row) => PARENT_FIELDS.map((field) => row[field]).filter((parent) => parent !== undefined);
 
@@ -45,10 +48,11 @@ function isStorable(value) {
 
 const isFieldName = (name) => name !== '' && !UNSAFE_NAME.test(name) && name.isWellFormed() && Buffer.byteLength(name) <= MAX_FIELD_NAME;
 
-/** Content fields are single values: the rules let nothing else in. */
-const isContent = (value, fields) =>
-  isObject(value) && fields.every((field) => Object.hasOwn(value, field)) &&
-  Object.entries(value).every(([name, field]) => isFieldName(name) && isStorable(field));
+/** All required fields, and only single values: the rules let nothing else in. */
+const hasWholeContent = ({ c, v }) =>
+  isObject(v) && COLLECTIONS[c].fields.every((field) => Object.hasOwn(v, field)) &&
+  Object.entries(v).every(([name, field]) => isFieldName(name) && isStorable(field)) &&
+  (c !== 'rubrics' || typeof v.body === 'string');
 
 const hasParents = (row, expected) =>
   expected.every((name, index) => typeof row[PARENT_FIELDS[index]] === 'string' && collectionOf(row[PARENT_FIELDS[index]]) === name) &&
@@ -60,7 +64,7 @@ export function envelopeProblem(key, row) {
   if (!isObject(row) || row.c !== collectionOf(key)) return 'its collection does not fit its key';
   if (!isCount(row.s) || !isCount(row.rev)) return 'it has no usable schema or revision';
   if (row.deletedAt !== undefined && !Number.isFinite(row.deletedAt)) return 'its deletion time is no number';
-  if (row.c === 'classes' && row.v !== undefined && !isContent(row.v, [])) return 'its content is damaged';
+  if (hasKeptContent(row) && !hasWholeContent(row)) return 'its content is damaged';
   return null;
 }
 
@@ -68,10 +72,8 @@ export function envelopeProblem(key, row) {
 export function rowProblem(key, row) {
   const problem = envelopeProblem(key, row);
   if (problem !== null || !isAlive(row)) return problem;
-  const { parents, fields } = COLLECTIONS[row.c];
-  if (!isContent(row.v, fields)) return 'its content is damaged';
-  if (row.c === 'rubrics' && typeof row.v.body !== 'string') return 'its content is damaged';
-  return hasParents(row, parents) ? null : 'its parents are damaged';
+  if (!hasWholeContent(row)) return 'its content is damaged';
+  return hasParents(row, COLLECTIONS[row.c].parents) ? null : 'its parents are damaged';
 }
 
 /**

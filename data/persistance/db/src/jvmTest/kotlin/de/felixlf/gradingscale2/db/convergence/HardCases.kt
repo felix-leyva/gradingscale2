@@ -7,6 +7,8 @@ import de.felixlf.gradingscale2.db.convergence.RubricEdits.editRubric
 import de.felixlf.gradingscale2.db.convergence.ScaleActions.deleteScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -15,7 +17,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
-/** The conflicts named in #118, on the data of [StartData]. */
+/** The conflicts named in #118 and those of a deleted rubric (#407), on the data of [StartData]. */
 internal object HardCases {
     private val weightsOfDevice = mapOf("d1" to listOf(0.7, 0.3), "d2" to listOf(0.2, 0.8))
 
@@ -78,7 +80,56 @@ internal object HardCases {
         wrongAt = { end -> end.missing(member("k1", "gil"), onRoster("e9", "gil"), onRoster("e1", "gil"), onRoster("e9", "ana")) },
     )
 
-    val all = listOf(weightsEditedTwice, classDeletedWhileUsed, criterionSplitWhileGraded, scaleDeletedWhileGraded, pupilAddedWhileUsed)
+    val rubricDeletedWhileUsed = HardCase(
+        name = "a rubric is deleted while an evaluation is made with it and graded",
+        prepare = { save { daos.rubricDao.upsertRubric(rubricOnScale.copy(levelMode = ownLevels, descriptors = textsOnOwnLevels)) } },
+        edits = { first, second ->
+            first.deleteRubric()
+            second.makeExam(level = "o1", "n1")
+        },
+        wrongAt = { end -> end.wrongWithExam(levels = setOf("o1", "o2"), "n1") },
+    )
+
+    val rubricAndScaleDeletedWhileUsed = HardCase(
+        name = "a rubric and its scale are deleted while an evaluation is made with it and graded",
+        prepare = { save { daos.rubricDao.upsertRubric(rubricOnScale) } },
+        edits = { first, second ->
+            first.deleteRubric()
+            first.deleteScale("scale-a")
+            second.makeExam(level = "a2", "n1")
+        },
+        wrongAt = { end -> end.wrongWithExam(levels = setOf("a1", "a2", "a3"), "n1") },
+    )
+
+    /** Neither the pull of the deleting device nor the rules of the server see the evaluation. */
+    val rubricDeletedInARace = HardCase(
+        name = "a rubric is deleted while its evaluation is on the way, and the third device has an older version of it",
+        prepare = { save { daos.rubricDao.upsertRubric(rubricOnScale.copy(levelMode = ownLevels, descriptors = textsOnOwnLevels)) } },
+        unknownToThird = {
+            editRubric(rubricOnScale.id) { rubric ->
+                val halves = persistentListOf(Criterion("n1", "New", 0.5), Criterion("n2", "Newer", 0.5))
+                val texts = textsOnOwnLevels + Descriptor(rubricOnScale.id, "n2", "o2", "Newer text")
+                rubric.copy(criteria = halves, descriptors = texts.toPersistentList())
+            }
+        },
+        isRace = true,
+        edits = { first, second ->
+            first.deleteRubric()
+            second.makeExam(level = "o1", "n1", "n2")
+        },
+        wrongAt = { end -> end.wrongWithExam(levels = setOf("o1", "o2"), "n1", "n2") },
+    )
+
+    val all = listOf(
+        weightsEditedTwice,
+        classDeletedWhileUsed,
+        criterionSplitWhileGraded,
+        scaleDeletedWhileGraded,
+        pupilAddedWhileUsed,
+        rubricDeletedWhileUsed,
+        rubricAndScaleDeletedWhileUsed,
+        rubricDeletedInARace,
+    )
 
     private val rubricOnScale = CaptureWorld.rubric2.copy(
         id = "r9",
@@ -87,6 +138,25 @@ internal object HardCases {
         criteria = persistentListOf(Criterion("n1", "New", 1.0)),
         descriptors = persistentListOf(),
     )
+
+    private val ownLevels = LevelMode.Custom(persistentListOf(CustomLevel("o1", "Good", 0.5), CustomLevel("o2", "Basic", 0.0)))
+
+    private val textsOnOwnLevels = persistentListOf(Descriptor(rubricOnScale.id, "n1", "o1", "Text"))
+
+    private suspend fun TeacherAtDevice.deleteRubric() = save { daos.rubricDao.deleteRubric(rubricOnScale.id).getOrNone() }
+
+    private suspend fun TeacherAtDevice.makeExam(level: String, vararg criteria: String) {
+        save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", rubricOnScale.id, "New", "k1")) }
+        criteria.forEach { grade("e9", "cem", it, level) }
+    }
+
+    /** The rest of the rubric is compared by [Check.RETURNED_WHOLE]. */
+    private suspend fun HardCaseEnd.wrongWithExam(levels: Set<String>, vararg criteria: String): String? {
+        val stored = tables().of(SyncedTable.CUSTOM_LEVEL).filter { it["rubric_id"] == rubricOnScale.id }.map { it["id"] }.toSet()
+        return missing(onRoster("e9", "cem"), *criteria.map { graded("e9", "cem", it) }.toTypedArray())
+            ?: "levels $stored".takeIf { stored != levels }
+            ?: "set aside ${ledger.setAside}".takeIf { ledger.setAside.isNotEmpty() }
+    }
 
     private suspend fun TeacherAtDevice.setWeights(weights: List<Double>) = editRubric("r1") { rubric ->
         rubric.copy(criteria = rubric.criteria.zip(weights) { criterion, weight -> criterion.copy(weight = weight) }.toPersistentList())

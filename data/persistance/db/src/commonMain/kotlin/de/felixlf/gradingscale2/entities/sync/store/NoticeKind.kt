@@ -8,4 +8,5 @@ internal enum class NoticeKind {
     RUBRIC_COMBINED,
     LEVELS_GONE,
     SCALE_GONE,
+    RUBRIC_IS_BACK,
 }

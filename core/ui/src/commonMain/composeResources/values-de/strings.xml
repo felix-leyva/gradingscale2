@@ -1478,6 +1478,11 @@
     <string name="sync_changes_class_back_unnamed">Eine Klasse ist wieder da</string>
     <string name="sync_changes_class_deleted_here">Sie wurde auf diesem Gerät gelöscht, aber %1$s auf %2$s verwendet sie.</string>
     <string name="sync_changes_class_deleted_there">Sie wurde auf %1$s gelöscht, aber %2$s auf diesem Gerät verwendet sie.</string>
+    <string name="sync_changes_rubric_back_title">%1$s ist wieder da</string>
+    <string name="sync_changes_rubric_back_unnamed">Ein Raster ist wieder da</string>
+    <string name="sync_changes_rubric_deleted_here">Es wurde auf diesem Gerät gelöscht, aber %1$s auf %2$s verwendet es.</string>
+    <string name="sync_changes_rubric_deleted_there">Es wurde auf %1$s gelöscht, aber %2$s auf diesem Gerät verwendet es.</string>
+    <string name="sync_changes_rubric_deleted_somewhere">Es wurde gelöscht, aber %1$s auf %2$s verwendet es.</string>
     <string name="sync_changes_not_uploaded_title">%1$s konnte nicht hochgeladen werden</string>
     <string name="sync_changes_not_uploaded_safe">Auf diesem Gerät ist der Eintrag sicher.</string>
     <string name="sync_changes_others_synced">Die anderen Änderungen wurden synchronisiert.</string>

@@ -51,6 +51,14 @@ class SqlStoredRelationsTest {
     }
 
     @Test
+    fun the_first_evaluation_of_a_rubric_in_the_order_of_lists() = syncTest {
+        takeOver()
+        takeOver(listOf("e6" to -6L, "e5" to -6L, "e4" to -5L).map { (id, sortKey) -> SyncItem.Evaluation(id, "r1", "Any", "k1", sortKey) })
+        assertEquals(key(SyncCollectionType.Evaluations, "e5"), inStore { relations.firstEvaluationWith("r1") })
+        assertEquals(null, inStore { relations.firstEvaluationWith("r9") })
+    }
+
+    @Test
     fun students_who_are_missing_in_a_class_are_those_on_its_rosters() = syncTest {
         takeOver()
         assertEquals(emptyList(), inStore { relations.studentsMissingInClass("k2") }, "Ada is a member")

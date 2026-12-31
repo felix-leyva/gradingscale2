@@ -8,8 +8,8 @@ internal enum class WaitingRowAction {
     /** Its parent is deleted, so the row goes too, for all devices. */
     DELETE_ON_SERVER,
 
-    /** An evaluation keeps its class: the class is written again, then the evaluation. */
-    REVIVE_CLASS,
+    /** An evaluation keeps its class and its rubric: what is missing is written again, then the evaluation. */
+    REVIVE_PARENTS,
 
     /** A grade without its criterion: it is kept in the list of this device and deleted on the server. */
     SET_ASIDE,

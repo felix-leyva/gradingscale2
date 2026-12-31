@@ -107,6 +107,10 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 - Only the call that made the pause may end it when the second plan fails: an earlier one may have written parts.
 - **After every part the account is complete in itself**, or a device that pulls it half restored deletes or sets aside
   rows on its own: tombstones of criterion grades, living rows parents first, the other tombstones children first.
+- **A tombstone of a rubric or a class keeps `v`**, from the backup or, if only the server has the row, from there. A backup
+  in which one is deleted while a living evaluation names it restores it as living (`returning` in `restorePlan.mjs`): the
+  devices would bring it back from `v` as well, and the evaluation with its grades would be deleted otherwise. Only if
+  the evaluation's other parent can live too; without `v` the evaluation goes.
 - **The marker of a deletion is read before and after each part and after the release.** A part that lands after the
   teacher's deletion brings names back, so marker and record together mean: remove the tree.
 - Everything the database could refuse is refused by the plan, before the pause. A new envelope field, collection or
@@ -118,7 +122,8 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   it. They always pass a
   credential made from the named file, and refuse any other file: without one the SDK would look for sign-ins itself.
 - The fixture `current`, `backup`, `expected` (rows in the order of writing) is shared with the tests of the sync engine:
-  change all three together.
+  change all three together. `RestorePlan.kt` in the tests
+  of `data/persistance/db` repeats `restorePlan.mjs`: a changed rule goes into both.
 
 ## Dependencies
 

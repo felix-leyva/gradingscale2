@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.db.restore.isAliveOnServer
 import de.felixlf.gradingscale2.db.restore.nextRev
+import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.sync.RoundResult
@@ -83,6 +84,30 @@ class OldCopyDeletionTest {
 
             assertDeletedEverywhere(gil.key, "frozen: $wasFrozen")
             assertEquals(emptyList(), notices(), "frozen: $wasFrozen")
+        }
+    }
+
+    /** Whenever it was deleted here, an evaluation of another device needs the rubric. */
+    @Test
+    fun a_rubric_deleted_here_comes_back_for_an_evaluation_that_arrives() = listOf(true, false).forEach { isOld ->
+        copyTest { rounds ->
+            val debate = SyncRowSamples.debate
+            val exam = SyncItem.Evaluation("e9", "r9", "New", "k1", sortKey = 30)
+            val name = "deleted before the copy was found: $isOld"
+            account.put(debate, rev = 3)
+            assertTrue(pull().isRight())
+            if (isOld) delete(debate.key)
+            rounds.findOut()
+            if (!isOld) delete(debate.key)
+            account.put(exam, rev = 1)
+
+            rounds.sync(name)
+
+            assertEquals(ContentHash.of(debate), snapshot()[row(debate.key)], name)
+            assertEquals(ContentHash.of(exam), snapshot()[row(exam.key)], name)
+            assertTrue(isAliveOnServer(debate.key) && isAliveOnServer(exam.key), name)
+            assertEquals(emptyList(), world.inStore { changes.ofOldCopy() }, name)
+            world.assertInSync(name)
         }
     }
 

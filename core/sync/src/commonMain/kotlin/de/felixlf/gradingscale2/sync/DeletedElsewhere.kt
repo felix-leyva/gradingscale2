@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.sync
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
-import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
@@ -44,9 +43,8 @@ internal class DeletedElsewhere(private val transaction: SyncTransaction, due: L
     }
 
     /** A damaged row names no parents. */
-    private suspend fun subjectOf(row: UnsentRow): RowKey {
+    private fun subjectOf(row: UnsentRow): RowKey {
         val item = (row.version.row as? LocalRow.Present)?.item ?: return row.cause
-        val rubricKey = (item as? SyncItem.CriterionGrade)?.let { transaction.localRows.rubricKeyOf(it) }
-        return LostSubject.of(item, rubricKey, deleted = keys, cause = row.cause)
+        return LostSubject.of(item, deleted = keys, cause = row.cause)
     }
 }
