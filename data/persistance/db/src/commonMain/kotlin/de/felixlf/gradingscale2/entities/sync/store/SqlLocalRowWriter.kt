@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.sync.store
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import de.felixlf.gradingscale2.ClassesQueries
+import de.felixlf.gradingscale2.Criterion_grade
 import de.felixlf.gradingscale2.RubricQueries
 import de.felixlf.gradingscale2.SyncReconcileQueries
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
@@ -33,10 +34,11 @@ internal class SqlLocalRowWriter(
         val storedCriteria = rubricQueries.selectCriteriaByRubricId(rubric.rubric.id).awaitAsList().map { it.id }
         val lostCriteria = storedCriteria.filterNot { it in rubric.rubric.leafCriterionIds }
         if (lostCriteria.isEmpty()) return persistentListOf()
-        return rubricQueries.selectGradesForCriteria(lostCriteria).awaitAsList()
-            .map { SyncItem.CriterionGrade(it.evaluation_id, it.student_id, it.criterion_id, it.level_key, it.exact_percent) }
-            .toImmutableList()
+        return rubricQueries.selectGradesForCriteria(lostCriteria).awaitAsList().toItems()
     }
+
+    override suspend fun gradesLostBy(evaluation: SyncItem.Evaluation): ImmutableList<SyncItem.CriterionGrade> =
+        rubricQueries.selectGradesOnOtherRubrics(evaluation.id, evaluation.rubricId).awaitAsList().toItems()
 
     override suspend fun delete(key: RowKey) = deletes.delete(key)
 
@@ -49,6 +51,10 @@ internal class SqlLocalRowWriter(
             reconcileQueries.countGradesOnRosterRow(evaluation_id = key.components[0], student_id = key.components[1]).awaitAsOne() > 0L
         else -> false
     }
+
+    private fun List<Criterion_grade>.toItems(): ImmutableList<SyncItem.CriterionGrade> =
+        map { SyncItem.CriterionGrade(it.evaluation_id, it.student_id, it.criterion_id, it.level_key, it.exact_percent) }
+            .toImmutableList()
 
     private suspend fun hasTarget(grade: SyncItem.CriterionGrade): Boolean = referenceValidator.isValidGradeTarget(
         CriterionGrade(grade.evaluationId, grade.studentId, grade.criterionId, grade.levelKey, grade.exactPercent),

@@ -36,8 +36,9 @@ internal class EvaluationSettling(
     }
 
     /**
-     * A grade whose criterion is no leaf of its rubric: an evaluation that got another rubric keeps them. No screen shows
-     * them, no result counts them and no server takes them. The only data a combination drops.
+     * A grade whose criterion is no leaf of its rubric: only a database where an earlier version of sync gave an evaluation
+     * another rubric has them. No screen shows them, no result counts them and no server takes them. The only data a
+     * combination drops.
      */
     private fun withoutStale(rubricId: String, stored: List<SyncItem.CriterionGrade>): List<SyncItem.CriterionGrade> {
         val leaves = local.rubricsById.getValue(rubricId).leafCriterionIds
@@ -49,10 +50,14 @@ internal class EvaluationSettling(
      * side has graded are no conflict: the engine combines them. Rows of a newer schema are compared too, or those here would
      * be written over them one day. An evaluation there that cannot be decoded is taken to be on the rubric that this one
      * had, so it is a conflict if this one has moved to another.
+     *
+     * So is one that the account deleted: it would come back under its id on another rubric. A device that still has it and
+     * has renamed it would then send the old rubric again, and the grades here would be lost.
      */
     private fun conflicts(mine: EvaluationUnit, storedRubricId: String): Boolean {
         val key = mine.evaluation.key
         val theirs = account.appliedItem(key) as SyncItem.Evaluation?
+        if (account.isDeleted(key)) return mine.evaluation.rubricId != storedRubricId
         if (theirs == null && !account.isUnreadable(key)) return false
         val rubricIdThere = theirs?.rubricId ?: storedRubricId
         val isElsewhere = rubricIdThere != mine.evaluation.rubricId || (theirs != null && theirs.classId != mine.evaluation.classId)

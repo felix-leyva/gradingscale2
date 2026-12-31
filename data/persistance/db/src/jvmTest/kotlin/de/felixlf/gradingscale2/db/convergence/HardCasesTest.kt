@@ -56,6 +56,9 @@ class HardCasesTest {
     @Test
     fun a_rubric_that_leaves_a_deleted_scale() = assertConverges(HardCases.rubricLeavesADeletedScale)
 
+    @Test
+    fun an_evaluation_that_gets_another_rubric_while_it_is_graded() = assertConverges(HardCases.rubricChangedWhileGraded)
+
     /**
      * The server had a text on the levels of the old scale, and the merge dropped it. The rubric that comes back afterwards has
      * no place for it, so it comes back whole.

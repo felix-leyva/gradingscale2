@@ -10,6 +10,8 @@ internal class EvaluationRelations(private val evaluations: ImmutableList<RowKey
 
     override suspend fun firstEvaluationWith(rubricId: String) = error("not read")
 
+    override suspend fun rubricWith(criterionId: String) = error("not read")
+
     override suspend fun rubricsWithoutLevelsOf(scaleId: String) = error("not read")
 
     override suspend fun rubricsOf(scaleId: String) = error("not read")

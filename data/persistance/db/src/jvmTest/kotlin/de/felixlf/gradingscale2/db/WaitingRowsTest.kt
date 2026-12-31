@@ -452,6 +452,11 @@ class WaitingRowsTest {
                 edit(version(essay, 1))
                 world.inStore { changes.settle(essay.key, SyncableStatus.FAILED, "REFUSED") }
             },
+            "evaluation pending" to { edit(SyncRowSamples.evaluation.copy(name = "Mine")) },
+            "evaluation failed" to {
+                edit(SyncRowSamples.evaluation.copy(name = "Mine"))
+                world.inStore { changes.settle(SyncRowSamples.evaluation.key, SyncableStatus.FAILED, "REFUSED") }
+            },
             "parked" to {
                 account.putRaw(ServerAccount.encoded(essay.key)) { JsonObject(ServerAccount.envelope(rev = 5, time = it)) }
                 assertPull()

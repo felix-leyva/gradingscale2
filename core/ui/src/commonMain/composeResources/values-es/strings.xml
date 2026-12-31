@@ -1496,9 +1496,9 @@
         <item quantity="one">%1$d calificación apartada</item>
         <item quantity="other">%1$d calificaciones apartadas</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">El criterio “%1$s” de %2$s ya no se podía calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
-    <string name="sync_set_aside_unnamed_criterion">Un criterio de %1$s ya no se podía calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
-    <string name="sync_set_aside_several_criteria">Algunos criterios de %1$s ya no se podían calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
+    <string name="sync_set_aside_one_criterion">El criterio “%1$s” de %2$s ya no se podía calificar, porque la rúbrica se cambió en este u otro dispositivo.</string>
+    <string name="sync_set_aside_unnamed_criterion">Un criterio de %1$s ya no se podía calificar, porque la rúbrica se cambió en este u otro dispositivo.</string>
+    <string name="sync_set_aside_several_criteria">Algunos criterios de %1$s ya no se podían calificar, porque la rúbrica se cambió en este u otro dispositivo.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">Esta calificación no cuenta en ningún resultado.</item>
         <item quantity="other">Estas calificaciones no cuentan en ningún resultado.</item>

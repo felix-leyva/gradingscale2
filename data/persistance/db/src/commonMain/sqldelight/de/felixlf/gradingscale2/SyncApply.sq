@@ -35,6 +35,11 @@ UPDATE evaluation SET rubric_id = ?, name = ?, class_id = ?, sort_key = ? WHERE 
 insertEvaluationRow:
 INSERT INTO evaluation (id, rubric_id, name, class_id, sort_key) VALUES (?, ?, ?, ?, ?);
 
+-- After an evaluation got another rubric. A statement of its own, so that open screens hear of the grades.
+deleteGradesOnOtherRubrics:
+DELETE FROM criterion_grade
+WHERE evaluation_id = :evaluationId AND criterion_id NOT IN (SELECT id FROM criterion WHERE rubric_id = :rubricId);
+
 updateRosterRow:
 UPDATE evaluation_student SET position = ?, left_class = ? WHERE evaluation_id = ? AND student_id = ?;
 

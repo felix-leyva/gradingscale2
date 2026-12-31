@@ -1730,9 +1730,9 @@
         <item quantity="one">%1$d grade set aside</item>
         <item quantity="other">%1$d grades set aside</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s could no longer be graded, because the criteria were changed on this or another device.</string>
-    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s could no longer be graded, because the criteria were changed on this or another device.</string>
-    <string name="sync_set_aside_several_criteria">Some criteria of %1$s could no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s could no longer be graded, because the rubric was changed on this or another device.</string>
+    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s could no longer be graded, because the rubric was changed on this or another device.</string>
+    <string name="sync_set_aside_several_criteria">Some criteria of %1$s could no longer be graded, because the rubric was changed on this or another device.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">This grade does not count in any result.</item>
         <item quantity="other">These grades do not count in any result.</item>

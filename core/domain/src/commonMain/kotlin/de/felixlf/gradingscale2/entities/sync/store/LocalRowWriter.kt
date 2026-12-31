@@ -12,8 +12,9 @@ import kotlinx.collections.immutable.ImmutableList
 interface LocalRowWriter {
     /**
      * UPDATE, else INSERT, of every synced column, `sort_key` and `source_share_id` included. A rubric as a whole: criteria
-     * it no longer has, or that are no longer leaves, lose their grades. Afterwards [LocalRows.read] gives content with the
-     * same hash; otherwise the row would look changed here and be sent back for ever.
+     * it no longer has, or that are no longer leaves, lose their grades. An evaluation that gets another rubric loses
+     * its grades on the old one. Afterwards [LocalRows.read] gives content with the same hash; otherwise the row would look
+     * changed here and be sent back for ever.
      *
      * False, and nothing written: a grade whose criterion is missing or no longer a leaf of the evaluation's rubric, which
      * no foreign key sees, or whose evaluation or roster row is missing.
@@ -25,6 +26,9 @@ interface LocalRowWriter {
      * stored rubric is damaged. Ask before [write]: afterwards nobody knows them.
      */
     suspend fun gradesLostBy(rubric: SyncItem.Rubric): ImmutableList<SyncItem.CriterionGrade>
+
+    /** The same for an evaluation that gets another rubric: its grades on criteria of any rubric but the new one. */
+    suspend fun gradesLostBy(evaluation: SyncItem.Evaluation): ImmutableList<SyncItem.CriterionGrade>
 
     /**
      * The row and everything below it, child first, each table named: SQLDelight does not report a two-step cascade. Does

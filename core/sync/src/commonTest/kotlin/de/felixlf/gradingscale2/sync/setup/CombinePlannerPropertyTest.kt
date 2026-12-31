@@ -255,6 +255,24 @@ class CombinePlannerPropertyTest {
         assertEquals(signIn.account.deleted.filter { it in stored }.toSet(), run.knownDeleted(), seed)
     }
 
+    /** Else a device that still has the evaluation could send the old rubric again, and the grades here would be lost. */
+    @Test
+    fun no_evaluation_that_the_account_has_or_deleted_gets_another_rubric_under_its_id() {
+        var movedAway = 0
+        forEachSignIn { run, signIn, seed ->
+            val inAccount = signIn.account.rows.map { it.key }.toSet() + signIn.account.deleted
+            signIn.local.rows.filterIsInstance<SyncItem.Evaluation>().filter { it.key in inAccount }.forEach { stored ->
+                val after = run.row(stored.key) as SyncItem.Evaluation?
+                assertTrue(after == null || after.rubricId in setOf(stored.rubricId, rubricOfAccount(signIn, stored)), "$seed: $stored")
+                if (after == null && stored.key in signIn.account.deleted) movedAway++
+            }
+        }
+        assertTrue(movedAway > 20, "$movedAway")
+    }
+
+    private fun rubricOfAccount(signIn: RandomSignIn, stored: SyncItem.Evaluation): String? =
+        (signIn.account.rows.firstOrNull { it.key == stored.key } as SyncItem.Evaluation?)?.rubricId
+
     /**
      * Once the account's rows are here too, the same account leads to no further step: no difference under a key was left
      * to the engine which should have been kept twice.
