@@ -742,6 +742,7 @@
     <string name="classes_no_members">Todavía no hay alumnos. Escribe un nombre abajo o usa Añadir alumnos para pegar una lista o elegirlos de otras clases.</string>
     <string name="classes_no_members_window">Todavía no hay alumnos. Usa Añadir alumnos para escribir nombres, pegar una lista o elegirlos de otras clases.</string>
     <string name="classes_remove_member_cd">Quitar a %1$s de %2$s</string>
+    <string name="classes_open_student">Abrir alumno</string>
     <string name="classes_table_name">NOMBRE · %1$d</string>
     <string name="classes_table_also_in">TAMBIÉN EN</string>
     <string name="classes_table_none">–</string>

@@ -22,6 +22,7 @@ internal fun ClassRouteDesktopContent(
     onCommand: (ClassCommand) -> Unit,
     onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -30,6 +31,7 @@ internal fun ClassRouteDesktopContent(
         onCommand = onCommand,
         onExportGrades = onExportGrades,
         onCopyToNewClass = onCopyToNewClass,
+        onOpenStudent = onOpenStudent,
         onOpenEvaluation = onOpenEvaluation,
         modifier = modifier,
         onBack = onBack,
@@ -45,6 +47,7 @@ private fun ClassRouteDesktopContentPreview(darkTheme: Boolean, uiState: ClassUI
             onCommand = {},
             onExportGrades = {},
             onCopyToNewClass = {},
+            onOpenStudent = {},
             onOpenEvaluation = {},
         )
     }

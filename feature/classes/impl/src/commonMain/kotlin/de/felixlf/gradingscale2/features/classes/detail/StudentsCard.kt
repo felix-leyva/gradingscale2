@@ -29,7 +29,12 @@ import org.jetbrains.compose.resources.stringResource
  * card and the raised list inside it are drawn per item (cardSegment), so every member stays its own lazy item. Member
  * keys are prefixed ("member-"). Without the quick add ("Edit class" window) the last member ends the card.
  */
-internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit, showsQuickAdd: Boolean = true) {
+internal fun LazyListScope.studentsCardItems(
+    uiState: ClassUIState,
+    onCommand: (ClassCommand) -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
+    showsQuickAdd: Boolean = true,
+) {
     item(key = "students-header", contentType = "section-header") {
         SectionHeading(
             title = stringResource(Res.string.classes_students_heading),
@@ -48,7 +53,12 @@ internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (
             showsDivider = index > 0,
             outerPosition = if (endsCard) SegmentPosition.Bottom else SegmentPosition.Middle,
         ) {
-            MemberRow(item = member, className = uiState.name, onRemove = { onCommand(ClassCommand.RemoveMember(member.studentId)) })
+            MemberRow(
+                item = member,
+                className = uiState.name,
+                onOpen = { onOpenStudent(member.studentId) },
+                onRemove = { onCommand(ClassCommand.RemoveMember(member.studentId)) },
+            )
         }
     }
     if (uiState.members.isEmpty()) {
@@ -76,7 +86,7 @@ internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (
 @Composable
 private fun StudentsCardPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        LazyColumn(modifier = Modifier.padding(16.dp)) { studentsCardItems(uiState = uiState, onCommand = {}) }
+        LazyColumn(modifier = Modifier.padding(16.dp)) { studentsCardItems(uiState = uiState, onCommand = {}, onOpenStudent = {}) }
     }
 }
 

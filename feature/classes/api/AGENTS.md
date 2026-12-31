@@ -9,7 +9,7 @@ The contract for classes and students: two `NavKey` routes and five composable e
 - `ClassScreenEntry(classId, modifier, onBack, onOpenClass, onOpenEvaluation, exportWindow)`: one class.
 - `AllStudentsScreenEntry(modifier, onBack)`: all students and the open student.
 - `NewClassWindowEntry(onCreated(classId), onDismiss)`: New class (empty or copy) for another feature.
-- `EditClassWindowEntry(classId, onDismiss)`: name and students of one class in a sheet or dialog.
+- `EditClassWindowEntry(classId, onDismiss)`: name and students of one class in a sheet or dialog; a tap on a student opens them in its place (rename, classes, delete).
 
 ## How it works
 - All are `fun interface`s bound in `classesFeatureModule` (`impl`). Navigation is owned by `composeApp`: entries only report taps through callbacks.

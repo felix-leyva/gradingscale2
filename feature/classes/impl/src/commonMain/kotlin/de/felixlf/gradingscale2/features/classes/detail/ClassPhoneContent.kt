@@ -50,6 +50,7 @@ internal fun ClassPhoneContent(
     onCommand: (ClassCommand) -> Unit,
     onBack: () -> Unit,
     onMoreActions: () -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
@@ -84,7 +85,7 @@ internal fun ClassPhoneContent(
                 uiState.isMissing -> Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
                     Text(text = stringResource(Res.string.classes_class_missing), style = MaterialTheme.typography.bodyLarge)
                 }
-                else -> ClassBody(uiState, onCommand, onOpenEvaluation, innerPadding)
+                else -> ClassBody(uiState, onCommand, onOpenStudent, onOpenEvaluation, innerPadding)
             }
         }
     }
@@ -94,6 +95,7 @@ internal fun ClassPhoneContent(
 private fun ClassBody(
     uiState: ClassUIState,
     onCommand: (ClassCommand) -> Unit,
+    onOpenStudent: (String) -> Unit,
     onOpenEvaluation: (String) -> Unit,
     innerPadding: PaddingValues,
 ) {
@@ -109,7 +111,7 @@ private fun ClassBody(
             )
         }
         item(key = "gap-students", contentType = "gap") { Spacer(modifier = Modifier.height(16.dp)) }
-        studentsCardItems(uiState = uiState, onCommand = onCommand)
+        studentsCardItems(uiState = uiState, onCommand = onCommand, onOpenStudent = onOpenStudent)
         item(key = "gap-evaluations", contentType = "gap") { Spacer(modifier = Modifier.height(16.dp)) }
         evaluationsCardItems(uiState = uiState, onOpenEvaluation = onOpenEvaluation)
     }
@@ -117,7 +119,7 @@ private fun ClassBody(
 
 @Composable
 private fun ClassPhoneContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
-    ClassPhoneContent(uiState = uiState, onCommand = {}, onBack = {}, onMoreActions = {}, onOpenEvaluation = {})
+    ClassPhoneContent(uiState = uiState, onCommand = {}, onBack = {}, onMoreActions = {}, onOpenStudent = {}, onOpenEvaluation = {})
 }
 
 @Preview(widthDp = 360, heightDp = 780)

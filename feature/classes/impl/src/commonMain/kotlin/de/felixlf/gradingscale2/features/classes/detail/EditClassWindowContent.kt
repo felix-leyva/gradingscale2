@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.FilledTonalButton
@@ -47,6 +49,7 @@ import org.jetbrains.compose.resources.stringResource
  * Body of the "Edit class" window: name, "Add students" and the members. Evaluations, copy and archive stay on
  * the class page. Only the header is pinned: a phone on its side or an open keyboard leaves no room for a footer too,
  * and above the members the button is also near in a big class. [snackbarHost] (with the Undo of ×) covers the last rows.
+ * [onOpenStudent] is a tap on a member; the caller keeps [listState], so the list is where it was after the student.
  * On a phone on its side the keyboard leaves the header no [room] either.
  */
 @Composable
@@ -54,8 +57,10 @@ internal fun EditClassWindowContent(
     uiState: ClassUIState,
     layout: AdaptiveLayout,
     onCommand: (ClassCommand) -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
     snackbarHost: @Composable () -> Unit = {},
     room: KeyboardRoom = currentKeyboardRoom(),
 ) {
@@ -72,7 +77,7 @@ internal fun EditClassWindowContent(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
                 )
-                else -> NameAndMembers(uiState, onCommand, sidePadding)
+                else -> NameAndMembers(uiState, onCommand, onOpenStudent, listState, sidePadding)
             }
             Box(modifier = Modifier.align(Alignment.BottomCenter)) { snackbarHost() }
         }
@@ -80,8 +85,17 @@ internal fun EditClassWindowContent(
 }
 
 @Composable
-private fun NameAndMembers(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit, sidePadding: Dp) {
-    LazyColumn(contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = 8.dp, bottom = 24.dp)) {
+private fun NameAndMembers(
+    uiState: ClassUIState,
+    onCommand: (ClassCommand) -> Unit,
+    onOpenStudent: (String) -> Unit,
+    listState: LazyListState,
+    sidePadding: Dp,
+) {
+    LazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = 8.dp, bottom = 24.dp),
+    ) {
         item(key = "name", contentType = "name") {
             LabeledTextField(
                 value = uiState.name,
@@ -98,7 +112,7 @@ private fun NameAndMembers(uiState: ClassUIState, onCommand: (ClassCommand) -> U
                 modifier = Modifier.padding(vertical = 16.dp),
             )
         }
-        studentsCardItems(uiState = uiState, onCommand = onCommand, showsQuickAdd = false)
+        studentsCardItems(uiState = uiState, onCommand = onCommand, onOpenStudent = onOpenStudent, showsQuickAdd = false)
     }
 }
 
@@ -127,7 +141,7 @@ private fun EditClassWindowContentPreview(
 ) = AppTheme(darkTheme) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(color = if (layout == AdaptiveLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
-        EditClassWindowContent(uiState = uiState, layout = layout, onCommand = {}, onClose = {}, room = room)
+        EditClassWindowContent(uiState = uiState, layout = layout, onCommand = {}, onOpenStudent = {}, onClose = {}, room = room)
     }
 }
 

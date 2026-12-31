@@ -20,15 +20,16 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Classes are archived, never deleted (#269): no screen offers it, only the Undo of "New class" takes one back. Delete student first asks with 0; grades turn it into a confirmation with their count.
 - Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
 - Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.
+- A member of a class opens the student (#403): `MemberRow` / `MemberTableRow` report `onOpenStudent`, and `ClassScreen`, `ClassesScreen` (desktop, for its `ClassPane`) or `EditClassWindow` shows `ClassStudentWindows`, a sheet or a dialog. Which student is open is `AllStudentsUIModel.selectedId` of a second, **keyed** `AllStudentsViewModel`: `AllStudentsPane` has the unkeyed one in the same store, and with that a tap in a class would open the student there too. Do not add a second "open student" state to the screens. `EditClassWindow` shows one window at a time: the student replaces it, as Add students does, and it clears the selection when it goes away.
 - Help marks (#352): marked are "New class" (the pill of the footer, or the button in the desktop header) and "All students" (`AllStudentsCard`, or its item in `ClassesDesktopNav`), once the list is loaded; the "?" stands in the `ListTopBar`, on desktop before "New class". The phone list is a scrolling `Column` and must not become lazy: "All students" is below all classes, and the marks would not start while it is scrolled away.
-- Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes. On the phone, the open student sheet hides the screen's host: `AllStudentsScreen` then omits it and `StudentWindows` draws one over the student in the sheet (none over the delete confirmation, whose buttons it would cover).
+- Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes. On the phone, the open student sheet hides the screen's host: `AllStudentsScreen` then omits it and `StudentWindows` draws one over the student in the sheet (none over the delete confirmation, whose buttons it would cover). A student opened from a class does the same on both layouts: `ClassScreen` and `ClassesScreen` omit their host while `selected != null`.
 
 ## Depends on / used by
 - Depends on: `:feature:classes:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`, Material3 adaptive, navigationevent-compose.
 - Used by: `:composeApp` only. The rubric feature reaches its windows through lambdas that `composeApp` passes in.
 
 ## Verify
-`src/commonTest` (UIModels, builders, fakes in `ClassesTestFixtures`, Koin graph in `ClassesFeatureModuleTest`) and `src/jvmTest` (Compose UI tests: keyboard, insets, semantics, windows).
+`src/commonTest` (UIModels, builders, fakes in `ClassesTestFixtures`, Koin graph in `ClassesFeatureModuleTest`) and `src/jvmTest` (Compose UI tests: keyboard, insets, semantics, windows; `ClassesTestWorld` is the real module on in-memory tables).
 ```bash
 ./gradlew :feature:classes:impl:jvmTest :feature:classes:impl:testAndroidHostTest
 ./gradlew :feature:classes:impl:ktlintCheck :composeApp:jvmTest  # ktlintCheck exits 0 with violations: read the output

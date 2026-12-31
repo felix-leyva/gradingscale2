@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.classes.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,11 +18,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_also_in
+import de.felixlf.gradingscale2.core.ui.resources.classes_open_student
 import de.felixlf.gradingscale2.core.ui.resources.classes_remove_member_cd
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassMemberItem
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
@@ -32,12 +35,25 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.isLargeFontScale
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
-/** A member on the phone (board 52): avatar, name (wraps), "Also in Spanish club", × 48 dp. No confirmation (§5.4). */
+/**
+ * A member on the phone (board 52): avatar, name (wraps), "Also in Spanish club", × 48 dp. No confirmation (§5.4).
+ * [onOpen] opens the student; × only removes from the class.
+ */
 @Composable
-internal fun MemberRow(item: ClassMemberItem, className: String, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MemberRow(
+    item: ClassMemberItem,
+    className: String,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val name = nameOrMissing(item.name)
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.classes_open_student), onClick = onOpen)
+            .heightIn(min = 56.dp)
+            .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -86,8 +102,8 @@ internal fun RemoveMemberButton(
 private fun MemberRowPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.rubricColors.raisedCard) {
         Column {
-            ClassesPreviewData.classNineB.members.take(2).forEach { MemberRow(item = it, className = "9b", onRemove = {}) }
-            MemberRow(item = ClassMemberItem("x", "", "?", null), className = "9b", onRemove = {})
+            ClassesPreviewData.classNineB.members.take(2).forEach { MemberRow(item = it, className = "9b", onOpen = {}, onRemove = {}) }
+            MemberRow(item = ClassMemberItem("x", "", "?", null), className = "9b", onOpen = {}, onRemove = {})
         }
     }
 }

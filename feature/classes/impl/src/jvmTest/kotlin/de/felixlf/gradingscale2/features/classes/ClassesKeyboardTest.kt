@@ -65,6 +65,7 @@ class ClassesKeyboardTest {
         onCommand = {},
         onBack = {},
         onMoreActions = {},
+        onOpenStudent = {},
         onOpenEvaluation = {},
     )
 
@@ -139,7 +140,13 @@ class ClassesKeyboardTest {
     fun `Edit class shows the name`() = assertSeesFields(
         content = {
             AdaptiveModal(AdaptiveLayout.Phone, onDismissRequest = {}) {
-                EditClassWindowContent(ClassesPreviewData.classNineB, AdaptiveLayout.Phone, onCommand = {}, onClose = {})
+                EditClassWindowContent(
+                    uiState = ClassesPreviewData.classNineB,
+                    layout = AdaptiveLayout.Phone,
+                    onCommand = {},
+                    onOpenStudent = {},
+                    onClose = {},
+                )
             }
         },
         closed = {
