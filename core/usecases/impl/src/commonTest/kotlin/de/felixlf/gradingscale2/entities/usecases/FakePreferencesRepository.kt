@@ -6,6 +6,7 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.entities.repositories.PreferencesRepository
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -64,6 +65,13 @@ internal class FakePreferencesRepository : PreferencesRepository {
         None
     } else {
         calculationSettings.value = calculationSettings.value.copy(chosenGrade = option)
+        Some(Unit)
+    }
+
+    override suspend fun setShownDecimals(option: ShownDecimals): Option<Unit> = if (shouldFail) {
+        None
+    } else {
+        calculationSettings.value = calculationSettings.value.copy(decimals = option)
         Some(Unit)
     }
 }

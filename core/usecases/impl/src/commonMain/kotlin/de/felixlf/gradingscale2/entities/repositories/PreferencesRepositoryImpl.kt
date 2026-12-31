@@ -4,6 +4,7 @@ import arrow.core.Option
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -37,4 +38,6 @@ internal class PreferencesRepositoryImpl(private val preferencesDao: Preferences
 
     override suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit> =
         preferencesDao.setChosenGradePercentage(option)
+
+    override suspend fun setShownDecimals(option: ShownDecimals): Option<Unit> = preferencesDao.setShownDecimals(option)
 }

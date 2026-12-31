@@ -22,6 +22,8 @@ data class AppPreferences(
      * this version does not know would make the whole file undecodable, and such a file is erased.
      */
     val chosenGradePercentage: String? = null,
+    /** A `ShownDecimals` name; null = never chosen, also in files written before #398. As text for the same reason. */
+    val shownDecimals: String? = null,
 ) {
     companion object {
         val default = AppPreferences(

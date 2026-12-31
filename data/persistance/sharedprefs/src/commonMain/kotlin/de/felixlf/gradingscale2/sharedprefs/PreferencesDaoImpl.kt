@@ -4,6 +4,7 @@ import arrow.core.Option
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -37,12 +38,22 @@ class PreferencesDaoImpl(
     }
 
     override fun getCalculationSettings(): Flow<CalculationSettings> =
-        preferencesStore.updates.map { it?.chosenGradePercentage.toCalculationSettings() }
+        preferencesStore.updates.map { it.toCalculationSettings() }
 
     override suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit> = Option.catch {
         preferencesStore.update { (it ?: AppPreferences.default).copy(chosenGradePercentage = option.name) }
     }
 
-    private fun String?.toCalculationSettings(): CalculationSettings =
-        ChosenGradePercentage.entries.firstOrNull { it.name == this }?.let(::CalculationSettings) ?: CalculationSettings()
+    override suspend fun setShownDecimals(option: ShownDecimals): Option<Unit> = Option.catch {
+        preferencesStore.update { (it ?: AppPreferences.default).copy(shownDecimals = option.name) }
+    }
+
+    /** Each on its own, so that a name of a newer version in one does not reset the other. */
+    private fun AppPreferences?.toCalculationSettings(): CalculationSettings {
+        val never = CalculationSettings()
+        return CalculationSettings(
+            chosenGrade = ChosenGradePercentage.entries.firstOrNull { it.name == this?.chosenGradePercentage } ?: never.chosenGrade,
+            decimals = ShownDecimals.entries.firstOrNull { it.name == this?.shownDecimals } ?: never.decimals,
+        )
+    }
 }

@@ -37,9 +37,11 @@ import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetSeenCoachMarksUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetCoachMarksSeenUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.scaffold.testKeyboard
@@ -51,6 +53,7 @@ import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -95,6 +98,10 @@ internal class NavTestApp(
                 SetChosenGradePercentageUseCase { option -> Some(calculationSettings.update { it.copy(chosenGrade = option) }) }
             }
             single { GetChosenGradeStrategyUseCase { calculationSettings.map(CalculationStrategies::chosenGrade) } }
+            single {
+                SetShownDecimalsUseCase { option -> Some(calculationSettings.update { it.copy(decimals = option) }) }
+            }
+            single { GetResultRoundingUseCase { calculationSettings.map(CalculationStrategies::resultRounding).distinctUntilChanged() } }
             // The rubric screens ask for it in every build; without sync it says nothing.
             single<GetSyncWordUseCase> { GetSyncWordUseCase { flowOf(SyncWord.Unsaid) } }
         },

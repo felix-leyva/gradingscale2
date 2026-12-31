@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.repositories
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.coroutines.flow.Flow
 
 internal interface PreferencesRepository {
@@ -41,4 +42,7 @@ internal interface PreferencesRepository {
 
     /** None when the preference could not be written; the old value then stays. */
     suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit>
+
+    /** None when the preference could not be written; the old value then stays. */
+    suspend fun setShownDecimals(option: ShownDecimals): Option<Unit>
 }

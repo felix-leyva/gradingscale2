@@ -8,9 +8,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/** The percent decimals that a grade's range is shown with. */
-private const val RANGE_DECIMALS = 2
-
 /**
  * Represents a grade scale with a list of grades.
  * @property id The unique identifier of the grade scale.
@@ -75,15 +72,20 @@ data class GradeScale(
 
     /**
      * The band of the grade that [percentage] gets, null without grades. The last grade starts at 0, because it also
-     * catches everything below its threshold.
+     * catches everything below its threshold. The end is the largest percentage with [decimals] that still gets this grade,
+     * with more if the grade is narrower.
      */
-    fun percentRangeAt(percentage: Double): GradePercentRange? {
+    fun percentRangeAt(percentage: Double, decimals: Int): GradePercentRange? {
         val graded = gradeByPercentageOrNull(percentage) ?: return null
         val index = sortedGrades.indexOfFirst { it.uuid == graded.uuid }
         val start = if (index == sortedGrades.lastIndex) 0.0 else graded.percentage
-        val end = sortedGrades.getOrNull(index - 1)?.let { shownPercentBelow(it.percentage, RANGE_DECIMALS) } ?: 1.0
+        val nextThreshold = sortedGrades.getOrNull(index - 1)?.percentage
+        val end = if (nextThreshold == null) 1.0 else highestShownPercent(graded.uuid, nextThreshold, decimals) ?: start
         return GradePercentRange(gradeName = graded.namedGrade, start = start, end = end.coerceAtLeast(start))
     }
+
+    private fun highestShownPercent(gradeUuid: String, nextThreshold: Double, decimals: Int): Double? =
+        shownPercentsBelow(nextThreshold, decimals).firstOrNull { gradeByPercentageOrNull(it)?.uuid == gradeUuid }
 
     private fun validPercentage(percentage: Double): Double =
         if (percentage.isFinite()) percentage.coerceIn(0.0, 1.0) else 0.0

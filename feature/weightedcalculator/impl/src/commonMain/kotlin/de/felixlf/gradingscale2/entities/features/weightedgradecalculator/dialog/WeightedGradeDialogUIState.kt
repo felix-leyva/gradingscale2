@@ -34,7 +34,7 @@ internal data class WeightedGradeDialogUIState(
     /** The button that says what the percentage already is; a new grade starts at 100%. */
     val quickPercent: QuickPercent? = percentage?.let { QuickPercent.of(it) }
 
-    val gradeRange: WeightedGradeRange? = percentage?.let { gradeScale?.percentRangeAt(it) }?.let(::rangeTexts)
+    val gradeRange: WeightedGradeRange? = percentage?.let { gradeScale?.percentRangeAt(it, RANGE_DECIMALS) }?.let(::rangeTexts)
 
     private fun rangeTexts(range: GradePercentRange): WeightedGradeRange {
         val startText = range.start.gradedPercentText()
@@ -47,4 +47,8 @@ internal data class WeightedGradeDialogUIState(
 
     private fun pointsText(points: Double, total: Double): String =
         gradeScale?.gradedPointsText(points, total) ?: points.stringWithDecimals()
+
+    private companion object {
+        const val RANGE_DECIMALS = 2
+    }
 }
