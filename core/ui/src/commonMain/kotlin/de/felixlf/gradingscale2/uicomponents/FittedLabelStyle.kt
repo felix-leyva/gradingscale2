@@ -10,17 +10,16 @@ import androidx.compose.ui.unit.dp
 
 /**
  * [style] at the size [selectedLabelFontSize] picks for [label] in [maxWidth], or null when no size down to the
- * unscaled one fits (no label). The floor is [unscaledSize], the theme size in dp, converted back to sp in this density:
- * dividing by fontScale would be wrong where font scaling is non-linear (Android 14+). A caller that has already made
- * the size of [style] smaller, to cap its growth, passes the theme size itself.
+ * unscaled one fits (no label). The floor is the size of [style] in dp, converted back to sp in this density:
+ * dividing by fontScale would be wrong where font scaling is non-linear (Android 14+).
  */
 @Composable
-fun fittedLabelStyle(label: String, style: TextStyle, maxWidth: Dp, unscaledSize: Dp = style.fontSize.value.dp): TextStyle? {
+fun fittedLabelStyle(label: String, style: TextStyle, maxWidth: Dp): TextStyle? {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(label, style, maxWidth, unscaledSize, density) {
+    return remember(label, style, maxWidth, density) {
         val maxWidthPx = with(density) { maxWidth.roundToPx() }
-        val floorSp = with(density) { unscaledSize.toSp() }.value
+        val floorSp = with(density) { style.fontSize.value.dp.toSp() }.value
         val words = label.split(' ').filter { it.isNotEmpty() }
         val sizeSp = selectedLabelFontSize(scaledSp = style.fontSize.value, floorSp = floorSp, maxWidthPx = maxWidthPx) { sizeSp ->
             val sized = style.atSize(sizeSp)

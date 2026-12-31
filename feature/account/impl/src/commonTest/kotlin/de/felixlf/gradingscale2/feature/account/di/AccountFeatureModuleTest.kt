@@ -9,9 +9,9 @@ import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUI
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModel
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
-import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
-import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountSettingsRowEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountWarningMarkEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
@@ -51,8 +51,8 @@ class AccountFeatureModuleTest {
         koin.get<SignInMethodsWindowEntry>()
         koin.get<AccountPanelUIModel>().scope.cancel()
         koin.get<DeleteAccountWindowEntry>()
-        koin.get<AccountButtonEntry>()
-        koin.get<AccountRailItemEntry>()
+        koin.get<AccountWarningMarkEntry>()
+        koin.get<AccountSettingsRowEntry>()
         koin.get<SignInExpiredNoticeEntry>()
         koin.get<SyncChangesWindowEntry>()
         koin.get<SignInAnnouncementEntry>()

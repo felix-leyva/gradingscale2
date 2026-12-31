@@ -11,9 +11,9 @@ import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionU
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
-import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
-import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountSettingsRowEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountWarningMarkEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
@@ -35,8 +35,8 @@ internal val accountTripwires = module {
     single<ResumeDeletionUseCase> { error("ResumeDeletionUseCase was asked for") }
     single<SignInWindowEntry> { error("SignInWindowEntry was asked for") }
     single<DeleteAccountWindowEntry> { error("DeleteAccountWindowEntry was asked for") }
-    single<AccountButtonEntry> { error("AccountButtonEntry was asked for") }
-    single<AccountRailItemEntry> { error("AccountRailItemEntry was asked for") }
+    single<AccountWarningMarkEntry> { error("AccountWarningMarkEntry was asked for") }
+    single<AccountSettingsRowEntry> { error("AccountSettingsRowEntry was asked for") }
     single<SignInExpiredNoticeEntry> { error("SignInExpiredNoticeEntry was asked for") }
     single<FirstSyncWindowEntry> { error("FirstSyncWindowEntry was asked for") }
     single<FirstSyncNoticeEntry> { error("FirstSyncNoticeEntry was asked for") }

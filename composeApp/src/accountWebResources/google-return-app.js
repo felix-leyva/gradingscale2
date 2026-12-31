@@ -15,12 +15,18 @@ const THIS_COMPUTER = ['localhost', '127.0.0.1'];
 /**
  * The address which gives the answer to our app and to no other; null for an answer which the app did not ask for.
  * The public page never names the development app: anybody could give an app of theirs that id.
+ *
+ * The answer travels in text extras (`S.`), never in the address which Android gets: Android writes that one to the
+ * system log, and so into bug reports (#448). encodeURIComponent and not URLSearchParams: Android would leave the "+" of
+ * the latter for a space, and an extra ends at a ";".
  */
 export function appAddress(fragment, hostname) {
     const answer = readAnswer(fragment);
     if (!answer?.state.startsWith(APP_STATE)) return null;
     const { state, idToken, error } = answer;
-    const parameters = new URLSearchParams(error ? { state, error } : { state, id_token: idToken });
+    const result = error ? extra('error', error) : extra('id_token', idToken);
     const app = THIS_COMPUTER.includes(hostname) ? DEVELOPMENT_APP : RELEASED_APP;
-    return `intent://${APP_TARGET}?${parameters}#Intent;scheme=https;package=${app};end`;
+    return `intent://${APP_TARGET}#Intent;scheme=https;package=${app};${extra('state', state)}${result}end`;
 }
+
+const extra = (name, value) => `S.${name}=${encodeURIComponent(value)};`;

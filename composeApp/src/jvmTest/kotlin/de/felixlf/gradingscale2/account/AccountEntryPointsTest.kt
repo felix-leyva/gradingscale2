@@ -3,16 +3,13 @@ package de.felixlf.gradingscale2.account
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performScrollTo
+import de.felixlf.gradingscale2.feature.settings.di.settingsFeatureModule
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
 import de.felixlf.gradingscale2.navigation.NavTestApp
@@ -26,7 +23,7 @@ import kotlin.test.assertEquals
 class AccountEntryPointsTest {
     private val account = AccountProbes()
 
-    private fun app(vararg modules: Module) = NavTestApp(EvaluationTestWorld("Ana").modules + modules)
+    private fun app(vararg modules: Module) = NavTestApp(EvaluationTestWorld("Ana").modules + settingsFeatureModule + modules)
 
     private val appWithAccounts = app(account.entries, account.switchedOn)
 
@@ -47,7 +44,7 @@ class AccountEntryPointsTest {
     }
 
     private fun ComposeUiTest.assertCount(tag: String, expected: Int, place: String) =
-        assertEquals(expected, onAllNodesWithTag(tag).fetchSemanticsNodes().size, "$tag at $place")
+        assertEquals(expected, onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size, "$tag at $place")
 
     /** Nothing overrides the switch here: the app of the tests has it off, as a release. */
     @Test
@@ -62,47 +59,34 @@ class AccountEntryPointsTest {
         }
     }
 
+    /** The other tabs are empty here; `SettingsEntryPointsTest` has their gears. */
     @Test
-    fun onAPhone_onlyTheTitleOfTheListsHasTheButton() = appWithAccounts.run(widthDp = 400, heightDp = 900) {
+    fun onAPhone_theGearInTheTitleOfTheListsHasTheMark() = appWithAccounts.run(widthDp = 400, heightDp = 900) {
         onEveryPlace(appWithAccounts) { tab, part ->
-            assertCount(AccountProbes.BUTTON, if (part == null) 0 else 1, "$tab $part")
-            assertCount(AccountProbes.RAIL_ITEM, 0, "$tab $part")
+            assertCount(AccountProbes.MARK, if (part == null) 0 else 1, "$tab $part")
         }
     }
 
     @Test
-    fun withARail_onlyTheMainRailHasTheItem_withALabelWhereTheTabsHaveOne() =
-        listOf(Triple(1280, 800, 79), Triple(1280, 560, 79), Triple(640, 360, 59)).forEach { (width, height, itemWidth) ->
-            val app = app(account.entries, account.switchedOn)
-            app.run(widthDp = width, heightDp = height) {
-                onEveryPlace(app) { tab, part ->
-                    assertCount(AccountProbes.BUTTON, 0, "$tab $part")
-                    assertCount(AccountProbes.RAIL_ITEM, 1, "$tab $part")
-                    onNodeWithTag(AccountProbes.RAIL_ITEM).assertLeftPositionInRootIsEqualTo(0.dp).assertWidthIsEqualTo(itemWidth.dp)
-                    if (height == 800) {
-                        onNodeWithTag(AccountProbes.RAIL_ITEM).assertTextEquals(AccountProbes.LABEL)
-                    } else {
-                        onNodeWithText(AccountProbes.LABEL).assertDoesNotExist()
-                    }
-                }
-            }
+    fun withARail_onlyItsGearHasTheMark() = listOf(1280 to 800, 1280 to 560, 640 to 360).forEach { (width, height) ->
+        val app = app(account.entries, account.switchedOn)
+        app.run(widthDp = width, heightDp = height) {
+            onEveryPlace(app) { tab, part -> assertCount(AccountProbes.MARK, 1, "$tab $part, $width x $height") }
         }
+    }
 
     @Test
     fun theWindowStaysOpen_whenTheTabOrTheSizeOfTheAppWindowChanges() = appWithAccounts.run(widthDp = 400, heightDp = 900) {
         with(appWithAccounts) {
             navigate { selectTab(Destinations.RubricsAndClasses) }
-            onNodeWithTag(AccountProbes.BUTTON).performClick()
+            openSettings()
+            onNodeWithTag(AccountProbes.SETTINGS_ROW).performScrollTo().performClick()
             waitForIdle()
 
             navigate { selectTab(Destinations.GradeScaleCalculator) }
             assertCount(AccountProbes.PANEL, 1, "another tab")
             resizeWindow(1280, 800)
             assertCount(AccountProbes.PANEL, 1, "a wide window")
-            onNodeWithTag(AccountProbes.RAIL_ITEM).performClick()
-            waitForIdle()
-
-            assertCount(AccountProbes.PANEL, 1, "a second tap")
             assertEquals(1, account.createdWindows)
         }
     }

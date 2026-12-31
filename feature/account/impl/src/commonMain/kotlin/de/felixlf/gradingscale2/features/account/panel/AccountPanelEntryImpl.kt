@@ -6,7 +6,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
 
 /**
  * A class and no lambda like the other entries: from ten parameters on, the Compose compiler counts those of a lambda
- * differently from those of the interface, and the web build fails.
+ * differently from those of the interface, and the web build fails. The entry has nine: one more must not break it.
  */
 internal class AccountPanelEntryImpl : AccountPanelEntry {
     @Composable
@@ -17,7 +17,6 @@ internal class AccountPanelEntryImpl : AccountPanelEntry {
         onDeleteAccount: () -> Unit,
         onShowSyncChanges: () -> Unit,
         onSignInMethods: () -> Unit,
-        onSettings: () -> Unit,
         onMySharedItems: (() -> Unit)?,
         onUpdate: (() -> Unit)?,
         leaveScreens: suspend () -> Unit,
@@ -29,7 +28,6 @@ internal class AccountPanelEntryImpl : AccountPanelEntry {
             onDeleteAccount = onDeleteAccount,
             onShowSyncChanges = onShowSyncChanges,
             onSignInMethods = onSignInMethods,
-            onSettings = onSettings,
             onMySharedItems = onMySharedItems,
             onUpdate = onUpdate,
         ),

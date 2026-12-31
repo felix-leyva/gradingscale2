@@ -6,7 +6,6 @@ internal class PanelCallbacks(
     val onDeleteAccount: () -> Unit,
     val onShowSyncChanges: () -> Unit,
     val onSignInMethods: () -> Unit,
-    val onSettings: () -> Unit,
     val onMySharedItems: (() -> Unit)?,
     val onUpdate: (() -> Unit)?,
 )

@@ -11,7 +11,11 @@ import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 
 /** See `SettingsWindowEntry`. */
 @Composable
-internal fun SettingsWindow(onDismiss: () -> Unit, viewModel: SettingsViewModel = dialogScopedViewModel()) {
+internal fun SettingsWindow(
+    onDismiss: () -> Unit,
+    accountRow: (@Composable () -> Unit)?,
+    viewModel: SettingsViewModel = dialogScopedViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val layout = currentAdaptiveLayout()
     AdaptiveModal(layout = layout, onDismissRequest = onDismiss) {
@@ -21,6 +25,7 @@ internal fun SettingsWindow(onDismiss: () -> Unit, viewModel: SettingsViewModel 
             version = BuildConfigs.VERSION_NAME,
             onOpenPrivacyPolicy = rememberOpenPrivacyPolicy(),
             onClose = onDismiss,
+            accountRow = accountRow,
             onCommand = viewModel::sendCommand,
         )
     }
