@@ -45,13 +45,14 @@ class RubricRowMergeTest {
         assertEquals(base.with { copy(name = "Here", subject = "There") }, merged)
     }
 
-    /** The scale tells that the text belongs to a level which the merged rubric no longer has. */
+    /** The rubric stays on its scale, which is back with one grade less: only the scale tells that the text has lost its level. */
     @Test
     fun the_scales_reach_the_merge() {
-        val text = Descriptor("r1", "c1", "g1a", "Old")
-        val before = base.with { copy(descriptors = persistentListOf(text)) }
+        val text = Descriptor("r1", "c1", "g1b", "Old")
+        val copy = persistentListOf(CustomLevel("g1a", "1", 0.5), CustomLevel("g1b", "2", 0.0))
+        val before = base.with { copy(deletedScaleLevels = copy, descriptors = persistentListOf(text)) }
         val local = before.with { copy(descriptors = persistentListOf(text.copy(text = "Edited"))) }
-        val server = base.with { copy(levelMode = custom) }
+        val server = base
         val other = GradeScale("g0", "Other", 10.0, persistentListOf(Grade("1", 0.0, "g0", "Other", "g0a")))
         val scale = GradeScale("g1", "Scale", 10.0, persistentListOf(Grade("1", 0.0, "g1", "Scale", "g1a")))
 

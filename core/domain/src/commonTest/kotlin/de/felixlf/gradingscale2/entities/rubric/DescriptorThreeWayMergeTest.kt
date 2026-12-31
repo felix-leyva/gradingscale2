@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.entities.rubric
 
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricMergeFixture.base
 import de.felixlf.gradingscale2.entities.rubric.RubricMergeFixture.best
 import de.felixlf.gradingscale2.entities.rubric.RubricMergeFixture.content
@@ -153,13 +156,13 @@ class DescriptorThreeWayMergeTest {
     }
 
     @Test
-    fun unknownScale_dropsNoTextForItsLevel() {
+    fun unknownScale_keepsATextThatOnlyItsOwnSideHas() {
         val local = base.copy(gradeScaleId = "gone").withTexts(deep, text("content", "unknown-grade", "Kept"))
         val server = base.copy(levelMode = custom).withTexts(text("content", "id1", "Top"))
 
         val result = merge(local = local, server = server)
 
-        assertEquals(local.textsByCell() + server.textsByCell(), result.textsByCell())
+        assertEquals(mapOf(("content" to "unknown-grade") to "Kept"), result.textsByCell())
     }
 
     @Test
@@ -171,7 +174,71 @@ class DescriptorThreeWayMergeTest {
 
         val result = merge(local = local, server = server, base = customBase)
 
-        assertEquals(customBase.textsByCell() + server.textsByCell(), result.textsByCell())
+        assertEquals(customBase.textsByCell(), result.textsByCell())
+    }
+
+    // Levels that nobody can name (#426). [RubricScaleRule] would take a scale for another one if texts of old levels stayed.
+
+    /** [content] with sub-criteria, so that the texts of the other version have a leaf less. */
+    private fun Rubric.withContentSplit(vararg texts: Descriptor): Rubric {
+        val halves = persistentListOf(Criterion("idea", "Idea", 0.5), Criterion("depth", "Depth", 0.5))
+        return withCriteria(content.copy(subCriteria = halves), language).withTexts(*texts)
+    }
+
+    private fun assertMergedBothWays(expected: Map<Pair<String, String>, String>, one: Rubric, other: Rubric, base: Rubric) {
+        assertEquals(expected, merge(local = one, server = other, base = base).textsByCell(), "one is local")
+        assertEquals(expected, merge(local = other, server = one, base = base).textsByCell(), "other is local")
+    }
+
+    @Test
+    fun aTextOnTheOldLevels_isGone_whenTheNewScaleIsUnknown() = listOf(
+        base to best,
+        base.copy(levelMode = custom).withTexts(text("content", "id1", "Top"), text("grammar", "id1", "Clean")) to "id1",
+    ).forEach { (before, oldLevel) ->
+        val moved = before.copy(gradeScaleId = "gone", levelMode = LevelMode.OnePerGrade)
+            .withTexts(text("content", "x-grade", "Deep"), text("grammar", "x-grade", "Moved"))
+        val split = before.withContentSplit(text("grammar", oldLevel, "Edited"), text("idea", oldLevel, "New"))
+
+        assertMergedBothWays(mapOf(("grammar" to "x-grade") to "Moved"), moved, split, before)
+    }
+
+    @Test
+    fun aTextOfAnUnknownOldScale_isGone_whenTheRubricLeftIt() {
+        val before = base.copy(gradeScaleId = "gone").withTexts(text("grammar", "x-grade", "Clean"))
+        val sehrGut = RubricMergeFixture.gradeKey(ShippedScaleFixtures.nds, "1")
+        val moved = before.copy(gradeScaleId = ShippedScaleFixtures.nds.id).withTexts(text("grammar", sehrGut, "Clean"))
+        val split = before.withContentSplit(text("grammar", "x-grade", "Clean"), text("idea", "x-grade", "New"))
+
+        assertMergedBothWays(mapOf(("grammar" to sehrGut) to "Clean"), moved, split, before)
+    }
+
+    @Test
+    fun aStaleTextOfTheMergedScale_isKept_besideForeignOnes() {
+        val old = text("content", "old-grade-id", "Old")
+        val before = base.copy(levelMode = custom).withTexts(old)
+        val moved = before.copy(gradeScaleId = "gone", levelMode = LevelMode.OnePerGrade).withTexts(text("grammar", "x-grade", "New"), old)
+        val edited = before.withTexts(text("content", "foreign-id", "Foreign"), text("grammar", "id1", "Top"), old)
+
+        val expected = mapOf(("grammar" to "x-grade") to "New", ("content" to "old-grade-id") to "Old")
+        assertMergedBothWays(expected, moved, edited, before)
+    }
+
+    @Test
+    fun ownLevelsOnAnotherScale_areTheSameSource() {
+        val before = base.copy(levelMode = custom).withTexts(text("content", "id1", "Top"))
+        val local = before.copy(gradeScaleId = ShippedScaleFixtures.nds.id)
+        val server = before.copy(gradeScaleId = "gone").withTexts(text("content", "id1", "Top"), text("content", "old-id", "Old"))
+
+        assertEquals(server.textsByCell(), merge(local = local, server = server, base = before).textsByCell())
+    }
+
+    @Test
+    fun aCopyOfTheSameScale_isTheSameSource() {
+        val before = base.copy(gradeScaleId = "gone", deletedScaleLevels = custom.levels).withTexts(text("content", "id1", "Top"))
+        val restored = before.copy(deletedScaleLevels = persistentListOf())
+        val edited = before.withTexts(text("content", "id1", "Top"), text("grammar", "id2", "New"))
+
+        assertMergedBothWays(edited.textsByCell(), restored, edited, before)
     }
 
     @Test

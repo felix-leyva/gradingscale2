@@ -3,7 +3,10 @@ package de.felixlf.gradingscale2.db.convergence
 import de.felixlf.gradingscale2.db.CaptureWorld
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.SyncRowSamples
+import de.felixlf.gradingscale2.db.convergence.HardCases.moveToScaleB
+import de.felixlf.gradingscale2.db.convergence.HardCases.splitWithTextOnA1
 import de.felixlf.gradingscale2.db.convergence.RubricEdits.editRubric
+import de.felixlf.gradingscale2.db.convergence.ScaleActions.deleteScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
@@ -17,7 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The conflicts named in #118 and #407. What a merge does with them is proven in `TwoDevicesTest`; here real rounds, a third device and
+ * The conflicts named in #118, #407 and #426. What a merge does with them is proven in `TwoDevicesTest`; here real rounds, a third device and
  * the whole [ConvergenceCheck] come on top.
  */
 class HardCasesTest {
@@ -46,6 +49,48 @@ class HardCasesTest {
 
     @Test
     fun a_rubric_deleted_between_the_pull_and_the_push_of_others() = assertConverges(HardCases.rubricDeletedInARace)
+
+    @Test
+    fun a_scale_deleted_while_a_rubric_moves_to_it() = assertConverges(HardCases.scaleDeletedWhileARubricMovesToIt)
+
+    @Test
+    fun a_rubric_that_leaves_a_deleted_scale() = assertConverges(HardCases.rubricLeavesADeletedScale)
+
+    /**
+     * The server had a text on the levels of the old scale, and the merge dropped it. The rubric that comes back afterwards has
+     * no place for it, so it comes back whole.
+     */
+    @Test
+    fun a_rubric_that_left_its_scale_and_was_deleted_comes_back_whole() {
+        val problems = SeedSuite.limited {
+            val ledger = TeacherLedger()
+            val choices = Choices(Random(seed = 0))
+            DeviceGroup.open(FakeConvergenceServer(), uid = "left-scale", size = 3).use { group ->
+                group.start(ledger, choices)
+                val (laptop, phone, tablet) = group.devices
+                val (atLaptop, atPhone) = group.worlds.map { TeacherAtDevice(it, ledger, choices) }
+                suspend fun rounds(vararg devices: ConvergenceDevice) = devices.forEach {
+                    it.round()
+                    group.look(ledger)
+                }
+                atLaptop.save { daos.rubricDao.upsertRubric(HardCases.rubricOnScale.copy(descriptors = HardCases.textOnA1)) }
+                rounds(laptop, phone, tablet)
+
+                atLaptop.deleteScale("scale-a")
+                atLaptop.moveToScaleB()
+                atPhone.splitWithTextOnA1()
+                rounds(phone, laptop, tablet, phone)
+
+                atLaptop.save { daos.rubricDao.deleteRubric("r9").getOrNone() }
+                atPhone.save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r9", "New", "k1")) }
+                rounds(laptop, phone, tablet)
+                val found = group.ending(ledger, Tally()).problems()
+                assertTrue(group.worlds.all { "r9" in StoredTables.of(it).rubrics })
+                found
+            }
+        }
+        assertEquals(emptyList(), problems)
+    }
 
     /**
      * Two devices keep the same rubric. While one of them is about to send it, the other one has sent it and changed it: a merge

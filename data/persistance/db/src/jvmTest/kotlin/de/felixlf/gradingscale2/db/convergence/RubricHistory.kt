@@ -67,9 +67,11 @@ internal class RubricHistory {
         val taken = removed[rubricId].orNone()
         val missing = onServer[rubricId].orNone() - now - taken
         val levelKeys = end.levelKeysOf(rubricId)
+        val namedLevelKeys = levelKeys + end.rubrics.getValue(rubricId).storedLevels
         val isCriteriaOverruled = isOverruled(rubricId, RubricPart.Criteria)
         val isLevelsOverruled = isOverruled(rubricId, RubricPart.Levels)
         fun isExplained(text: TextPlace) = text.criterionId in taken.leaves || text.levelKey in taken.levels ||
+            isOnLeftLevel(rubricId, text, namedLevelKeys) ||
             isOverruled(rubricId, RubricPart.Descriptors) ||
             (isCriteriaOverruled && text.criterionId !in now.leaves) || (isLevelsOverruled && text.levelKey !in levelKeys)
         return RubricPieces(
@@ -78,6 +80,13 @@ internal class RubricHistory {
             texts = missing.texts.filterNot(::isExplained).toSet(),
         )
     }
+
+    /**
+     * A teacher gave the rubric other levels, and [text] was written meanwhile on one of the old ones: no notice tells that. A text
+     * on a level that the rubric still has, also in the copy of a deleted scale, has no such reason.
+     */
+    private fun isOnLeftLevel(rubricId: String, text: TextPlace, namedLevelKeys: Set<String>): Boolean =
+        devicesThatChanged[ChangedPart(rubricId, RubricPart.Levels)].orEmpty().isNotEmpty() && text.levelKey !in namedLevelKeys
 
     private fun piecesOf(rubricKey: RowKey, body: String): RubricPieces =
         (SyncBase.read(rubricKey, body).getOrNull() as? SyncItem.Rubric)?.let { RubricPieces.of(it.rubric) }.orNone()

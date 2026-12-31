@@ -15,8 +15,8 @@ import kotlinx.collections.immutable.ImmutableList
 object RubricThreeWayMerge {
     /**
      * [base] is the last synced version. Without one nothing tells what changed, so [local] is kept.
-     * [gradeScales] are needed to know which levels a "one per grade" rubric has. When its scale is not among them, no
-     * descriptor is dropped for its level.
+     * [gradeScales] are needed to know which levels a "one per grade" rubric has. Without its scale only descriptors on levels
+     * of another scale, or on own levels, are dropped.
      */
     fun merge(
         base: Rubric?,

@@ -140,6 +140,22 @@ class RubricMergeReportTest {
         assertReport(emptySet(), setOf(RubricPart.Criteria), report(local, server))
     }
 
+    /** The text went with the scale, although nobody can name the levels of the one that is left. */
+    @Test
+    fun aForeignTextIsNoNews() {
+        val before = base.copy(gradeScaleId = "gone").withTexts(text("content", "x-grade", "Deep"))
+        val left = before.copy(gradeScaleId = ShippedScaleFixtures.nds.id)
+            .withTexts(text("content", RubricMergeFixture.gradeKey(ShippedScaleFixtures.nds, "1"), "Deep"))
+        val added = before.withTexts(text("content", "x-grade", "Deep"), text("grammar", "x-grade", "There"))
+        assertReport(emptySet(), emptySet(), report(local = left, server = added, base = before), "added there")
+
+        val edited = base.withTexts(deep.copy(text = "Here"), solid, flawless)
+        val moved = base.copy(gradeScaleId = "gone").withTexts(text("content", "x-grade", "Deep"))
+        val withNewText = setOf(RubricPart.Levels, RubricPart.Descriptors)
+        assertReport(withNewText, emptySet(), report(local = edited, server = moved), "edited here")
+        assertReport(setOf(RubricPart.Levels), emptySet(), report(local = edited, server = moved.withTexts()), "all removed there")
+    }
+
     // local kept whole
 
     @Test
