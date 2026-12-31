@@ -59,7 +59,7 @@ internal class WaitingRows private constructor(
         WaitingRowAction.REVIVE_PARENTS -> Unit
         WaitingRowAction.DELETE_ON_SERVER -> repair { deleteOnServer(row) }
         WaitingRowAction.SET_ASIDE -> repair {
-            setAside(row.item as SyncItem.CriterionGrade, row.upsert.by)
+            shelf.putLate(row.item as SyncItem.CriterionGrade, row.upsert.by)
             deleteOnServer(row)
         }
         WaitingRowAction.ADD_ROSTER_ROW -> repair {
@@ -121,13 +121,9 @@ internal class WaitingRows private constructor(
         parked = parked.removing(row.key)
     }
 
-    private suspend fun setAside(grade: SyncItem.CriterionGrade, deviceId: String) =
-        shelf.put(checkNotNull(transaction.localRows.rubricKeyOf(grade)), listOf(grade), deviceId)
-
     /** As the app does it for a graded pupil who is no member any more. One whose membership is parked is a member. */
     private suspend fun addRosterRow(grade: SyncItem.CriterionGrade) {
-        val evaluationKey = grade.parents.first { it.collection == SyncCollectionType.Evaluations }
-        val evaluation = (transaction.localRows.read(evaluationKey) as LocalRow.Present).item as SyncItem.Evaluation
+        val evaluation = (transaction.localRows.read(grade.evaluationKey) as LocalRow.Present).item as SyncItem.Evaluation
         val membership = SyncItem.ClassMember(evaluation.classId, grade.studentId, position = 0).key
         val rosterRow = SyncItem.RosterRow(
             evaluationId = grade.evaluationId,

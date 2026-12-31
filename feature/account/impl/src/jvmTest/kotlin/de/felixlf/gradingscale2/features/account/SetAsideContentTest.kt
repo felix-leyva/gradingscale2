@@ -81,7 +81,7 @@ class SetAsideContentTest {
         assertTexts(
             "2 grades set aside",
             "The criterion “Pronunciation” of “Oral exam” could no longer be graded, " +
-                "because the criteria were changed on this or another device. " +
+                "because the rubric was changed on this or another device. " +
                 "These grades do not count in any result.",
             "To use them again, enter them again. If the rubric has no criterion for them, add one first.",
         )
@@ -99,7 +99,7 @@ class SetAsideContentTest {
         assertTexts(
             "1 grade set aside",
             "The criterion “Style” of “Oral exam” could no longer be graded, " +
-                "because the criteria were changed on this or another device. " +
+                "because the rubric was changed on this or another device. " +
                 "This grade does not count in any result.",
             "To use it again, enter it again. If the rubric has no criterion for it, add one first.",
             "Delete this grade…",
@@ -111,7 +111,7 @@ class SetAsideContentTest {
         show(listOfGrades(setAsideGrade(criterionId = "c1"), setAsideGrade(criterionId = "c2", criterionName = "Content")))
 
         assertTexts(
-            "Some criteria of “Oral exam” could no longer be graded, because the criteria were changed on this or another device. " +
+            "Some criteria of “Oral exam” could no longer be graded, because the rubric was changed on this or another device. " +
                 "These grades do not count in any result.",
             "To use them again, enter them again. If the rubric has no criteria for them, add them first.",
         )
@@ -124,7 +124,7 @@ class SetAsideContentTest {
         show(listOfGrades(setAsideGrade(criterionName = null, levelName = null, percent = null), rubricName = null))
 
         assertTexts(
-            "A criterion of a rubric could no longer be graded, because the criteria were changed on this or another device. " +
+            "A criterion of a rubric could no longer be graded, because the rubric was changed on this or another device. " +
                 "This grade does not count in any result.",
         )
         onNode(hasText("Ada") and hasText("Unknown criterion") and hasContentDescription("This grade cannot be shown")).assertExists()
@@ -135,7 +135,7 @@ class SetAsideContentTest {
         show(listOfGrades(setAsideGrade(criterionName = " ")))
 
         assertTexts(
-            "A criterion of “Oral exam” could no longer be graded, because the criteria were changed on this or another device. " +
+            "A criterion of “Oral exam” could no longer be graded, because the rubric was changed on this or another device. " +
                 "This grade does not count in any result.",
         )
         onNode(hasText("Ada") and hasText("Unknown criterion")).assertExists()

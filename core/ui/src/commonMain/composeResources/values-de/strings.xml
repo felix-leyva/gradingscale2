@@ -1497,9 +1497,9 @@
         <item quantity="one">%1$d Note beiseitegelegt</item>
         <item quantity="other">%1$d Noten beiseitegelegt</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">Betrifft %2$s: Das Kriterium „%1$s“ konnte nicht mehr benotet werden, weil die Kriterien auf diesem oder einem anderen Gerät geändert wurden.</string>
-    <string name="sync_set_aside_unnamed_criterion">Betrifft %1$s: Ein Kriterium konnte nicht mehr benotet werden, weil die Kriterien auf diesem oder einem anderen Gerät geändert wurden.</string>
-    <string name="sync_set_aside_several_criteria">Betrifft %1$s: Einige Kriterien konnten nicht mehr benotet werden, weil die Kriterien auf diesem oder einem anderen Gerät geändert wurden.</string>
+    <string name="sync_set_aside_one_criterion">Betrifft %2$s: Das Kriterium „%1$s“ konnte nicht mehr benotet werden, weil das Raster auf diesem oder einem anderen Gerät geändert wurde.</string>
+    <string name="sync_set_aside_unnamed_criterion">Betrifft %1$s: Ein Kriterium konnte nicht mehr benotet werden, weil das Raster auf diesem oder einem anderen Gerät geändert wurde.</string>
+    <string name="sync_set_aside_several_criteria">Betrifft %1$s: Einige Kriterien konnten nicht mehr benotet werden, weil das Raster auf diesem oder einem anderen Gerät geändert wurde.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">Diese Note zählt in keinem Ergebnis.</item>
         <item quantity="other">Diese Noten zählen in keinem Ergebnis.</item>

@@ -17,7 +17,10 @@ internal data class WaitingRowSituation(
     val hasDeadParent: Boolean,
     /** An evaluation that misses its rubric, its class or both, and the content of all it misses is known. */
     val canBringParentsBack: Boolean,
-    /** A grade whose evaluation and pupil are here, on a criterion that neither this device nor the server has. */
+    /**
+     * A grade whose evaluation and pupil are here, on a criterion that neither this device nor the server has. Not while the
+     * evaluation or its rubric has an unsent change here: then this device does not know what the server's version has.
+     */
     val hasLostCriterion: Boolean,
     /** A grade that has all but the roster row. */
     val missesOnlyRosterRow: Boolean,

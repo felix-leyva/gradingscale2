@@ -72,7 +72,7 @@ internal class UpsertApplier(
     private suspend fun keepLost(grade: SyncItem.CriterionGrade, deviceId: String) {
         val rubricKey = transaction.localRows.rubricKeyOf(grade) ?: return
         val leaves = transaction.localRows.read(rubricKey).leafCriterionIds ?: return
-        if (grade.criterionId !in leaves && grade.owners.all { isStored(it) }) shelf.put(rubricKey, listOf(grade), deviceId)
+        if (grade.criterionId !in leaves && grade.owners.all { isStored(it) }) shelf.putLate(grade, deviceId)
     }
 
     private suspend fun isStored(parent: RowKey): Boolean {

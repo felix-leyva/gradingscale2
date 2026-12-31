@@ -20,6 +20,8 @@ internal class WaitingRowReader(
         val rubricKey = (item as? SyncItem.CriterionGrade)?.let { transaction.localRows.rubricKeyOf(it) }
         val rubric = rubricKey?.let { LocalVersion.read(transaction, it, transaction.knownRows.find(it)) }
         val hasCriterion = item !is SyncItem.CriterionGrade || item.criterionId in rubric?.row?.leafCriterionIds.orEmpty()
+        // Until an unsent change of the evaluation is settled, the server can have it on the rubric that has the criterion
+        val isPlaceSettled = item is SyncItem.CriterionGrade && rubric?.change == RowChange.Nothing && isUnchanged(item.evaluationKey)
         // A newer version of a stored parent takes no place away, but that of an evaluation can have another rubric
         val doubtfulParents = if (item is SyncItem.CriterionGrade) item.parents else missing
         val isOtherVersionStored = item !is SyncItem.Evaluation && isStored(row.key)
@@ -30,7 +32,7 @@ internal class WaitingRowReader(
             isInDoubt = isDoubtful,
             hasDeadParent = missing.any { !canComeBack(item, it) && (it in deletedNow || isDead(it)) },
             canBringParentsBack = item is SyncItem.Evaluation && missing.isNotEmpty() && missing.all { contentOf(it) != null },
-            hasLostCriterion = !hasCriterion && canComeBack && rubric?.change == RowChange.Nothing,
+            hasLostCriterion = !hasCriterion && canComeBack && isPlaceSettled,
             missesOnlyRosterRow = item is SyncItem.CriterionGrade && hasCriterion && missing.isNotEmpty() && canComeBack,
             hasPlace = hasCriterion && missing.isEmpty(),
         )
@@ -42,6 +44,9 @@ internal class WaitingRowReader(
 
     /** A damaged row is stored: the server's copy may repair it. */
     private suspend fun isStored(key: RowKey): Boolean = transaction.localRows.read(key) != LocalRow.Gone
+
+    private suspend fun isUnchanged(key: RowKey): Boolean =
+        RowChange.between(transaction.localRows.read(key), transaction.knownRows.find(key)) == RowChange.Nothing
 
     private suspend fun isDead(key: RowKey): Boolean = transaction.knownRows.find(key)?.isDeleted == true
 

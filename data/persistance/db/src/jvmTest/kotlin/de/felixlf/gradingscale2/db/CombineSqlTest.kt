@@ -34,6 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /** The steps of a combination written to real tables, triggers and foreign keys, and what the server has afterwards. */
 class CombineSqlTest {
@@ -166,7 +167,42 @@ class CombineSqlTest {
         assertInSync("uid-1")
     }
 
-    /** R1: an evaluation that got another rubric keeps its old grades, which no save takes. They must not stop anything. */
+    /**
+     * The tablet has the evaluation still, with a rename it has not sent. Under the old id on the rubric's copy, the rename
+     * would put the evaluation back on the old rubric and take the grade of this device along (gradingscale2#427).
+     */
+    @Test
+    fun a_deleted_evaluation_whose_rubric_is_copied_keeps_its_grade_beside_an_unsent_rename_elsewhere() = setupTest {
+        val laptop = fill()
+        val tablet = otherDevice(name = "tablet")
+        tablet.catchUp()
+        tablet.daos.evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Renamed on the tablet", classId = "k1")).assertWritten()
+        laptop.daos.evaluationDao.deleteEvaluation("e1").assertWritten()
+        laptop.catchUp()
+        world.storeTeacherData()
+        world.daos.rubricDao.upsertRubric(rubric1.copy(name = "Essay of the phone")).assertWritten()
+        openApp()
+
+        assertEquals(SyncSetupAnswer.Done, setup.combine(question()))
+        settle()
+        tablet.catchUp()
+        laptop.catchUp()
+        pass(20.minutes)
+
+        val graded = "SELECT rubric.name AS rubric, exact_percent FROM criterion_grade " +
+            "JOIN evaluation ON evaluation.id = evaluation_id JOIN rubric ON rubric.id = rubric_id"
+        listOf(world, tablet, laptop).forEach { device ->
+            assertEquals(
+                listOf(mapOf("rubric" to "Essay of the phone", "exact_percent" to "0.81")),
+                device.driver.rows(graded),
+                device.deviceId,
+            )
+        }
+        assertTrue("e1" !in names("evaluation", "id"))
+        assertInSync("uid-1")
+    }
+
+    /** R1: stale grades, only from where an earlier version of sync gave an evaluation another rubric. They must not stop anything. */
     @Test
     fun stale_grades_are_dropped_and_the_take_over_completes_in_one_run() = setupTest {
         fill("uid-1") {

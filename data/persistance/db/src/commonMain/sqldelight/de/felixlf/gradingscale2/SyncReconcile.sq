@@ -45,6 +45,9 @@ SELECT id FROM evaluation WHERE class_id = ? ORDER BY sort_key ASC, id ASC;
 selectFirstEvaluationOfRubric:
 SELECT id FROM evaluation WHERE rubric_id = ? ORDER BY sort_key ASC, id ASC LIMIT 1;
 
+selectRubricOfCriterion:
+SELECT rubric_id FROM criterion WHERE id = ?;
+
 selectNextRosterPosition:
 SELECT COALESCE(MAX(position), -1) + 1 FROM evaluation_student WHERE evaluation_id = ?;
 
