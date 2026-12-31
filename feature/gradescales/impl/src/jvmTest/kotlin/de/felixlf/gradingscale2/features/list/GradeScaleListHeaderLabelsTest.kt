@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.list
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -71,8 +72,7 @@ class GradeScaleListHeaderLabelsTest {
     @Test
     fun compactHeader_showsBothLabelsWhole() = fontScales.forEach { fontScale ->
         show(isListPaneVisible = false, width = 390.dp, fontScale = fontScale) {
-            // "Select a grade scale" may end in an ellipsis with huge text, but it never wraps out of the card.
-            assertOneLineInsideCard(SELECT, "font $fontScale")
+            assertWholeInsideCard(SELECT, "font $fontScale")
             assertWholeInsideCard(TOTAL, "font $fontScale")
         }
     }
@@ -97,6 +97,36 @@ class GradeScaleListHeaderLabelsTest {
         if (width > 304.dp) assertDropdownLabelWhole(Locale.forLanguageTag("es"), "Elige una escala de notas", width, selectedId = null)
     }
 
+    /** Every phone width and text size, with and without a chosen scale: the label is never cut (#419). */
+    @Test
+    fun compactHeader_neverCutsTheDropdownLabel() {
+        val failures = mutableListOf<String>()
+        mapOf(
+            Locale.ENGLISH to SELECT,
+            Locale.GERMAN to "Notenschlüssel wählen",
+            Locale.forLanguageTag("es") to "Elige una escala de notas",
+        ).forEach { (locale, label) ->
+            listOf(304.dp, 344.dp, 395.dp).forEach { width ->
+                listOf(1f, 2f).forEach { fontScale ->
+                    listOf("1", null).forEach { selectedId ->
+                        runCatching {
+                            inLanguage(locale) {
+                                val isListPaneVisible = false
+                                show(isListPaneVisible, width, fontScale, onOpenSettings = {}, selectedId = selectedId) {
+                                    val case = "$locale, card $width, font $fontScale, chosen $selectedId"
+                                    // One word is wider than the field there, so it has to break.
+                                    val wordIsWider = locale == Locale.GERMAN && width == 304.dp && fontScale == 2f && selectedId == null
+                                    assertReadableInsideCard(label, case, mayBreakWords = wordIsWider)
+                                }
+                            }
+                        }.onFailure { failures += it.message.orEmpty() }
+                    }
+                }
+            }
+        }
+        assertEquals(emptyList(), failures)
+    }
+
     /** The gear is the widest that can stand beside the total points. */
     @Test
     fun compactHeader_showsTheTotalPointsWholeBesideTheGear() = mapOf(
@@ -116,7 +146,8 @@ class GradeScaleListHeaderLabelsTest {
 
     /** The other tests rely on this check: `isLineEllipsized` never saw a cut label. */
     @Test
-    fun aLabelThatIsWiderThanTheCardCountsAsCut() = showFreshDevice(Locale.GERMAN, 304.dp, fontScale = 2f) {
+    fun aLabelThatIsWiderThanItsRoomCountsAsCut() = runDesktopComposeUiTest {
+        setContent { Text("Notenschlüssel wählen", maxLines = 1, modifier = Modifier.width(40.dp)) }
         assertTrue(isCut("Notenschlüssel wählen"))
     }
 
@@ -177,6 +208,19 @@ class GradeScaleListHeaderLabelsTest {
         val bounds = bounds(label)
         assertTrue(bounds.top >= card.top, "$label starts at ${bounds.top}, above the card at ${card.top}, $case")
         assertEquals(1, layout(label).lineCount, "lines of $label, $case")
+    }
+
+    /** On one line or wrapped: nothing cut off, no line above the card and, where the words fit, none broken. */
+    private fun ComposeUiTest.assertReadableInsideCard(label: String, case: String, mayBreakWords: Boolean) {
+        val card = onNodeWithTag(CARD).getUnclippedBoundsInRoot()
+        val bounds = bounds(label)
+        assertTrue(bounds.top >= card.top, "$label starts at ${bounds.top}, above the card at ${card.top}, $case")
+        assertFalse(isCut(label), "$label is cut short, $case")
+        if (mayBreakWords) return
+        val layout = layout(label)
+        (0 until layout.lineCount - 1).forEach { line ->
+            assertTrue(label[layout.getLineEnd(line) - 1].isWhitespace(), "$label breaks inside a word, $case")
+        }
     }
 
     private fun ComposeUiTest.assertWholeInsideCard(label: String, case: String) {

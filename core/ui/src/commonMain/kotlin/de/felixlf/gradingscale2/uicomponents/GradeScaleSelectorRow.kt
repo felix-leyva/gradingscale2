@@ -29,7 +29,7 @@ private val LabelPadding = 32.dp
 
 /**
  * The [GradeScaleSelectorDropdown] with the [buttons] of its screen: beside it while that leaves room for its whole label,
- * else below it, at the end. Until a scale is chosen the label stands inside the field and is larger, so the first choice may
+ * else below it, at the end. A label wider than the whole row wraps, and the row then starts higher by the room that needs. Until a scale is chosen the label stands inside the field and is larger, so the first choice may
  * move the buttons up beside the dropdown. The name of the scale has no say, or they would jump with every other choice too.
  * [selectorModifier] is for the dropdown alone, for example its help mark.
  */
@@ -58,13 +58,22 @@ fun GradeScaleSelectorRow(
         val besideButtons = rowWidth - buttonRow.width - if (buttonRow.width > 0) ButtonGap.roundToPx() else 0
         val labelWidth = textMeasurer.measure(label, labelStyle, maxLines = 1, softWrap = false, density = this).size.width
         val isOneRow = buttonRow.width == 0 || besideButtons >= labelWidth + LabelPadding.roundToPx()
-        val selector = selectors.single().measure(Constraints.fixedWidth(if (isOneRow) besideButtons else rowWidth))
-        val height = if (isOneRow) maxOf(selector.height, buttonRow.height) else selector.height + buttonRow.height
+        val selectorWidth = if (isOneRow) besideButtons else rowWidth
+        val selector = selectors.single().measure(Constraints.fixedWidth(selectorWidth))
+        // A floating label stands half above its field. Callers leave room for one line of it, so the row adds the rest.
+        val floatingLabelTop = if (hasSelection) {
+            val room = Constraints(maxWidth = (selectorWidth - LabelPadding.roundToPx()).coerceAtLeast(0))
+            val wrapped = textMeasurer.measure(label, labelStyle, constraints = room, density = this)
+            (wrapped.size.height - wrapped.size.height / wrapped.lineCount) / 2
+        } else {
+            0
+        }
+        val rowHeight = if (isOneRow) maxOf(selector.height, buttonRow.height) else selector.height
+        val height = floatingLabelTop + rowHeight + if (isOneRow) 0 else buttonRow.height
         layout(rowWidth, height) {
-            val rowHeight = if (isOneRow) height else selector.height
-            selector.placeRelative(0, Alignment.CenterVertically.align(selector.height, rowHeight))
-            val buttonsTop = if (isOneRow) Alignment.CenterVertically.align(buttonRow.height, height) else selector.height
-            buttonRow.placeRelative(rowWidth - buttonRow.width, buttonsTop)
+            selector.placeRelative(0, floatingLabelTop + Alignment.CenterVertically.align(selector.height, rowHeight))
+            val buttonsTop = if (isOneRow) Alignment.CenterVertically.align(buttonRow.height, rowHeight) else rowHeight
+            buttonRow.placeRelative(rowWidth - buttonRow.width, floatingLabelTop + buttonsTop)
         }
     }
 }

@@ -35,7 +35,7 @@ import de.felixlf.gradingscale2.uicomponents.CalculatorTextField
 import de.felixlf.gradingscale2.features.list.GradeScaleListDialogCommand
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
-import de.felixlf.gradingscale2.uicomponents.GradeScaleSelectorDropdown
+import de.felixlf.gradingscale2.uicomponents.GradeScaleSelectorRow
 import de.felixlf.gradingscale2.uicomponents.SettingsButton
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_total_points
@@ -170,21 +170,16 @@ internal fun GradeScaleListHeader(
                     .fillMaxWidth()
                     .padding(start = 10.dp, end = 10.dp, top = labelRoom + 2.dp, bottom = 6.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                // The buttons go below the dropdown where large text leaves its label no room beside them (#419).
+                GradeScaleSelectorRow(
+                    items = gradeScaleItems,
+                    selectedItemId = selectedGradeScaleId,
+                    onSelectionChange = onSelectGradeScaleId,
+                    selectorModifier = Modifier.coachMarkAnchor(
+                        CoachMarkTarget.GradeScaleSelector,
+                        isReady = gradeScaleItems.isNotEmpty(),
+                    ),
                 ) {
-                    GradeScaleSelectorDropdown(
-                        items = gradeScaleItems,
-                        selectedItemId = selectedGradeScaleId,
-                        onSelectionChange = onSelectGradeScaleId,
-                        modifier = Modifier
-                            .weight(1f)
-                            .coachMarkAnchor(CoachMarkTarget.GradeScaleSelector, isReady = gradeScaleItems.isNotEmpty()),
-                    )
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
                     IconButton(onClick = onToggleViewMode) {
                         Icon(
                             imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,

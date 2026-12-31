@@ -68,6 +68,10 @@ fun AdaptiveGradeScaleSelector(
     )
 }
 
+/**
+ * The label wraps where it is wider than the field, so that it is never cut. A floating one then reaches higher above the
+ * field: [GradeScaleSelectorRow] makes that room.
+ */
 @Composable
 fun GradeScaleSelectorDropdown(
     items: PersistentList<GradeScaleNameAndId>,
@@ -85,6 +89,6 @@ fun GradeScaleSelectorDropdown(
         },
         modifier = modifier,
         label = stringResource(Res.string.gradescale_list_select_grade_scale),
-        labelMaxLines = 1,
+        fillWidth = true,
     )
 }
