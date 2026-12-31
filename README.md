@@ -16,7 +16,7 @@ This list describes the `main` branch, which can be ahead of the published apps.
 - **Settings and help**: rounding of percentages, the percentage a chosen grade stands for, and help marks that point at the real buttons.
 - **Languages**: English, German and Spanish, following the device.
 - **Adaptive UI**: Material 3 layouts for phones, tablets and desktop windows.
-- **Data on the device**: everything a teacher enters is stored locally and is excluded from system backups. Importing needs a connection.
+- **Data on the device**: everything a teacher enters is stored locally; on Android and iOS it is excluded from system backups. Importing needs a connection.
 
 Accounts, synchronisation between devices and public sharing are in development. They are off in release builds.
 
@@ -72,7 +72,7 @@ interface UIModel<out UIState, in UICommand> {
 }
 ```
 
-New models build their state with plain Kotlin flows. The older ones (calculators, grade scales, parts of rubrics and import) use [CashApp's Molecule](https://github.com/cashapp/molecule) through `MoleculeUIModel`. One-off events go through `UIModelWithEvents`.
+New models build their state with plain Kotlin flows. The older ones (calculators, grade scales and the import of scales) use [CashApp's Molecule](https://github.com/cashapp/molecule) through `MoleculeUIModel`. One-off events go through `UIModelWithEvents`.
 
 The `UIModel` is free of Android types, so it is tested without a platform. A `ViewModel` only ties its scope to the screen's lifecycle and delegates:
 
@@ -343,7 +343,7 @@ Also: `build-logic/` (convention plugins), `firebase/` (database rules and scrip
 
 ### Networking & Data
 - **[Ktor](https://ktor.io/)** (3.6.1) - Multiplatform HTTP client
-- **[SQLDelight](https://github.com/cashapp/sqldelight)** (2.4.1) - Type-safe SQL database (Android, iOS, JVM Desktop)
+- **[SQLDelight](https://github.com/cashapp/sqldelight)** (2.4.1) - Type-safe SQL database (all platforms; SQLite on OPFS on the web)
 - **[Kotlinx Serialization](https://github.com/Kotlin/kotlinx.serialization)** (1.12.0) - JSON & polymorphic `NavKey` serialization
 - **[KStore](https://github.com/xxfast/KStore)** (1.1.0) - Multiplatform file and web `localStorage` persistence
 
