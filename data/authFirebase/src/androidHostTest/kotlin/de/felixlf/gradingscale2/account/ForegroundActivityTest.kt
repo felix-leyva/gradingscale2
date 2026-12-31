@@ -66,6 +66,36 @@ class ForegroundActivityTest {
         assertEquals("token".right(), page.await(), "the page alone decides how it ends")
     }
 
+    /** The call waited in the queue while the teacher left the app; Android may then not open the browser at all. */
+    @Test
+    fun an_activity_which_was_away_from_the_start_has_returned_when_it_resumes() = runTest {
+        sut.onActivityResumed(app)
+        sut.onActivityPaused(app)
+        val page = openPage(CompletableDeferred())
+        assertEquals(0, returns, "still away")
+
+        sut.onActivityResumed(other)
+        assertEquals(0, returns, "another one")
+        sut.onActivityResumed(app)
+
+        assertEquals(1, returns)
+        page.cancel()
+    }
+
+    @Test
+    fun an_activity_which_came_back_before_the_page_is_not_away() = runTest {
+        sut.onActivityResumed(app)
+        sut.onActivityPaused(app)
+        sut.onActivityResumed(app)
+        val page = openPage(CompletableDeferred())
+
+        sut.onActivityPaused(other)
+        sut.onActivityResumed(app)
+
+        assertEquals(0, returns)
+        page.cancel()
+    }
+
     @Test
     fun another_activity_is_no_return() = runTest {
         sut.onActivityResumed(app)

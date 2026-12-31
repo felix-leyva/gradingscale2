@@ -204,7 +204,9 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     // The source folders only: webFolders also has a generated one, which would need its task as a dependency.
     inputs.files("src/wasmJsMain/resources", "src/jsMain/resources", "src/accountWebResources").withPropertyName("webResources")
     val authSources = "../data/authFirebase/src"
-    inputs.files("$authSources/wasmJsMain", "$authSources/androidMain").withPropertyName("signInSources")
+    inputs.files(
+        listOf("wasmJsMain", "androidMain", "commonMain", "firebaseAvailable", "iosMain").map { "$authSources/$it" },
+    ).withPropertyName("signInSources")
     // What AccountWebResourcesTest compares with the page which opens the Android app.
     inputs.files("../androidApp/src/main/AndroidManifest.xml", "../gradle/libs.versions.toml").withPropertyName("wayBackToTheApp")
     // What DeclaredLocalesTest compares besides the string folders.

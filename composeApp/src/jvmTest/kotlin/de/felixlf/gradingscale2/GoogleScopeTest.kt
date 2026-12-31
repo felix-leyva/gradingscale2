@@ -15,6 +15,9 @@ class GoogleScopeTest {
     private val pages = sources("src/accountWebResources", "js", "html")
     private val webApp = sources("$auth/wasmJsMain", "kt")
     private val android = sources("$auth/androidMain", "kt")
+
+    /** They reach the app or the web app too. */
+    private val shared = listOf("commonMain", "firebaseAvailable", "iosMain").associateWith { sources("$auth/$it", "kt") }
     private val firebasePage = listOf(
         "signInWithPopup",
         "reauthenticateWithPopup",
@@ -50,18 +53,20 @@ class GoogleScopeTest {
         assertTrue(webApp.any { it.name == "JsAccountGateway.kt" }, "not the sources of the web app")
         assertTrue(android.any { it.name == "GoogleSignInOrNull.kt" }, "not the sources of Android")
 
-        assertEquals(emptyMap(), (pages + webApp + android).containing(firebasePage))
+        shared.forEach { (folder, files) -> assertTrue(files.isNotEmpty(), "no sources in $folder") }
+
+        assertEquals(emptyMap(), (pages + webApp + android + shared.values.flatten()).containing(firebasePage))
     }
 
     @Test
     fun `Google is asked for the email only`() {
         assertEquals(listOf("openid email"), pages.valuesOf(scopeValue))
-        assertEquals(listOf("openid email"), android.valuesOf(androidScopeValue))
+        assertEquals(listOf("openid email"), (android + shared.values.flatten()).valuesOf(androidScopeValue))
     }
 
     /** Otherwise the test above would not see what it asks for. */
     @Test
     fun `the web app leaves the question to Google to the script of the pages`() {
-        assertEquals(emptyMap(), webApp.containing(listOf("accounts.google.com", "openid")))
+        assertEquals(emptyMap(), (webApp + shared.values.flatten()).containing(listOf("accounts.google.com", "openid")))
     }
 }
