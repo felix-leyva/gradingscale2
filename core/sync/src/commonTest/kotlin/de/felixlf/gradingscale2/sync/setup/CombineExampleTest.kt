@@ -228,6 +228,20 @@ class CombineExampleTest {
         }
     }
 
+    /** Known: the account's scale could be one grade short, so the example has none until the first pull brings it. */
+    @Test
+    fun an_untouched_example_waits_for_its_scale_if_the_changed_one_moves_because_of_a_hidden_grade() {
+        val hidden = unreadable(key(SyncCollectionType.Grades, "$scaleId-extra"))
+        val run = PlanRun.of(local(editedHere, german()), account(shippedScale, german(), hidden))
+
+        val copy = run.all<SyncItem.GradeScale>().single()
+        assertTrue(copy.name == "Here" && copy.id != scaleId)
+        assertEquals(keysOf(editedHere), run.removed.toSet())
+        assertEquals(german(), run.example())
+        assertEquals(scaleId, run.example()?.rubric?.gradeScaleId)
+        assertEquals(setOf(example), run.knownAlive())
+    }
+
     @Test
     fun an_example_on_a_scale_that_was_changed_on_both_sides_follows_the_accounts() {
         val run = PlanRun.of(local(editedHere, german(), anotherOnIt), account(editedThere, german()))

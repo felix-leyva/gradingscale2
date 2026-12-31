@@ -289,6 +289,37 @@ class CombineSqlTest {
         assertEquals(listOf("1", "2", "6"), laptop.gradesOf("builtin-1"))
     }
 
+    /** The teacher added a grade there which nobody can read here, so what looks untouched is not: rule 5 must not run. */
+    @Test
+    fun a_shipped_scale_with_a_malformed_extra_grade_on_the_account_is_not_written_over() = setupTest {
+        val laptop = fill("uid-1") { storeShipped() }
+        world.server.write("users/uid-1/rows/grades~builtin-1-extra", malformedGrade(serverRows().getValue("grades~builtin-1-1")))
+        world.storeShipped()
+        world.driver.sql("DELETE FROM grade WHERE uuid = 'builtin-1-3'")
+        world.driver.sql("UPDATE grade SET percentage = 0.95 WHERE uuid = 'builtin-1-1'")
+        val before = serverRows()
+        openApp()
+
+        assertEquals(SyncSetupAnswer.Done, setup.combine(question()))
+        settle()
+
+        assertEquals(before, serverRows().filterKeys { it in before }, "no row of the account changed or got a tombstone")
+        val copy = names("grade_scale", "id").single { it !in setOf("builtin-1", "builtin-2") }
+        assertTrue("gradeScales~$copy" in serverRows())
+        assertEquals(emptyList(), world.driver.rows("SELECT * FROM syncable"), "nothing waits to be sent")
+        laptop.catchUp()
+        listOf(world, laptop).forEach { device ->
+            assertEquals(listOf("0.9", "0.5", "0.0"), device.percentagesOf("builtin-1"), device.deviceId)
+            assertEquals(listOf("0.95", "0.5"), device.percentagesOf(copy), device.deviceId)
+        }
+    }
+
+    private suspend fun SyncWorld.percentagesOf(scaleId: String): List<String?> =
+        driver.rows("SELECT percentage FROM grade WHERE scale_id = '$scaleId' ORDER BY percentage DESC").map { it["percentage"] }
+
+    /** A row as [sound], but its content cannot be decoded. */
+    private fun malformedGrade(sound: JsonObject) = JsonObject(sound + ("v" to JsonPrimitive("damaged")))
+
     /** Only a rubric can be unreadable here. Every other row with impossible values is a row: read, compared and kept. */
     @Test
     fun a_damaged_scale_and_a_damaged_evaluation_are_neither_missing_nor_removed() = setupTest {
