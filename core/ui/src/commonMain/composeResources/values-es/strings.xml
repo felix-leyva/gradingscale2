@@ -1256,6 +1256,212 @@
     <string name="export_error_not_copied">No se pudo copiar la tabla.</string>
     <string name="export_error_not_read">No se pudieron leer tus datos.</string>
     <string name="export_error_retry">Reintentar</string>
+    <string name="first_sync_both_title">Tu cuenta ya tiene datos</string>
+    <string name="first_sync_on_device">En este dispositivo</string>
+    <string name="first_sync_in_account">En tu cuenta</string>
+    <plurals name="first_sync_scales">
+        <item quantity="one">%1$d escala de notas</item>
+        <item quantity="other">%1$d escalas de notas</item>
+    </plurals>
+    <string name="first_sync_from_device">Desde %1$s</string>
+    <string name="first_sync_another_device">otro dispositivo</string>
+    <string name="first_sync_last_change">Último cambio %1$s</string>
+    <string name="first_sync_moments_ago">hace un momento</string>
+    <plurals name="first_sync_minutes_ago">
+        <item quantity="one">hace %1$d minuto</item>
+        <item quantity="other">hace %1$d minutos</item>
+    </plurals>
+    <plurals name="first_sync_hours_ago">
+        <item quantity="one">hace %1$d hora</item>
+        <item quantity="other">hace %1$d horas</item>
+    </plurals>
+    <plurals name="first_sync_days_ago">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
+    <string name="first_sync_combine_title">Combinar ambos</string>
+    <string name="first_sync_combine_body">Recomendado. No se pierde nada. Lo que hayas creado en los dos dispositivos puede aparecer dos veces.</string>
+    <string name="first_sync_account_title">Usar solo los datos de la cuenta</string>
+    <string name="first_sync_account_body">Lo que hay en este dispositivo se reemplaza por tu cuenta.</string>
+    <string name="first_sync_continue">Continuar</string>
+    <string name="first_sync_cancel">Cancelar y no iniciar sesión</string>
+    <string name="first_sync_asked_again">Algo ha cambiado mientras tanto. Vuelve a revisarlo.</string>
+    <string name="first_sync_sign_out_failed">No se pudo cerrar la sesión. Inténtalo de nuevo.</string>
+    <string name="first_sync_other_title">Este dispositivo tiene datos de otra cuenta</string>
+    <string name="first_sync_other_body">Los datos de aquí pertenecen a %1$s. Ahora inicias sesión con %2$s. Nunca se mezclan.</string>
+    <string name="first_sync_other_owner">otra cuenta</string>
+    <string name="first_sync_other_signed_in">esta cuenta</string>
+    <plurals name="first_sync_unsent_title">
+        <item quantity="one">%1$d cambio nunca se sincronizó</item>
+        <item quantity="other">%1$d cambios nunca se sincronizaron</item>
+    </plurals>
+    <string name="first_sync_unsent_body">Lo que nunca se sincronizó solo existe en este dispositivo. Si reemplazas los datos, se elimina.</string>
+    <string name="first_sync_go_back_title">Volver</string>
+    <string name="first_sync_go_back_body">Conservar esos datos en este dispositivo y no iniciar sesión.</string>
+    <string name="first_sync_replace_title">Reemplazar por mi cuenta</string>
+    <string name="first_sync_replace_body">Esos datos se quitan de este dispositivo. La otra cuenta conserva todo lo que se sincronizó. La calculadora ponderada no se sincroniza y se elimina.</string>
+    <string name="first_sync_progress_title">Configurando la sincronización</string>
+    <string name="first_sync_progress_items">%1$d de %2$d elementos · %3$s</string>
+    <string name="first_sync_combining">combinando este dispositivo con tu cuenta</string>
+    <string name="first_sync_uploading">enviando a tu cuenta</string>
+    <string name="first_sync_downloading">recibiendo tus datos</string>
+    <string name="first_sync_group_scales">Escalas de notas</string>
+    <string name="first_sync_group_rubrics">Rúbricas</string>
+    <string name="first_sync_group_classes">Clases y alumnos</string>
+    <string name="first_sync_group_evaluations">Evaluaciones y calificaciones</string>
+    <string name="first_sync_status_done">Listo</string>
+    <string name="first_sync_status_syncing">En curso</string>
+    <string name="first_sync_status_waiting">En espera</string>
+    <string name="first_sync_keep_working">Puedes seguir trabajando. La sincronización continúa mientras la app está abierta.</string>
+    <string name="first_sync_background">Continuar en segundo plano</string>
+    <string name="first_sync_nothing_title">No se ha cambiado nada</string>
+    <string name="first_sync_nothing_offline">No hay conexión. Podrás elegir de nuevo cuando vuelvas a tener conexión.</string>
+    <string name="first_sync_nothing_try_later">No se pudo contactar con el servidor. Podrás elegir de nuevo en un momento.</string>
+    <string name="first_sync_nothing_paused">La sincronización está en pausa para esta cuenta, así que ahora no se pueden configurar tus datos.</string>
+    <string name="first_sync_try_again">Reintentar</string>
+    <string name="first_sync_close">Cerrar</string>
+    <string name="first_sync_offer_title">¿Ya usas GradingScale en otro dispositivo?</string>
+    <string name="first_sync_offer_body">Inicia sesión para recibir tus rúbricas, clases y notas. No pasan solas a un dispositivo nuevo.</string>
+    <string name="first_sync_offer_sign_in">Iniciar sesión</string>
+    <string name="first_sync_getting_title">Recibiendo tus datos</string>
+    <string name="first_sync_getting_items">%1$d de %2$d elementos. %3$s</string>
+    <string name="first_sync_getting_body">Deja la app abierta hasta que termine.</string>
+    <string name="sync_changes_title">Cambios al sincronizar</string>
+    <string name="sync_changes_intro">Para tu información. “OK” quita una entrada. Las calificaciones apartadas se quedan hasta que las elimines.</string>
+    <string name="sync_changes_empty">No hay nada que revisar.</string>
+    <string name="sync_changes_ok">OK</string>
+    <string name="sync_changes_ok_all">OK a todo</string>
+    <string name="sync_changes_open_class">Abrir clase</string>
+    <string name="sync_changes_try_again">Reintentar</string>
+    <string name="sync_changes_send_report">Enviar informe</string>
+    <string name="sync_changes_no_mail">No se pudo abrir ninguna app de correo. Puedes escribir a %1$s.</string>
+    <string name="sync_changes_another_device">otro dispositivo</string>
+    <string name="sync_changes_icon_deleted">Eliminado</string>
+    <string name="sync_changes_icon_rubric">Rúbrica</string>
+    <string name="sync_changes_icon_class">Clase</string>
+    <string name="sync_changes_icon_problem">Problema</string>
+    <string name="sync_changes_thing_named">“%1$s”</string>
+    <string name="sync_changes_thing_scale">una escala de notas</string>
+    <string name="sync_changes_thing_rubric">una rúbrica</string>
+    <string name="sync_changes_thing_class">una clase</string>
+    <string name="sync_changes_thing_student">un alumno</string>
+    <string name="sync_changes_thing_student_named">el alumno %1$s</string>
+    <string name="sync_changes_thing_evaluation">una evaluación</string>
+    <string name="sync_changes_thing_level">una nota de una escala de notas</string>
+    <string name="sync_changes_thing_level_named">una nota de la escala “%1$s”</string>
+    <string name="sync_changes_thing_member">una entrada de una lista de clase</string>
+    <string name="sync_changes_thing_member_named">la entrada de %1$s en la lista de clase</string>
+    <string name="sync_changes_thing_roster">una entrada de evaluación</string>
+    <string name="sync_changes_thing_roster_named">la entrada de %1$s en la evaluación</string>
+    <string name="sync_changes_thing_roster_in">una entrada de un alumno en “%1$s”</string>
+    <string name="sync_changes_thing_roster_named_in">la entrada de %1$s en “%2$s”</string>
+    <string name="sync_changes_thing_grade">una calificación</string>
+    <string name="sync_changes_thing_grade_named">una calificación de %1$s</string>
+    <string name="sync_changes_thing_grade_in">una calificación en “%1$s”</string>
+    <string name="sync_changes_thing_grade_named_in">una calificación de %1$s en “%2$s”</string>
+    <string name="sync_changes_deleted_title">%1$s se eliminó</string>
+    <string name="sync_changes_deleted_on">Se eliminó en %1$s.</string>
+    <plurals name="sync_changes_lost_grades">
+        <item quantity="one">%1$d calificación que pusiste aquí no se ha usado.</item>
+        <item quantity="other">%1$d calificaciones que pusiste aquí no se han usado.</item>
+    </plurals>
+    <plurals name="sync_changes_lost_changes">
+        <item quantity="one">%1$d cambio que hiciste aquí no se ha usado.</item>
+        <item quantity="other">%1$d cambios que hiciste aquí no se han usado.</item>
+    </plurals>
+    <plurals name="sync_changes_grade_count">
+        <item quantity="one">%1$d calificación</item>
+        <item quantity="other">%1$d calificaciones</item>
+    </plurals>
+    <plurals name="sync_changes_other_change_count">
+        <item quantity="one">%1$d cambio más</item>
+        <item quantity="other">%1$d cambios más</item>
+    </plurals>
+    <string name="sync_changes_lost_both">No se han usado %1$s ni %2$s que hiciste aquí.</string>
+    <string name="sync_changes_combined_title">%1$s se cambió en dos dispositivos</string>
+    <string name="sync_changes_criteria_taken">Se usan los criterios de %1$s.</string>
+    <string name="sync_changes_criteria_kept">Se usan los criterios de este dispositivo.</string>
+    <string name="sync_changes_criteria_both">Revisa los criterios: se combinaron más de una vez.</string>
+    <string name="sync_changes_levels_taken">Se usan los niveles de %1$s.</string>
+    <string name="sync_changes_levels_kept">Se usan los niveles de este dispositivo.</string>
+    <string name="sync_changes_levels_both">Revisa los niveles: se combinaron más de una vez.</string>
+    <string name="sync_changes_name_taken">Se usa el nombre de %1$s.</string>
+    <string name="sync_changes_name_kept">Se usa el nombre de este dispositivo.</string>
+    <string name="sync_changes_name_both">Revisa el nombre: se combinó más de una vez.</string>
+    <string name="sync_changes_subject_taken">Se usa la asignatura de %1$s.</string>
+    <string name="sync_changes_subject_kept">Se usa la asignatura de este dispositivo.</string>
+    <string name="sync_changes_subject_both">Revisa la asignatura: se combinó más de una vez.</string>
+    <string name="sync_changes_descriptors_taken">Se usan los descriptores de %1$s.</string>
+    <string name="sync_changes_descriptors_kept">Se usan los descriptores de este dispositivo.</string>
+    <string name="sync_changes_descriptors_both">Algunos descriptores vienen de %1$s y otros de este dispositivo.</string>
+    <plurals name="sync_changes_set_aside_sentence">
+        <item quantity="one">%1$d calificación se apartó, porque su criterio ya no se podía calificar.</item>
+        <item quantity="other">%1$d calificaciones se apartaron, cada una de un criterio que ya no se podía calificar.</item>
+    </plurals>
+    <plurals name="sync_changes_set_aside_title">
+        <item quantity="one">%1$d calificación se apartó</item>
+        <item quantity="other">%1$d calificaciones se apartaron</item>
+    </plurals>
+    <plurals name="sync_changes_set_aside_text">
+        <item quantity="one">Pertenece a %1$s y su criterio ya no se podía calificar.</item>
+        <item quantity="other">Pertenecen a %1$s y cada una es de un criterio que ya no se podía calificar.</item>
+    </plurals>
+    <string name="sync_changes_levels_gone_title">Los niveles de %1$s se cambiaron en %2$s</string>
+    <plurals name="sync_changes_levels_gone_text">
+        <item quantity="one">%1$d calificación ya no tiene nivel. Elígelo de nuevo al calificar.</item>
+        <item quantity="other">%1$d calificaciones ya no tienen nivel. Elígelo de nuevo al calificar.</item>
+    </plurals>
+    <string name="sync_changes_scale_gone_title">La escala de notas de %1$s se eliminó en %2$s</string>
+    <string name="sync_changes_scale_gone_text">Sus evaluaciones no muestran resultados hasta que elijas otra escala para la rúbrica o, si la rúbrica lo ofrece, restaures la anterior.</string>
+    <string name="sync_changes_scale_gone_locked_text">Sus evaluaciones no muestran resultados por ahora. Sus calificaciones se conservan. Abre la rúbrica para restaurar la escala o duplica la rúbrica para usar otra.</string>
+    <string name="sync_changes_class_back_title">%1$s ha vuelto</string>
+    <string name="sync_changes_class_back_unnamed">Ha vuelto una clase</string>
+    <string name="sync_changes_class_deleted_here">Se eliminó en este dispositivo, pero %1$s en %2$s la usa.</string>
+    <string name="sync_changes_class_deleted_there">Se eliminó en %1$s, pero %2$s en este dispositivo la usa.</string>
+    <string name="sync_changes_not_uploaded_title">No se pudo subir %1$s</string>
+    <string name="sync_changes_not_uploaded_safe">Está a salvo en este dispositivo.</string>
+    <string name="sync_changes_others_synced">Los demás cambios se sincronizaron.</string>
+    <string name="sync_changes_deletion_title">%1$s: no se pudo enviar la eliminación</string>
+    <string name="sync_changes_deletion_text">Aquí se eliminó, pero sigue en tu cuenta.</string>
+    <plurals name="sync_changes_see_grades">
+        <item quantity="one">Ver la calificación</item>
+        <item quantity="other">Ver las %1$d calificaciones</item>
+    </plurals>
+    <plurals name="sync_set_aside_title">
+        <item quantity="one">%1$d calificación apartada</item>
+        <item quantity="other">%1$d calificaciones apartadas</item>
+    </plurals>
+    <string name="sync_set_aside_one_criterion">El criterio “%1$s” de %2$s ya no se podía calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
+    <string name="sync_set_aside_unnamed_criterion">Un criterio de %1$s ya no se podía calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
+    <string name="sync_set_aside_several_criteria">Algunos criterios de %1$s ya no se podían calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
+    <plurals name="sync_set_aside_no_result">
+        <item quantity="one">Esta calificación no cuenta en ningún resultado.</item>
+        <item quantity="other">Estas calificaciones no cuentan en ningún resultado.</item>
+    </plurals>
+    <plurals name="sync_set_aside_again">
+        <item quantity="one">Para volver a usarla, introdúcela de nuevo. Si la rúbrica no tiene un criterio para ella, añade uno primero.</item>
+        <item quantity="other">Para volver a usarlas, introdúcelas de nuevo. Si la rúbrica no tiene un criterio para ellas, añade uno primero.</item>
+    </plurals>
+    <string name="sync_set_aside_again_criteria">Para volver a usarlas, introdúcelas de nuevo. Si la rúbrica no tiene criterios para ellas, añádelos primero.</string>
+    <string name="sync_set_aside_unknown_criterion">Criterio desconocido</string>
+    <string name="sync_set_aside_percent">%1$s%</string>
+    <string name="sync_set_aside_unreadable">?</string>
+    <string name="sync_set_aside_unreadable_cd">Esta calificación no se puede mostrar</string>
+    <string name="sync_set_aside_open_rubric">Abrir rúbrica</string>
+    <string name="sync_set_aside_keep">Guardar para después</string>
+    <plurals name="sync_set_aside_delete">
+        <item quantity="one">Eliminar esta calificación…</item>
+        <item quantity="other">Eliminar estas %1$d calificaciones…</item>
+    </plurals>
+    <plurals name="sync_set_aside_delete_title">
+        <item quantity="one">¿Eliminar esta calificación?</item>
+        <item quantity="other">¿Eliminar estas %1$d calificaciones?</item>
+    </plurals>
+    <plurals name="sync_set_aside_delete_body">
+        <item quantity="one">Una calificación eliminada no se puede recuperar.</item>
+        <item quantity="other">Las calificaciones eliminadas no se pueden recuperar.</item>
+    </plurals>
+    <string name="sync_set_aside_delete_confirm">Eliminar</string>
     <!-- The sharing rules step (#298); the other sharing texts are not translated yet. "Shared by" is the label on screen. -->
     <string name="rules_title">Normas para compartir</string>
     <string name="rules_changed">Las normas han cambiado</string>
