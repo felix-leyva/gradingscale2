@@ -30,6 +30,7 @@ class AccountStateRuleTest {
         lastWrite = null,
         ack = ackSeq?.let { SyncAck(seq = it, batch = "b", at = 1, epoch = 1) },
         devices = persistentListOf(),
+        acceptedTerms = null,
     )
 
     private fun decisions(known: SyncState) = serverEpochs.map { AccountStateRule.decide(known, meta(it)) }

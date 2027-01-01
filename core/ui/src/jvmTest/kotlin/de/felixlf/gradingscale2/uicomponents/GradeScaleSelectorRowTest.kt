@@ -16,11 +16,13 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.times
 import androidx.compose.ui.unit.width
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
@@ -38,7 +40,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class GradeScaleSelectorRowTest {
     /** [isCut] asks for what did not fit in the one line: `isLineEllipsized` is always false on the desktop. */
-    private data class Label(val fontSize: TextUnit, val isCut: Boolean)
+    private data class Label(val fontSize: TextUnit, val isCut: Boolean, val lineCount: Int, val top: Dp)
 
     private data class Places(
         val row: DpRect,
@@ -69,10 +71,11 @@ class GradeScaleSelectorRowTest {
         }
     }
 
-    /** Also says that [Label.isCut] can be true, on which the tests above rely. */
+    /** The window of these tests is low: a wrapped label inside the empty field must not keep it busy for ever. */
     @Test
-    fun `The largest German label is wider than the smallest phone`() = listOf(null, "1").forEach { selectedId ->
-        assertTrue(placesOf("de", width = 288, fontScale = 2f, selectedId = selectedId).label.isCut, "chosen $selectedId")
+    fun `The largest German label wraps on the smallest phone`() = listOf(null, "1").forEach { selectedId ->
+        val label = placesOf("de", width = 288, fontScale = 2f, selectedId = selectedId).label
+        assertTrue(label.lineCount > 1, "chosen $selectedId: $label")
     }
 
     @Test
@@ -100,9 +103,11 @@ class GradeScaleSelectorRowTest {
                     assertFalse(places.label.isCut, case)
                     assertTrue(places.selector.right <= places.help.left, case)
                 } else {
-                    // Nothing more can be done for a label that is wider than the phone.
                     assertEquals(width.dp, places.selector.width, case)
                 }
+                // A label that is wider than the phone wraps, and the row makes room for what reaches above the field.
+                assertFalse(places.label.isCut, case)
+                assertTrue(places.label.top >= places.row.top - ONE_LINE_ABOVE_THE_ROW * fontScale - 1.dp, case)
                 listOf(places.help, places.settings).forEach { button ->
                     assertTrue(button.width >= 48.dp && button.height >= 48.dp, case)
                     assertTrue(button.left >= places.row.left && button.right <= places.row.right, case)
@@ -115,10 +120,10 @@ class GradeScaleSelectorRowTest {
     }
 
     @Test
-    fun `In German the label is cut on the smallest phone with the largest text only`() = listOf(288, 328, 358).forEach { width ->
+    fun `In German the label wraps on the smallest phone with the largest text only`() = listOf(288, 328, 358).forEach { width ->
         listOf(1f, 1.3f, 2f).forEach { fontScale ->
-            if (width == 288 && fontScale == 2f) return@forEach
-            assertFalse(placesOf("de", width, fontScale).label.isCut, "$width dp, font $fontScale")
+            val wraps = width == 288 && fontScale == 2f
+            assertEquals(wraps, placesOf("de", width, fontScale).label.lineCount > 1, "$width dp, font $fontScale")
         }
     }
 
@@ -206,7 +211,8 @@ class GradeScaleSelectorRowTest {
     private fun ComposeUiTest.labelOf(text: String): Label {
         val results = mutableListOf<TextLayoutResult>()
         onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
-        return results.single().let { Label(it.layoutInput.style.fontSize, it.multiParagraph.didExceedMaxLines) }
+        val top = onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        return results.single().let { Label(it.layoutInput.style.fontSize, it.multiParagraph.didExceedMaxLines, it.lineCount, top) }
     }
 
     private companion object {
@@ -214,5 +220,8 @@ class GradeScaleSelectorRowTest {
         const val SELECTOR = "selector"
         const val HELP = "help"
         const val SETTINGS = "settings"
+
+        /** Half a line of the floating label, which every caller of the row leaves free above it. */
+        val ONE_LINE_ABOVE_THE_ROW = 8.dp
     }
 }

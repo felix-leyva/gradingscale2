@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,9 +21,9 @@ import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
-import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
-import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountSettingsRowEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountWarningMarkEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
@@ -34,6 +33,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalWindowTakeover
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.dsl.module
 
@@ -85,7 +85,17 @@ internal class AccountProbes {
 
     /** Whether the window of the first sync may show itself. */
     var isFirstSyncAllowed: Boolean? = null
+        private set(value) {
+            field = value
+            firstSyncAllowedEver += value == true
+        }
+
+    /** What the window of the first sync was told about the other account windows. */
+    var isAccountWindowKnownToFirstSync: Boolean? = null
         private set
+
+    /** Every value of [isFirstSyncAllowed], as one that is allowed for a moment only would open its window. */
+    val firstSyncAllowedEver = mutableListOf<Boolean>()
 
     /** Of the panel that is open. */
     lateinit var panel: PanelCallbacks
@@ -93,10 +103,6 @@ internal class AccountProbes {
 
     /** The rail that the panel was told of; null in a window without one. */
     var railWidthOfPanel: Dp? = null
-        private set
-
-    /** Of the sign-in window that is open. */
-    lateinit var openSettingsFromSignIn: () -> Unit
         private set
 
     /** Of the sign-in window that is open; null without sharing. */
@@ -119,17 +125,19 @@ internal class AccountProbes {
     var createdWindows = 0
         private set
 
+    /** What the panel calls when it is on screen; null where it replaces no window. */
+    var takeOverOfPanel: (() -> Unit)? = null
+        private set
+
     /** Of the window that is open. */
     lateinit var dismissWindow: () -> Unit
         private set
 
     val entries = module {
-        single { AccountButtonEntry { modifier, onClick -> Box(modifier.size(48.dp).testTag(BUTTON).clickable(onClick = onClick)) } }
+        single { AccountWarningMarkEntry { Box(Modifier.size(18.dp).testTag(MARK)) } }
         single {
-            AccountRailItemEntry { modifier, showLabel, onClick ->
-                Box(modifier.fillMaxWidth().height(48.dp).testTag(RAIL_ITEM).clickable(onClick = onClick)) {
-                    if (showLabel) Text(LABEL)
-                }
+            AccountSettingsRowEntry { onClick ->
+                Box(Modifier.fillMaxWidth().height(48.dp).testTag(SETTINGS_ROW).clickable(onClick = onClick))
             }
         }
         single {
@@ -149,10 +157,9 @@ internal class AccountProbes {
             }
         }
         single {
-            SignInWindowEntry { onDismiss, onDeleteAccount, onSettings, onMySharedItems ->
+            SignInWindowEntry { onDismiss, onDeleteAccount, onMySharedItems ->
                 dismissWindow = onDismiss
                 askForDeletion = onDeleteAccount
-                openSettingsFromSignIn = onSettings
                 showSharedFromSignIn = onMySharedItems
                 DisposableEffect(Unit) {
                     createdWindows++
@@ -171,13 +178,14 @@ internal class AccountProbes {
         }
         single {
             AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                                onSettings, onMySharedItems, onUpdate, leaveScreens,
+                                onMySharedItems, onUpdate, leaveScreens,
                 ->
                 dismissWindow = onDismiss
                 railWidthOfPanel = railWidth
                 this@AccountProbes.leaveScreens = leaveScreens
+                takeOverOfPanel = LocalWindowTakeover.current
                 panel = PanelCallbacks(
-                    onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onSettings, onMySharedItems, onUpdate,
+                    onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate,
                 )
                 DisposableEffect(Unit) {
                     createdWindows++
@@ -200,8 +208,9 @@ internal class AccountProbes {
         }
         factory { SharingAvailability(isSharingAvailable) }
         single {
-            FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
+            FirstSyncWindowEntry { isAllowed, isAccountWindowOpen, leaveScreens, onShowingChange ->
                 isFirstSyncAllowed = isAllowed
+                isAccountWindowKnownToFirstSync = isAccountWindowOpen
                 leaveScreensOfFirstSync = leaveScreens
                 LaunchedEffect(isFirstSyncShowing) { onShowingChange(isFirstSyncShowing) }
             }
@@ -226,8 +235,9 @@ internal class AccountProbes {
     val switchedOn = module { single { AccountFeatures(isEnabled = true) } }
 
     companion object {
-        const val BUTTON = "account button"
-        const val RAIL_ITEM = "account rail item"
+        /** On a gear, so only in the unmerged tree. */
+        const val MARK = "warning mark"
+        const val SETTINGS_ROW = "account row"
         const val NOTICE = "expired notice"
         const val DELETION_NOTICE = "deletion notice"
         const val UPDATE_NOTICE = "update notice"
@@ -238,6 +248,5 @@ internal class AccountProbes {
         const val METHODS = "ways to sign in"
         const val SHARED = "my shared items"
         val WINDOWS = listOf(WINDOW, PANEL, METHODS, SHARED, DELETE_WINDOW, SYNC_CHANGES)
-        const val LABEL = "Probe account"
     }
 }

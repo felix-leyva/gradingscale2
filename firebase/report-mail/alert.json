@@ -1,0 +1,23 @@
+{
+  "displayName": "Shared content to review",
+  "documentation": {
+    "subject": "GradingScale: hay contenido compartido por revisar",
+    "mimeType": "text/markdown",
+    "content": "**Alguien ha denunciado algo en la app, o hay algo compartido sin cuenta que espera tu aprobación.**\n\n1. Míralo cuando hayan pasado **dos horas** desde este correo. Lo que llegue durante esas dos horas no manda otro correo, pero sale en la lista. Lo que llegue después manda uno nuevo.\n2. En la carpeta `firebase/review`: `node review.mjs list --env production`\n3. Denuncias: `node review.mjs reports --env production`. Lo que espera aprobación: `node review.mjs review --env production`\n\nSi la lista está vacía, quien lo compartió ya lo ha retirado o ya lo revisaste. No hace falta cerrar nada en Google: se cierra solo. Si llegan muchos correos seguidos, mira \"Muchos correos\" en `firebase/report-mail/README.md`."
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "A report, or a share without account",
+      "conditionMatchedLog": {
+        "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"report-mail\" AND log_id(\"run.googleapis.com/stdout\") AND jsonPayload.signal=\"shared-content-to-review\""
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "7200s"
+    },
+    "autoClose": "1800s"
+  }
+}

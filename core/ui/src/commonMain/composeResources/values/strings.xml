@@ -958,10 +958,6 @@
     <string name="account_sign_in">Sign in</string>
     <string name="account_label">Account</string>
     <string name="account_expired_description">Account, sign-in expired</string>
-    <string name="account_synced_description">Account, synced</string>
-    <string name="account_syncing_description">Account, syncing</string>
-    <string name="account_offline_description">Account, offline</string>
-    <string name="account_paused_description">Account, sync paused</string>
     <string name="account_to_check_description">Account, something to look at</string>
     <string name="account_update_description">Account, update the app</string>
     <string name="account_confirm_email_description">Account, confirm your email</string>
@@ -970,7 +966,11 @@
     <string name="account_offline_label">Offline</string>
     <string name="account_paused_label">Paused</string>
     <string name="account_to_check_label">To check</string>
-    <string name="account_attention_label">Attention</string>
+    <string name="account_signed_out_state">Not signed in</string>
+    <string name="account_update_state">Update the app</string>
+    <string name="account_confirm_email_state">Confirm your email</string>
+    <string name="account_expired_state">Sign-in expired</string>
+    <string name="account_deletion_state">Deletion not finished</string>
     <string name="account_sync_update_title">Update the app to keep syncing</string>
     <string name="account_sync_update_body">This version is too old for your account. You can keep working: your data is safe on this device.</string>
     <plurals name="account_sync_update_body_waiting">
@@ -995,6 +995,7 @@
     <string name="account_same_way_body">Choose the same way to sign in here. Another way can open a second account, without your data.</string>
     <string name="account_privacy">Student names and grades are stored in your account, on servers in the EU. Your sign-in (your email address) is handled by Google Firebase, which may store it in the US.</string>
     <string name="account_age">An account needs you to be at least 18.</string>
+    <string name="account_student_terms">Terms for students’ data</string>
     <string name="account_not_now">Not now</string>
     <string name="account_email">Email</string>
     <string name="account_password">Password</string>
@@ -1009,9 +1010,9 @@
     <string name="account_create_button">Create account</string>
     <string name="account_have_account">I already have an account</string>
     <string name="account_inbox_title">Check your inbox</string>
-    <string name="account_inbox_sent">We sent a link to %1$s. Open it on any device, then come back here. Sync starts as soon as the address is confirmed.</string>
+    <string name="account_inbox_sent">We sent a link to %1$s. If the email is not in your inbox, look in your junk or spam folder. Open the link on any device, then come back here. Sync starts as soon as the address is confirmed.</string>
     <string name="account_inbox_not_sent">We could not send the link to %1$s.</string>
-    <string name="account_inbox_earlier">Open the link in the email to %1$s, then come back here. Sync starts as soon as the address is confirmed. No email? Send it again.</string>
+    <string name="account_inbox_earlier">Open the link in the email to %1$s, then come back here. Sync starts as soon as the address is confirmed. No email? Look in your junk or spam folder, or send it again.</string>
     <string name="account_inbox_local">Until then everything stays on this device, as before.</string>
     <string name="account_inbox_local_not_sent">Until the address is confirmed, everything stays on this device.</string>
     <string name="account_inbox_opened">I opened the link</string>
@@ -1023,7 +1024,7 @@
     <string name="account_reset_body">We send you a link to set a new password.</string>
     <string name="account_reset_button">Send link</string>
     <string name="account_back_to_sign_in">Back to sign in</string>
-    <string name="account_reset_sent">If there is an account for %1$s, we sent it a link to set a new password.</string>
+    <string name="account_reset_sent">If there is an account for %1$s, we sent it a link to set a new password. If the email is not in your inbox, look in your junk or spam folder.</string>
     <string name="account_working">Please wait</string>
     <string name="account_browser_title">Finish signing in in your browser</string>
     <string name="account_browser_body">We opened your browser. If you do not see the page, switch to your browser yourself. Check that it shows the same code, then sign in there. This window continues by itself.</string>
@@ -1067,6 +1068,8 @@
     <string name="account_panel_email_body">Sync starts after that.</string>
     <string name="account_panel_not_started_title">Sync has not started yet</string>
     <string name="account_panel_not_started_body">Your data is safe on this device.</string>
+    <string name="account_panel_terms_body">To synchronise, read and accept the terms for students’ data. Your data is safe on this device.</string>
+    <string name="account_panel_terms_button">Read the terms</string>
     <string name="account_panel_forgets_sign_in">This device forgets the sign-in when the app closes.</string>
     <plurals name="account_panel_look_synced_title">
         <item quantity="one">Synced, %1$d thing to look at</item>
@@ -1330,6 +1333,8 @@
     <string name="rules_cancel">Cancel</string>
     <string name="rules_close">Close</string>
     <string name="rules_not_saved">This could not be saved. Try again.</string>
+    <!-- Links to the web page with the sharing terms (#467); not "rules_", which are the accepted text -->
+    <string name="sharing_terms_link">How we check, and how to complain</string>
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
@@ -1345,8 +1350,8 @@
     <string name="mine_stop">Stop</string>
     <string name="mine_stop_cd">Stop sharing “%1$s”</string>
     <string name="mine_stop_title">Stop sharing “%1$s”?</string>
-    <string name="mine_stop_body_scale">It disappears from Import. Colleagues keep the copies they already imported. Your own grade scale stays as it is.</string>
-    <string name="mine_stop_body_rubric">It disappears from Import. Colleagues keep the copies they already imported. Your own rubric stays as it is.</string>
+    <string name="mine_stop_body_scale">It disappears from Import. Those who already imported it keep their copies. Your own grade scale stays as it is.</string>
+    <string name="mine_stop_body_rubric">It disappears from Import. Those who already imported it keep their copies. Your own rubric stays as it is.</string>
     <string name="mine_stop_confirm">Stop sharing</string>
     <string name="mine_stopping">Stopping…</string>
     <string name="mine_stop_failed">Could not stop sharing. Try again later.</string>
@@ -1368,6 +1373,7 @@
     <string name="report_person_about_unnamed">The person who shared “%1$s”</string>
     <string name="report_person_reason_person">Shares names of students or other people</string>
     <string name="report_person_reason_offensive">Shares offensive things or spam</string>
+    <string name="report_terms_link">Report illegal content by email</string>
     <!-- Hide a shared item, block who shared it, and the list of both (#298) -->
     <string name="moderation_action">Report or block</string>
     <string name="moderation_hide_scale">Hide this grade scale</string>
@@ -1418,9 +1424,9 @@
     <string name="shared_search_scales_hint">For example: points</string>
     <string name="shared_search_rubrics_hint">For example: oral</string>
     <string name="shared_section_official">Official</string>
-    <string name="shared_section_teachers">Shared by teachers</string>
+    <string name="shared_section_teachers">Shared by users</string>
     <string name="shared_no_account">No account needed.</string>
-    <string name="shared_choose_country">Choose a country to see what teachers shared.</string>
+    <string name="shared_choose_country">Choose a country to see what others shared.</string>
     <string name="shared_empty">Nothing shared yet for this country</string>
     <string name="shared_nothing_found">Nothing found</string>
     <string name="shared_error_unreachable">Could not reach the server. Check your connection.</string>
@@ -1441,7 +1447,7 @@
     <string name="shared_preview_hint">Choose an item to see it here.</string>
     <string name="shared_back">Back</string>
     <string name="shared_find_title">Find shared rubrics</string>
-    <string name="shared_find_body">See what other teachers share</string>
+    <string name="shared_find_body">See what others share</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d grade</item>
         <item quantity="other">%1$d grades</item>
@@ -1538,6 +1544,8 @@
     <string name="export_error_no_space">Not enough free space. Free some space or choose another place.</string>
     <string name="export_error_no_permission">No permission to save there. Choose another place.</string>
     <string name="export_error_not_saved">The file could not be saved.</string>
+    <!-- Android only: the app was ended while the "Save as" dialog was open -->
+    <string name="export_answer_lost">The file was not saved. Please export again.</string>
     <string name="export_error_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
     <string name="export_error_not_copied">The table could not be copied.</string>
     <string name="export_error_not_read">Your data could not be read.</string>
@@ -1587,6 +1595,9 @@
     <string name="first_sync_go_back_body">Keep that data on this device and do not sign in.</string>
     <string name="first_sync_replace_title">Replace it with my account</string>
     <string name="first_sync_replace_body">That data is removed from this device. The other account keeps everything that was synced. The weighted calculator is not synced and is deleted.</string>
+    <string name="first_sync_terms_title">Students’ data</string>
+    <string name="first_sync_terms_body">Before your data is synchronised for the first time, please read and accept the terms for students’ data.</string>
+    <string name="first_sync_terms_accept">Accept and synchronise</string>
     <string name="first_sync_progress_title">Setting up sync</string>
     <string name="first_sync_progress_items">%1$d of %2$d items · %3$s</string>
     <string name="first_sync_combining">combining this device with your account</string>
@@ -1730,9 +1741,9 @@
         <item quantity="one">%1$d grade set aside</item>
         <item quantity="other">%1$d grades set aside</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s could no longer be graded, because the criteria were changed on this or another device.</string>
-    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s could no longer be graded, because the criteria were changed on this or another device.</string>
-    <string name="sync_set_aside_several_criteria">Some criteria of %1$s could no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s could no longer be graded, because the rubric was changed on this or another device.</string>
+    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s could no longer be graded, because the rubric was changed on this or another device.</string>
+    <string name="sync_set_aside_several_criteria">Some criteria of %1$s could no longer be graded, because the rubric was changed on this or another device.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">This grade does not count in any result.</item>
         <item quantity="other">These grades do not count in any result.</item>
@@ -1784,6 +1795,7 @@
     </plurals>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_account">Account and sync</string>
     <string name="settings_chosen_grade_title">When I choose a grade</string>
     <string name="settings_chosen_grade_description">The calculators fill in this percentage. Example: a grade from %1$s\u00A0%, when the next one starts at %2$s\u00A0%.</string>
     <string name="settings_chosen_grade_lowest">Lowest percentage</string>

@@ -43,12 +43,13 @@ describe('restore command line', () => {
   };
 
   test('signs in with a service-account key or with the own Google login', () => {
-    for (const [content, whose, kind] of [
-      [KEY, 'project "demo-x"', 'ServiceAccountCredential'],
-      [LOGIN, 'your own Google login', 'RefreshTokenCredential'],
+    for (const [content, whose, isLogin, kind] of [
+      [KEY, 'project "demo-x"', false, 'ServiceAccountCredential'],
+      [LOGIN, 'your own Google login', true, 'RefreshTokenCredential'],
     ]) {
       const signIn = credentialIn(fileOf(content));
       assert.equal(signIn.whose, whose);
+      assert.equal(signIn.isLogin, isLogin);
       assert.equal(signIn.credential.constructor.name, kind);
     }
   });

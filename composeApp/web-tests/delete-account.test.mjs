@@ -1,14 +1,11 @@
 // The page where people ask for the deletion of their account. It has no script, so it holds every language.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { appString } from './app-strings.mjs';
+import { all, sectionsOf, staticPage, tagsOf, textOf } from './static-page.mjs';
 
-const page = readFileSync(new URL('../src/accountWebResources/delete-account.html', import.meta.url), 'utf8');
-const sections = [...page.matchAll(/<section lang="(\w+)" id="(\w+)">([\s\S]*?)<\/section>/g)]
-    .map(([, lang, id, body]) => ({ lang, id, body }));
-const tagsOf = (body) => [...body.matchAll(/<(\w+)/g)].map((match) => match[1]);
-const all = (body, pattern) => [...body.matchAll(pattern)].map((match) => match[1]);
+const page = staticPage('delete-account.html');
+const sections = sectionsOf(page);
 
 test('English comes first, then German and Spanish, each linked at the top', () => {
     assert.deepEqual(sections.map((section) => [section.lang, section.id]), [['en', 'en'], ['de', 'de'], ['es', 'es']]);
@@ -43,6 +40,14 @@ test('each language has its own subject of the mail', () => {
         'Mein Grading-Scale-Konto löschen',
         'Eliminar mi cuenta de Grading Scale',
     ]);
+});
+
+test('what is deleted includes the record of the accepted terms, by the name the app gives them', () => {
+    for (const { lang, body } of sections) {
+        const [deleted] = all(body, /<h2>[^<]*<\/h2>\s*<p>([\s\S]*?)<\/p>/g);
+        const terms = appString(lang, 'account_student_terms');
+        assert.ok(textOf(deleted).toLowerCase().includes(terms.toLowerCase()), lang);
+    }
 });
 
 test('the menu entry of the app which the page names is the exact app string', () => {

@@ -53,6 +53,7 @@ internal class PlanRun(val before: LocalContent, val account: AccountContent, va
             is SyncItem.Evaluation -> {
                 assertTrue(item.rubricId in rubrics, "$item before its rubric")
                 assertStored(SyncCollectionType.Classes, item.classId, item)
+                deleteGradesOnOtherRubrics(item)
             }
             is SyncItem.RosterRow -> {
                 assertStored(SyncCollectionType.Evaluations, item.evaluationId, item)
@@ -62,6 +63,20 @@ internal class PlanRun(val before: LocalContent, val account: AccountContent, va
             is SyncItem.ClassMember, is SyncItem.GradeScale, is SyncItem.SchoolClass, is SyncItem.Student -> Unit
         }
         rows[item.key] = item
+    }
+
+    /** What the database does to an evaluation that gets another rubric. The plan has to say it for each grade. */
+    private fun deleteGradesOnOtherRubrics(evaluation: SyncItem.Evaluation) {
+        val stored = rows[evaluation.key] as SyncItem.Evaluation? ?: return
+        if (stored.rubricId == evaluation.rubricId) return
+        val leaves = rubrics.getValue(evaluation.rubricId).leafCriterionIds
+        val lost = rows.values.filterIsInstance<SyncItem.CriterionGrade>()
+            .filter { it.evaluationId == evaluation.id && it.criterionId !in leaves }
+            .map { it.key }
+            .toSet()
+        val named = removed.toSet() + written.map { it.key }
+        assertTrue(named.containsAll(lost), "Writing $evaluation deletes grades that the plan does not name: ${lost - named}")
+        rows -= lost
     }
 
     private fun assertValidTarget(grade: SyncItem.CriterionGrade) {

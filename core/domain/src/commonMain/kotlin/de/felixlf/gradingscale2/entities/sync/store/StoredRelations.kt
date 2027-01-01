@@ -32,6 +32,9 @@ interface StoredRelations {
     /** The first evaluation with the rubric, in the same order: the one that a [NewNotice.RubricIsBack] names. */
     suspend fun firstEvaluationWith(rubricId: String): RowKey?
 
+    /** The rubric that has the criterion, also if no evaluation uses it any more. Null if the criterion is not stored. */
+    suspend fun rubricWith(criterionId: String): RowKey?
+
     /** The position after the last row on the roster of the evaluation; 0 if it has none. */
     suspend fun nextRosterPosition(evaluationId: String): Int
 

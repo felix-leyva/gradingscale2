@@ -18,7 +18,6 @@ internal object GoogleAnswerCases {
     val nonceHash: String = cases.text("nonceHash")
     val tokens: List<JsonObject> = cases.objects("tokens")
     val unreadableTokens: List<JsonObject> = cases.objects("unreadableTokens")
-    val answers: List<JsonObject> = cases.objects("answers")
 
     fun tokenWith(claims: JsonElement): String =
         "e30.${Base64.getUrlEncoder().withoutPadding().encodeToString(claims.toString().encodeToByteArray())}.s"

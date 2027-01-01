@@ -2,21 +2,23 @@ package de.felixlf.gradingscale2.settings
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import arrow.core.None
 import arrow.core.Some
 import arrow.core.right
 import de.felixlf.gradingscale2.account.AccountProbes
 import de.felixlf.gradingscale2.account.accountTripwires
+import de.felixlf.gradingscale2.account.openSettings
+import de.felixlf.gradingscale2.account.settingsGear
 import de.felixlf.gradingscale2.core.presentation.di.presentationModule
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
@@ -48,8 +50,8 @@ import kotlin.test.assertEquals
 
 /**
  * Where the app offers the settings (#396), with the real window and the real screens of every tab. Without accounts the
- * tripwires fail a test as soon as anything of accounts is asked for. With them the account windows are probes, and one of
- * them leads on to the settings.
+ * tripwires fail a test as soon as anything of accounts is asked for. With them the account windows are probes, and the
+ * gear stands in the same places: the settings lead on to the account.
  */
 @OptIn(ExperimentalTestApi::class)
 class SettingsEntryPointsTest {
@@ -66,23 +68,16 @@ class SettingsEntryPointsTest {
         Window(640, 360, hasRail = true),
     )
 
-    /** A labelled one has its name as text, the others say it. */
-    private val gear = hasClickAction() and (hasText(SETTINGS) or hasContentDescription(SETTINGS))
-
     /** How a screen leads to the settings. */
-    private enum class Way { Gear, MenuItem, Account, Nothing }
+    private enum class Way { Gear, MenuItem, Nothing }
 
     /** A rail has one button for all, and nothing stands beside it. */
-    private fun Window.wayFrom(tab: Destinations, hasAccounts: Boolean): Way {
-        val corner = if (hasAccounts) Way.Account else Way.Gear
-        return if (hasRail) corner else phoneWayFrom(tab, corner)
-    }
+    private fun Window.wayFrom(tab: Destinations): Way = if (hasRail) Way.Gear else phoneWayFrom(tab)
 
-    /** Grades List has the scale menu, Import has nothing: every other tab leads there. Only the lists have a [corner]. */
-    private fun phoneWayFrom(tab: Destinations, corner: Way) = when (tab) {
+    /** Grades List has the scale menu, Import has nothing: every other tab leads there. */
+    private fun phoneWayFrom(tab: Destinations) = when (tab) {
         Destinations.GradeScaleList -> Way.MenuItem
-        Destinations.GradeScaleCalculator, Destinations.WeightedGradeCalculator -> Way.Gear
-        Destinations.RubricsAndClasses -> corner
+        Destinations.GradeScaleCalculator, Destinations.WeightedGradeCalculator, Destinations.RubricsAndClasses -> Way.Gear
         Destinations.GradeImporter -> Way.Nothing
     }
 
@@ -148,25 +143,15 @@ class SettingsEntryPointsTest {
         onNode(hasText(PRIVACY_POLICY) and hasAnyAncestor(isDialog())).assertExists()
     }
 
-    private fun ComposeUiTest.tapGear() {
-        onNode(gear).performClick()
+    private fun ComposeUiTest.gears(): Int = onAllNodes(settingsGear).fetchSemanticsNodes().size
+
+    /** Inside the gears, which merge what they hold. */
+    private fun ComposeUiTest.marks(): Int =
+        onAllNodesWithTag(AccountProbes.MARK, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    private fun ComposeUiTest.tapAccountRow() {
+        onNodeWithTag(AccountProbes.SETTINGS_ROW).performScrollTo().performClick()
         waitForIdle()
-    }
-
-    private fun ComposeUiTest.gears(): Int = onAllNodes(gear).fetchSemanticsNodes().size
-
-    /** On a phone in the title of a list, else in the rail. */
-    private val accountButton = hasTestTag(AccountProbes.BUTTON) or hasTestTag(AccountProbes.RAIL_ITEM)
-
-    private fun ComposeUiTest.accountButtons(): Int = onAllNodes(accountButton).fetchSemanticsNodes().size
-
-    private fun ComposeUiTest.openThroughAccount(accounts: AccountProbes) {
-        onNode(accountButton).performClick()
-        waitForIdle()
-        onNodeWithTag(AccountProbes.PANEL).assertExists()
-        runOnIdle { accounts.panel.onSettings() }
-        waitForIdle()
-        onNodeWithTag(AccountProbes.PANEL).assertDoesNotExist()
     }
 
     private fun ComposeUiTest.openScaleMenu() {
@@ -174,16 +159,16 @@ class SettingsEntryPointsTest {
         waitForIdle()
     }
 
-    /** Never two and never none, but for the two tabs that say otherwise. */
+    /** Never two and never none, but for the two tabs that say otherwise. Accounts add the mark, on every gear. */
     @Test
-    fun aRailHasTheOneButtonInEveryTab_withoutOneTheScreensHaveIt() = windows.forEach { window ->
+    fun aRailHasTheOneGearInEveryTab_withoutOneTheScreensHaveIt() = windows.forEach { window ->
         listOf(null, AccountProbes()).forEach { accounts ->
             window.run(accounts = accounts) { app ->
                 onEveryPlace(app) { tab, part ->
                     val place = "$window, $tab $part, accounts ${accounts != null}"
-                    val way = window.wayFrom(tab, hasAccounts = accounts != null)
-                    assertEquals(if (way == Way.Gear) 1 else 0, gears(), "gears, $place")
-                    assertEquals(if (way == Way.Account) 1 else 0, accountButtons(), "account buttons, $place")
+                    val expected = if (window.wayFrom(tab) == Way.Gear) 1 else 0
+                    assertEquals(expected, gears(), "gears, $place")
+                    assertEquals(if (accounts == null) 0 else expected, marks(), "marks, $place")
                 }
             }
         }
@@ -206,12 +191,14 @@ class SettingsEntryPointsTest {
             window.run(accounts = accounts) { app ->
                 onEveryPlace(app) { tab, part ->
                     val place = "$window, $tab $part, accounts ${accounts != null}"
-                    val way = window.wayFrom(tab, hasAccounts = accounts != null)
+                    val way = window.wayFrom(tab)
                     if (way == Way.Nothing) return@onEveryPlace
                     assertEquals(0, openWindows())
                     if (way == Way.MenuItem) openScaleMenu()
-                    if (way == Way.Account) openThroughAccount(checkNotNull(accounts)) else tapGear()
+                    openSettings()
                     assertOpen(place)
+                    onAllNodesWithTag(AccountProbes.SETTINGS_ROW).assertCountEquals(if (accounts == null) 0 else 1)
+                    if (accounts == null) onNodeWithText(ACCOUNT_AND_SYNC).assertDoesNotExist()
 
                     with(app.systemKeys) { pressBack() }
                     assertEquals(0, openWindows(), place)
@@ -228,7 +215,7 @@ class SettingsEntryPointsTest {
         onNodeWithContentDescription(SCALE_MENU).assertDoesNotExist()
         assertEquals(1, gears())
 
-        tapGear()
+        openSettings()
 
         assertOpen("a new device")
     }
@@ -240,15 +227,37 @@ class SettingsEntryPointsTest {
             with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
             assertEquals(true, accounts.isFirstSyncAllowed)
 
-            openThroughAccount(accounts)
+            openSettings()
             assertEquals(false, accounts.isFirstSyncAllowed)
             with(app) { endProcessAndReopen() }
             assertOpen("after the process ended")
-            onNodeWithTag(AccountProbes.PANEL).assertDoesNotExist()
             assertEquals(false, accounts.isFirstSyncAllowed)
 
             with(app.systemKeys) { pressBack() }
             assertEquals(true, accounts.isFirstSyncAllowed)
+        }
+    }
+
+    /**
+     * One takes the place of the other: the settings stay until the panel is on screen (#472), and nothing that waits for
+     * them to close may open in between.
+     */
+    @Test
+    fun theRowLeadsToTheAccount_neverWithBothOpenOrNone() = listOf(phone, windows[1]).forEach { window ->
+        val accounts = AccountProbes()
+        window.run(accounts = accounts) { app ->
+            with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+            openSettings()
+            accounts.firstSyncAllowedEver.clear()
+
+            tapAccountRow()
+
+            onNodeWithTag(AccountProbes.PANEL).assertExists()
+            assertEquals(1, openWindows(), "$window")
+            runOnIdle { checkNotNull(accounts.takeOverOfPanel)() }
+            waitForIdle()
+            assertEquals(0, openWindows(), "$window")
+            assertEquals(emptyList(), accounts.firstSyncAllowedEver.filter { it }, "$window")
         }
     }
 
@@ -257,7 +266,7 @@ class SettingsEntryPointsTest {
     fun withoutScalesACalculatorStillHasTheGear() = phone.run(world = worldWithoutScales()) { app ->
         listOf(Destinations.GradeScaleCalculator, Destinations.WeightedGradeCalculator).forEach { tab ->
             with(app) { navigate { selectTab(tab) } }
-            tapGear()
+            openSettings()
             assertOpen("$tab")
             with(app.systemKeys) { pressBack() }
         }
@@ -278,7 +287,7 @@ class SettingsEntryPointsTest {
     fun theWindowStaysOpen_whenTheTabOrTheSizeChanges() = phone.run { app ->
         with(app) {
             navigate { selectTab(Destinations.RubricsAndClasses) }
-            tapGear()
+            openSettings()
 
             navigate { selectTab(Destinations.GradeScaleCalculator) }
             assertOpen("another tab")
@@ -296,7 +305,7 @@ class SettingsEntryPointsTest {
     fun theWindowIsOpenAgain_afterTheProcessEnded() = phone.run { app ->
         with(app) {
             navigate { selectTab(Destinations.RubricsAndClasses) }
-            tapGear()
+            openSettings()
 
             endProcessAndReopen()
 
@@ -305,7 +314,7 @@ class SettingsEntryPointsTest {
     }
 
     private companion object {
-        const val SETTINGS = "Settings"
+        const val ACCOUNT_AND_SYNC = "Account and sync"
         const val SCALE_MENU = "Grade scale options"
         const val PRIVACY_POLICY = "Privacy policy"
         const val CLOSE = "Close"

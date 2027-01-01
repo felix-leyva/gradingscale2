@@ -1,4 +1,4 @@
-# :feature:importer:impl — public grade scales, example rubrics and what teachers shared
+# :feature:importer:impl — public grade scales, example rubrics and what users shared
 
 ## Purpose
 Lists ready-made grade scales from the remote API, previews one and copies it into the local database; the same for the example rubrics (#350). Where the build offers sharing it also lists and previews shared scales and rubrics, and imports them as copies.
@@ -7,7 +7,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - `importerFeatureModule` (Koin): the only public symbol; binds `ImporterScreenEntry`. Everything else is `internal`.
 
 ## How it works
-- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): with the release switch off (#225) or without a server it is `PublicImportScreen`, with the old `ImportScreen` and the example rubrics as its two parts; else `SharedImportScreen`. Released apps have the switch off, so they show the old one.
+- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): with the release switch off (#225) or without a server it is `PublicImportScreen`, with the old `ImportScreen` and the example rubrics as its two parts; else `SharedImportScreen`. Releases without accounts (2.0, desktop, iOS) have the switch off, so they show the old one.
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
@@ -34,9 +34,9 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 ### Example rubrics beside shared ones (#395)
 - `ExampleRubricsHost` gives `SharedImportScreen` the examples and their modal. It collects them only while the Rubrics part is in view, so the scales part asks for nothing.
-- `exampleSection` stands above "Shared by teachers", as "Official" does in the other part. `Empty` (none on the server, or none for the search: `ExampleListState.matching`) shows no section. The country does not filter them.
+- `exampleSection` stands above "Shared by users", as "Official" does in the other part. `Empty` (none on the server, or none for the search: `ExampleListState.matching`) shows no section. The country does not filter them.
 - "Nothing found" shows only if `SharedScreenState.mayHaveOwnOffer` is false: no match in the official scales or the examples of this part, and none still loading or failed.
-- They are not what teachers shared: no sharing rules, no report, hide or block, no "Open mine". The preview is the modal on a wide window too, not the side pane.
+- They are not what users shared: no sharing rules, no report, hide or block, no "Open mine". The preview is the modal on a wide window too, not the side pane.
 
 ### Shared scales and rubrics (#128)
 - Screen in `features/import/shared/`, state in `entities/features/shared/`: `SharedImportUIModel` (plain flows) reads the `SharedCatalog` port. The old UIModel still loads the public scales and runs their import dialog.

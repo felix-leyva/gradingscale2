@@ -27,6 +27,8 @@ internal class FakeSyncSetup : SyncSetup {
 
     override suspend fun replaceOtherData(question: SyncSetupQuestion.DataOfOtherAccount) = take("replaceOtherData", question)
 
+    override suspend fun acceptTerms(question: SyncSetupQuestion.AcceptTerms) = take("acceptTerms", question)
+
     private suspend fun take(call: String, question: SyncSetupQuestion): SyncSetupAnswer {
         calls += call
         answered += question

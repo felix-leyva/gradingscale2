@@ -36,12 +36,25 @@
         ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
         "meta": {
           "epoch": {
-            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1",
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1 && newData.parent().child('terms').exists()",
             ".validate": "newData.getPriority() === null"
           },
           "lastWrite": {
             ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
             ".validate": "newData.getPriority() === null && newData.val() === now"
+          },
+          "terms": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
+            ".validate": "newData.getPriority() === null && newData.child('at').val() === now && newData.child('v').isNumber() && (!data.exists() || newData.child('v').val() > data.child('v').val())",
+            "v": {
+              ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.getPriority() === null"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
           "acks": {
             "$device": {

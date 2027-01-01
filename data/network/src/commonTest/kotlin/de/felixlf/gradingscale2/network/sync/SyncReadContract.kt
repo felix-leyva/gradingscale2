@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 abstract class SyncReadContract {
     protected abstract suspend fun newServer(): SyncTestServer
 
-    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test)
+    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test = test)
 
     private val student = SyncContractItems.student
 

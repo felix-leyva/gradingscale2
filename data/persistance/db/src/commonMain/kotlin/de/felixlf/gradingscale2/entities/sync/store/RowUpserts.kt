@@ -55,9 +55,14 @@ internal class RowUpserts(
         if (updatedRows == 0L) classesQueries.insertClassStudent(classId, studentId, position.toLong())
     }
 
+    /** A grade on a criterion of another rubric would be on no screen, and go without a word with that rubric. */
     private suspend fun upsert(evaluation: SyncItem.Evaluation) = with(evaluation) {
         val updatedRows = queries.updateEvaluationRow(rubricId, name, classId, sortKey, id)
-        if (updatedRows == 0L) queries.insertEvaluationRow(id, rubricId, name, classId, sortKey)
+        if (updatedRows == 0L) {
+            queries.insertEvaluationRow(id, rubricId, name, classId, sortKey)
+        } else {
+            queries.deleteGradesOnOtherRubrics(id, rubricId)
+        }
     }
 
     private suspend fun upsert(row: SyncItem.RosterRow) = with(row) {

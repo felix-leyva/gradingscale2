@@ -923,10 +923,6 @@
     <string name="account_sign_in">Anmelden</string>
     <string name="account_label">Konto</string>
     <string name="account_expired_description">Konto, Anmeldung abgelaufen</string>
-    <string name="account_synced_description">Konto, synchronisiert</string>
-    <string name="account_syncing_description">Konto, Synchronisierung läuft</string>
-    <string name="account_offline_description">Konto, offline</string>
-    <string name="account_paused_description">Konto, Synchronisierung pausiert</string>
     <string name="account_to_check_description">Konto, etwas zu prüfen</string>
     <string name="account_update_description">Konto, App aktualisieren</string>
     <string name="account_confirm_email_description">Konto, E-Mail bestätigen</string>
@@ -935,7 +931,11 @@
     <string name="account_offline_label">Offline</string>
     <string name="account_paused_label">Pausiert</string>
     <string name="account_to_check_label">Prüfen</string>
-    <string name="account_attention_label">Achtung</string>
+    <string name="account_signed_out_state">Nicht angemeldet</string>
+    <string name="account_update_state">App aktualisieren</string>
+    <string name="account_confirm_email_state">E-Mail bestätigen</string>
+    <string name="account_expired_state">Anmeldung abgelaufen</string>
+    <string name="account_deletion_state">Löschen nicht abgeschlossen</string>
     <string name="account_sync_update_title">Zum Synchronisieren App aktualisieren</string>
     <string name="account_sync_update_body">Diese Version ist zu alt für Ihr Konto. Sie können weiterarbeiten: Ihre Daten sind auf diesem Gerät sicher.</string>
     <plurals name="account_sync_update_body_waiting">
@@ -960,6 +960,7 @@
     <string name="account_same_way_body">Melden Sie sich hier auf dieselbe Weise an. Auf einem anderen Weg kann ein zweites Konto entstehen, ohne Ihre Daten.</string>
     <string name="account_privacy">Schülernamen und Noten werden in Ihrem Konto auf Servern in der EU gespeichert. Ihre Anmeldung (Ihre E-Mail-Adresse) wird von Google Firebase verarbeitet, das sie möglicherweise in den USA speichert.</string>
     <string name="account_age">Für ein Konto müssen Sie mindestens 18 Jahre alt sein.</string>
+    <string name="account_student_terms">Bedingungen für Schülerdaten</string>
     <string name="account_not_now">Nicht jetzt</string>
     <string name="account_email">E-Mail</string>
     <string name="account_password">Passwort</string>
@@ -974,9 +975,9 @@
     <string name="account_create_button">Konto erstellen</string>
     <string name="account_have_account">Ich habe schon ein Konto</string>
     <string name="account_inbox_title">Prüfen Sie Ihr Postfach</string>
-    <string name="account_inbox_sent">Wir haben einen Link an %1$s gesendet. Öffnen Sie ihn auf einem beliebigen Gerät und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist.</string>
+    <string name="account_inbox_sent">Wir haben einen Link an %1$s gesendet. Falls die E-Mail nicht in Ihrem Posteingang ist, schauen Sie im Spam- oder Junk-Ordner nach. Öffnen Sie den Link auf einem beliebigen Gerät und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist.</string>
     <string name="account_inbox_not_sent">Wir konnten den Link nicht an %1$s senden.</string>
-    <string name="account_inbox_earlier">Öffnen Sie den Link in der E-Mail an %1$s und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist. Keine E-Mail? Senden Sie sie erneut.</string>
+    <string name="account_inbox_earlier">Öffnen Sie den Link in der E-Mail an %1$s und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist. Keine E-Mail? Schauen Sie im Spam- oder Junk-Ordner nach oder senden Sie sie erneut.</string>
     <string name="account_inbox_local">Bis dahin bleibt alles auf diesem Gerät, wie bisher.</string>
     <string name="account_inbox_local_not_sent">Bis die Adresse bestätigt ist, bleibt alles auf diesem Gerät.</string>
     <string name="account_inbox_opened">Ich habe den Link geöffnet</string>
@@ -988,7 +989,7 @@
     <string name="account_reset_body">Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</string>
     <string name="account_reset_button">Link senden</string>
     <string name="account_back_to_sign_in">Zurück zur Anmeldung</string>
-    <string name="account_reset_sent">Falls es ein Konto für %1$s gibt, haben wir dorthin einen Link für ein neues Passwort gesendet.</string>
+    <string name="account_reset_sent">Falls es ein Konto für %1$s gibt, haben wir dorthin einen Link für ein neues Passwort gesendet. Falls die E-Mail nicht in Ihrem Posteingang ist, schauen Sie im Spam- oder Junk-Ordner nach.</string>
     <string name="account_working">Bitte warten</string>
     <string name="account_browser_title">Anmeldung im Browser abschließen</string>
     <string name="account_browser_body">Wir haben Ihren Browser geöffnet. Falls Sie die Seite nicht sehen, wechseln Sie selbst zum Browser. Prüfen Sie, ob dort derselbe Code steht, und melden Sie sich dann dort an. Dieses Fenster macht von selbst weiter.</string>
@@ -1031,6 +1032,8 @@
     <string name="account_panel_email_body">Danach startet die Synchronisierung.</string>
     <string name="account_panel_not_started_title">Synchronisierung noch nicht gestartet</string>
     <string name="account_panel_not_started_body">Ihre Daten sind auf diesem Gerät sicher.</string>
+    <string name="account_panel_terms_body">Lesen und akzeptieren Sie zum Synchronisieren die Bedingungen für Schülerdaten. Ihre Daten sind auf diesem Gerät sicher.</string>
+    <string name="account_panel_terms_button">Bedingungen lesen</string>
     <string name="account_panel_forgets_sign_in">Dieses Gerät vergisst die Anmeldung, wenn die App geschlossen wird.</string>
     <plurals name="account_panel_look_synced_title">
         <item quantity="one">Synchronisiert, %1$d Punkt zum Ansehen</item>
@@ -1312,6 +1315,7 @@
     <string name="export_error_no_space">Nicht genug Speicherplatz. Geben Sie Platz frei oder wählen Sie einen anderen Ort.</string>
     <string name="export_error_no_permission">Keine Berechtigung, dort zu speichern. Wählen Sie einen anderen Ort.</string>
     <string name="export_error_not_saved">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="export_answer_lost">Die Datei wurde nicht gespeichert. Bitte exportieren Sie erneut.</string>
     <string name="export_error_older_incomplete">Falls Sie eine ältere Datei ersetzt haben, ist diese nun möglicherweise unvollständig.</string>
     <string name="export_error_not_copied">Die Tabelle konnte nicht kopiert werden.</string>
     <string name="export_error_not_read">Ihre Daten konnten nicht gelesen werden.</string>
@@ -1360,6 +1364,9 @@
     <string name="first_sync_go_back_body">Diese Daten auf dem Gerät behalten und nicht anmelden.</string>
     <string name="first_sync_replace_title">Durch mein Konto ersetzen</string>
     <string name="first_sync_replace_body">Diese Daten werden von diesem Gerät entfernt. Das andere Konto behält alles, was synchronisiert wurde. Der gewichtete Rechner wird nicht synchronisiert und wird gelöscht.</string>
+    <string name="first_sync_terms_title">Daten Ihrer Schüler</string>
+    <string name="first_sync_terms_body">Bevor Ihre Daten zum ersten Mal synchronisiert werden, lesen und akzeptieren Sie bitte die Bedingungen für Schülerdaten.</string>
+    <string name="first_sync_terms_accept">Akzeptieren und synchronisieren</string>
     <string name="first_sync_progress_title">Synchronisierung wird eingerichtet</string>
     <string name="first_sync_progress_items">%1$d von %2$d Einträgen · %3$s</string>
     <string name="first_sync_combining">dieses Gerät wird mit Ihrem Konto zusammengeführt</string>
@@ -1496,9 +1503,9 @@
         <item quantity="one">%1$d Note beiseitegelegt</item>
         <item quantity="other">%1$d Noten beiseitegelegt</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">Betrifft %2$s: Das Kriterium „%1$s“ konnte nicht mehr benotet werden, weil die Kriterien auf diesem oder einem anderen Gerät geändert wurden.</string>
-    <string name="sync_set_aside_unnamed_criterion">Betrifft %1$s: Ein Kriterium konnte nicht mehr benotet werden, weil die Kriterien auf diesem oder einem anderen Gerät geändert wurden.</string>
-    <string name="sync_set_aside_several_criteria">Betrifft %1$s: Einige Kriterien konnten nicht mehr benotet werden, weil die Kriterien auf diesem oder einem anderen Gerät geändert wurden.</string>
+    <string name="sync_set_aside_one_criterion">Betrifft %2$s: Das Kriterium „%1$s“ konnte nicht mehr benotet werden, weil das Raster auf diesem oder einem anderen Gerät geändert wurde.</string>
+    <string name="sync_set_aside_unnamed_criterion">Betrifft %1$s: Ein Kriterium konnte nicht mehr benotet werden, weil das Raster auf diesem oder einem anderen Gerät geändert wurde.</string>
+    <string name="sync_set_aside_several_criteria">Betrifft %1$s: Einige Kriterien konnten nicht mehr benotet werden, weil das Raster auf diesem oder einem anderen Gerät geändert wurde.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">Diese Note zählt in keinem Ergebnis.</item>
         <item quantity="other">Diese Noten zählen in keinem Ergebnis.</item>
@@ -1542,6 +1549,7 @@
     <string name="rules_cancel">Abbrechen</string>
     <string name="rules_close">Schließen</string>
     <string name="rules_not_saved">Das konnte nicht gespeichert werden. Versuchen Sie es noch einmal.</string>
+    <string name="sharing_terms_link">Wie wir prüfen und wie Sie sich beschweren</string>
     <string name="share_snackbar_online">„%1$s“ ist online.</string>
     <string name="share_snackbar_review">„%1$s“ ist hochgeladen und wartet auf Prüfung.</string>
     <string name="share_snackbar_failed">„%1$s“ konnte nicht geteilt werden.</string>
@@ -1557,8 +1565,8 @@
     <string name="mine_stop">Beenden</string>
     <string name="mine_stop_cd">Teilen von „%1$s“ beenden</string>
     <string name="mine_stop_title">Teilen von „%1$s“ beenden?</string>
-    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
-    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigenes Raster bleibt, wie es ist.</string>
+    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Wer ihn schon importiert hat, behält seine Kopie. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
+    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Wer es schon importiert hat, behält seine Kopie. Ihr eigenes Raster bleibt, wie es ist.</string>
     <string name="mine_stop_confirm">Teilen beenden</string>
     <string name="mine_stopping">Wird beendet…</string>
     <string name="mine_stop_failed">Das Teilen konnte nicht beendet werden. Versuchen Sie es später erneut.</string>
@@ -1580,6 +1588,7 @@
     <string name="report_person_about_unnamed">Die Person, die „%1$s“ geteilt hat</string>
     <string name="report_person_reason_person">Teilt Namen von Schülern oder anderen Personen</string>
     <string name="report_person_reason_offensive">Teilt Beleidigendes oder Spam</string>
+    <string name="report_terms_link">Illegale Inhalte per E-Mail melden</string>
     <string name="moderation_action">Melden oder blockieren</string>
     <string name="moderation_hide_scale">Diesen Notenschlüssel ausblenden</string>
     <string name="moderation_hide_rubric">Dieses Raster ausblenden</string>
@@ -1626,9 +1635,9 @@
     <string name="shared_search_scales_hint">Zum Beispiel: Punkte</string>
     <string name="shared_search_rubrics_hint">Zum Beispiel: mündlich</string>
     <string name="shared_section_official">Offiziell</string>
-    <string name="shared_section_teachers">Von Lehrkräften geteilt</string>
+    <string name="shared_section_teachers">Von Nutzern geteilt</string>
     <string name="shared_no_account">Kein Konto nötig.</string>
-    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was Lehrkräfte geteilt haben.</string>
+    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was andere geteilt haben.</string>
     <string name="shared_empty">Für dieses Land wurde noch nichts geteilt</string>
     <string name="shared_nothing_found">Nichts gefunden</string>
     <string name="shared_error_unreachable">Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.</string>
@@ -1649,7 +1658,7 @@
     <string name="shared_preview_hint">Wählen Sie einen Eintrag, um ihn hier zu sehen.</string>
     <string name="shared_back">Zurück</string>
     <string name="shared_find_title">Geteilte Raster finden</string>
-    <string name="shared_find_body">Sehen, was andere Lehrkräfte teilen</string>
+    <string name="shared_find_body">Sehen, was andere teilen</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d Note</item>
         <item quantity="other">%1$d Noten</item>
@@ -1730,6 +1739,7 @@
     </plurals>
 
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_account">Konto und Synchronisierung</string>
     <string name="settings_chosen_grade_title">Wenn ich eine Note wähle</string>
     <string name="settings_chosen_grade_description">Diesen Prozentwert setzen die Rechner ein. Beispiel: eine Note ab %1$s\u00A0%, wenn die nächste bei %2$s\u00A0% beginnt.</string>
     <string name="settings_chosen_grade_lowest">Niedrigster Prozentwert</string>

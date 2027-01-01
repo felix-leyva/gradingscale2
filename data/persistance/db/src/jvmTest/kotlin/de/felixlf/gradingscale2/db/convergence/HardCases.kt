@@ -20,7 +20,10 @@ import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
-/** The conflicts named in #118, those of a deleted rubric (#407) and of a rubric that changes its scale (#426), on [StartData]. */
+/**
+ * The conflicts named in #118, those of a deleted rubric (#407), of a rubric that changes its scale (#426) and of an
+ * evaluation that changes its rubric (#427), on [StartData].
+ */
 internal object HardCases {
     private val weightsOfDevice = mapOf("d1" to listOf(0.7, 0.3), "d2" to listOf(0.2, 0.8))
 
@@ -146,6 +149,18 @@ internal object HardCases {
         wrongAt = { end -> end.wrongLevels(emptySet()) ?: end.textOnOldLevels() ?: end.scaleTakenForAnother() },
     )
 
+    /** The old rubric goes with the change, so nobody would find the grade on it later. */
+    val rubricChangedWhileGraded = HardCase(
+        name = "an evaluation gets another rubric while it is graded",
+        edits = { first, second ->
+            first.save(LossReason.RUBRIC_CHANGED) { daos.evaluationDao.upsertEvaluation(Evaluation("e1", "r2", "Moved", "k1")) }
+            first.save { daos.evaluationDao.deleteEvaluation("e2") }
+            first.save { daos.rubricDao.deleteRubric("r1").getOrNone() }
+            second.grade("e1", "cem", "c2", "l1")
+        },
+        wrongAt = { end -> end.notSetAside(graded("e1", "cem", "c2")) },
+    )
+
     /** The place in the list names the account: add at the end. */
     val all = listOf(
         weightsEditedTwice,
@@ -158,6 +173,7 @@ internal object HardCases {
         rubricDeletedInARace,
         scaleDeletedWhileARubricMovesToIt,
         rubricLeavesADeletedScale,
+        rubricChangedWhileGraded,
     )
 
     val rubricOnScale = CaptureWorld.rubric2.copy(

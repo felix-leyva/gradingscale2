@@ -39,9 +39,9 @@ import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.HasOnlyUntouchedExampleUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
-import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
-import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountSettingsRowEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountWarningMarkEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
@@ -62,8 +62,8 @@ import de.felixlf.gradingscale2.features.account.setup.FirstSyncViewModel
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
-import de.felixlf.gradingscale2.features.account.status.AccountButton
-import de.felixlf.gradingscale2.features.account.status.AccountRailButton
+import de.felixlf.gradingscale2.features.account.status.AccountSettingsRow
+import de.felixlf.gradingscale2.features.account.status.AccountStatusMark
 import de.felixlf.gradingscale2.features.account.status.AccountStatusViewModel
 import de.felixlf.gradingscale2.features.account.status.StatusNotice
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesViewModel
@@ -98,8 +98,8 @@ val accountFeatureModule = module {
     viewModel<FirstSyncViewModel>()
     viewModel<FirstSyncNoticeViewModel>()
     single<FirstSyncWindowEntry> {
-        FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
-            FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens, onShowingChange = onShowingChange)
+        FirstSyncWindowEntry { isAllowed, isAccountWindowOpen, leaveScreens, onShowingChange ->
+            FirstSyncWindow(isAllowed, isAccountWindowOpen, leaveScreens, onShowingChange)
         }
     }
     single<FirstSyncNoticeEntry> {
@@ -115,11 +115,10 @@ val accountFeatureModule = module {
         }
     }
     single<SignInWindowEntry> {
-        SignInWindowEntry { onDismiss, onDeleteAccount, onSettings, onMySharedItems ->
+        SignInWindowEntry { onDismiss, onDeleteAccount, onMySharedItems ->
             SignInWindow(
                 onDismiss = onDismiss,
                 onDeleteAccount = onDeleteAccount,
-                onSettings = onSettings,
                 onMySharedItems = onMySharedItems,
             )
         }
@@ -135,14 +134,8 @@ val accountFeatureModule = module {
             DeleteAccountWindow(onDismiss = onDismiss, onSignIn = onSignIn, leaveScreens = leaveScreens)
         }
     }
-    single<AccountButtonEntry> {
-        AccountButtonEntry { modifier, onClick -> AccountButton(modifier = modifier, onClick = onClick) }
-    }
-    single<AccountRailItemEntry> {
-        AccountRailItemEntry { modifier, showLabel, onClick ->
-            AccountRailButton(modifier = modifier, showLabel = showLabel, onClick = onClick)
-        }
-    }
+    single<AccountWarningMarkEntry> { AccountWarningMarkEntry { AccountStatusMark() } }
+    single<AccountSettingsRowEntry> { AccountSettingsRowEntry { onClick -> AccountSettingsRow(onClick) } }
     single<SignInExpiredNoticeEntry> {
         SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion, onUpdate ->
             StatusNotice(

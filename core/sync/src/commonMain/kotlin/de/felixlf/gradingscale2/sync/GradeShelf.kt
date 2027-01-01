@@ -27,7 +27,22 @@ internal class GradeShelf(private val transaction: SyncTransaction) {
         transaction.notices.put(NewNotice.GradesSetAside(rubricKey), deviceId)
     }
 
-    /** Call it before a rubric that loses criteria is written: another version of a grade on them can come later in the page. */
+    /**
+     * For a grade that arrives after its criterion has gone here: under the rubric that has the criterion, or had it before
+     * this page. The evaluation can have another one by now, which never had it; that one counts only if nobody here knows the
+     * criterion. The evaluation and the pupil of [grade] have to be stored.
+     */
+    suspend fun putLate(grade: SyncItem.CriterionGrade, deviceId: String) {
+        val rubricKey = transaction.relations.rubricWith(grade.criterionId)
+            ?: namesOfRubric.entries.firstOrNull { (_, versions) -> versions.any { it.knows(grade) } }?.key
+            ?: transaction.localRows.rubricKeyOf(grade)
+        put(checkNotNull(rubricKey) { "The evaluation is not stored" }, listOf(grade), deviceId)
+    }
+
+    /**
+     * Call it before a rubric that loses criteria is written, and before an evaluation gets another one: another version of a
+     * grade on them can come later in the page, when the old rubric may be gone.
+     */
     suspend fun rememberNames(rubricKey: RowKey) {
         if (rubricKey !in namesOfRubric) namesOfRubric[rubricKey] = rubricVersions(rubricKey)
     }

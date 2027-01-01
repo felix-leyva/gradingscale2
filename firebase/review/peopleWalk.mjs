@@ -1,15 +1,21 @@
 // What the owner is shown and asked about one sharer code, and the questions of a ban.
 import { createdAtOf, read, takeDown } from './database.mjs';
+import { noteBan, noteRemoval } from './notice.mjs';
 import { ban, readPeople, sharesOf, suspects } from './people.mjs';
 import { answersBan, choose, decide, dismissShown, isYes } from './prompts.mjs';
 import { date, described, MAX_REPORTS, personReportsText, printable, shownId, summary } from './show.mjs';
 
-/** One question for each uid, with the places which name it: an owner may name another teacher's uid. */
-export async function offerBans({ db, ask, say, confirm }, code, ids) {
-  const { uids, notes } = await suspects(db, code, ids);
+/**
+ * One question for each uid, with the places which name it: an owner may name another teacher's uid. `shares` (each
+ * `{ id, item }`) are those which led here: a statement of reasons lists them.
+ */
+export async function offerBans(session, code, shares) {
+  const { db, ask, say, confirm } = session;
+  const { uids, notes } = await suspects(db, code, shares.map(({ id }) => id));
   for (const note of notes) say(note);
   if (uids.size === 0) return say('Nobody to ban.');
   for (const [uid, places] of uids) {
+    await noteBan(session, code, uid, shares);
     if (!(await answersBan(ask, `Ban ${printable(uid)}, named by ${places.join(' and ')}?`))) continue;
     await confirm();
     await ban(db, uid);
@@ -46,18 +52,21 @@ async function showShares({ db, say }, code, ids, full = new Set()) {
 }
 
 async function takeAllDown(session, code, shares, reported) {
+  await noteRemoval(session, code, shares);
   if (!(await isYes(session.ask, `Take down all ${shares.length} shares of ${shownId(code)}?`))) return;
   // A takedown removes owners/{id}, so the bans are offered while the owners are there.
-  await offerBans(session, code, shares.map(({ id }) => id));
+  await offerBans(session, code, shares);
   // A takedown removes the reports sent from its share, and a code is listed only while a report names it: the shares
   // with such a report go last, and stay when an earlier takedown was not done.
   const reportedLast = [...shares].sort((a, b) => Number(reported.has(a.id)) - Number(reported.has(b.id)));
-  let complete = true;
+  const left = [];
   for (const { id, item } of reportedLast) {
     session.say(summary(id, item));
-    if (!complete && reported.has(id)) session.say('Kept: its report keeps the code listed. Run "reports" again.');
-    else complete = (await decide(session, takeDown, id, createdAtOf(item), 'Run "reports" again.')) && complete;
+    const kept = left.length > 0 && reported.has(id);
+    if (kept) session.say('Kept: its report keeps the code listed. Run "reports" again.');
+    if (kept || !(await decide(session, takeDown, id, createdAtOf(item), 'Run "reports" again.'))) left.push(id);
   }
+  if (left.length > 0) session.say(`Not removed: ${left.map(shownId).join(' ')}. Take these lines out before you send.`);
 }
 
 /** Returns the answer, so that the walk can end on `q`. */
@@ -81,6 +90,6 @@ export async function reportedPerson(session, code) {
 export async function banCode(session, code) {
   const shares = await showShares(session, code, await sharesOf(session.db, code));
   if (shares.length === 0) session.say('No share carries this code now.');
-  await offerBans(session, code, shares.map(({ id }) => id));
+  await offerBans(session, code, shares);
   if (shares.length > 0) session.say('A ban removes nothing: take each share down.');
 }

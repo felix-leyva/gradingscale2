@@ -12,14 +12,16 @@ internal data class FirstSyncMemory(
     val hasAnswered: Boolean = false,
     val isProgressDue: Boolean = false,
     val isProgressHidden: Boolean = false,
-    /** After "Close": no question until the teacher does something about the account. */
+    /** After "Close" or "Not now": no question until the teacher does something about the account. */
     val isPostponed: Boolean = false,
     /** Held until a tap, although the engine tries again on its own. */
     val nothingChanged: SetupObstacle? = null,
     /** "Try again" was tapped, and the engine has not reached anything yet. */
     val isRetrying: Boolean = false,
     val usesAccountOnly: Boolean = false,
+    /** What is selected about the data of another account; [isReplaceConfirmed] once the engine has taken that answer. */
     val replaces: Boolean = false,
+    val isReplaceConfirmed: Boolean = false,
     val isAskedAgain: Boolean = false,
     val answer: AnswerStage = AnswerStage.None,
     /** The question as it was when the teacher answered it: a newer one under the closing window was not seen. */

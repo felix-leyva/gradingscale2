@@ -119,6 +119,16 @@ class GradeScaleTableExportTest {
     }
 
     @Test
+    fun htmlFormatter_padsNoCellMoreThanWriterLeavesRoomFor() {
+        mapOf(true to 15, false to 10).forEach { (includePercentage, cells) ->
+            val options = TableExportOptions(includePercentage = includePercentage)
+            val rows = builder.buildRows(testGradeScale, options, totalPoints = 25.0, rounding = rounding)
+
+            assertPaddingLeavesRoomForTheWords(htmlFormatter.format(rows, options, TableHeaders(), '.'), cells)
+        }
+    }
+
+    @Test
     fun htmlFormatter_returnsEmptyString_whenRowsEmpty() {
         assertEquals("", htmlFormatter.format(emptyList(), TableExportOptions(), TableHeaders(), '.'))
     }

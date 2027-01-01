@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.uicomponents
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -45,6 +46,11 @@ fun DropboxSelector(
     labelMaxLines: Int = Int.MAX_VALUE,
     /** For a dropdown in one row with [CalculatorTextField]s: makes it as high as they are. */
     keepStandardHeight: Boolean = false,
+    /**
+     * For a caller that gives the width, with a label that may wrap: the field takes that width and no height limit.
+     * Else the limit is the room beside the field in the window, and a field higher than it never settles (#419).
+     */
+    fillWidth: Boolean = false,
 ) {
     var expandedDropdown by remember { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState(defaultText ?: selectedElement ?: "")
@@ -59,7 +65,8 @@ fun DropboxSelector(
         onExpandedChange = { expandedDropdown = !expandedDropdown },
     ) {
         CalculatorTextField(
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).exposedDropdownSize(),
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.exposedDropdownSize()),
             state = textFieldState,
             label = label,
             labelMaxLines = labelMaxLines,

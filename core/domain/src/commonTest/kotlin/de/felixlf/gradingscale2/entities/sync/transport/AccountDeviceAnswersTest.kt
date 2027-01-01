@@ -53,7 +53,7 @@ class AccountDeviceAnswersTest {
             assertReadBesideTheLaptop(null, it)
         }
         listOf("\"text\"", "[1]").forEach { devices ->
-            val expected = ServerMeta(epoch = 1, lastWrite = 2, ack = null, devices = persistentListOf())
+            val expected = ServerMeta(epoch = 1, lastWrite = 2, ack = null, devices = persistentListOf(), acceptedTerms = null)
             assertEquals(expected.right(), meta("""{"epoch":1,"lastWrite":2,"devices":$devices}"""))
         }
     }

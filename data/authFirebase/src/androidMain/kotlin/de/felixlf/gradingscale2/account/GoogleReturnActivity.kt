@@ -10,6 +10,8 @@ import org.koin.core.component.inject
  * Where `google-return.html` of the web app brings Google's answer back (`google-return-app.js` has the address). Shows
  * nothing. Any app and any web page can call it: without the state of the waiting attempt it only opens the app.
  *
+ * The answer comes in the intent's extras, never in its address, which Android writes to the system log (#448).
+ *
  * Declared in `androidApp`'s manifest, and switched off there in a build without accounts.
  */
 class GoogleReturnActivity : Activity(), KoinComponent {
@@ -18,7 +20,7 @@ class GoogleReturnActivity : Activity(), KoinComponent {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Before the app's own Activity comes back, which would end the wait as cancelled.
-        intent?.data?.encodedQuery?.let(::readGoogleAnswer)?.let(pending::offer)
+        readGoogleAnswer { intent?.getStringExtra(it) }?.let(pending::offer)
         openApp()
         finish()
     }

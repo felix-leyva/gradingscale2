@@ -1,0 +1,22 @@
+Subject: Wir haben entfernt, was Sie in GradingScale geteilt haben
+
+Guten Tag,
+
+am {date} haben wir Folgendes entfernt, das in GradingScale von Ihrem Konto geteilt war:
+{items}
+{effect} Das gilt überall. Wir stellen es nicht von uns aus wieder her. Kopien, die andere schon importiert haben, bleiben bei ihnen.
+
+Warum: [was darin gegen die Regel verstößt]
+Entschieden haben wir das {source}. Die Entscheidung hat ein Mensch getroffen. Weder zum Auffinden noch zum Entscheiden wurde ein automatisches Werkzeug benutzt.
+
+Grundlage sind unsere Regeln zum Teilen, die Sie vor dem Teilen akzeptiert haben [nur stehen lassen, was zutrifft]:
+- Teilen Sie nur, was Sie selbst geschrieben haben oder weitergeben dürfen.
+- Keine Namen von Schülerinnen, Schülern oder anderen Personen und keine Angaben zu ihnen.
+- Keine Beleidigungen, kein Hass, keine Drohungen oder Belästigungen. Nichts Sexuelles, Gewalttätiges oder Illegales. Keine Werbung.
+- Zum Teilen müssen Sie mindestens 18 Jahre alt sein.
+Die Regeln: https://gradingscale2.web.app/sharing-terms.html#de
+[Nur wenn es rechtswidrig ist: welches Gesetz, und warum.]
+
+Wenn Sie meinen, dass wir uns irren, antworten Sie auf diese E-Mail und schreiben Sie uns, warum. Sie können auch vor Gericht gehen.
+{unconfirmed}
+GradingScale, gradingscaleapp@gmail.com

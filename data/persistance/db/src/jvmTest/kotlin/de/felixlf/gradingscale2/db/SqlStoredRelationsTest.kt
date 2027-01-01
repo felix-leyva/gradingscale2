@@ -59,6 +59,15 @@ class SqlStoredRelationsTest {
     }
 
     @Test
+    fun the_rubric_of_a_criterion_is_found_without_an_evaluation() = syncTest {
+        takeOver(SyncRowSamples.all + SyncRowSamples.debate)
+        suspend fun rubricWith(criterionId: String) = inStore { relations.rubricWith(criterionId) }
+        assertEquals(SyncRowSamples.debate.key, rubricWith("n2"))
+        assertEquals(SyncRowSamples.rubric.key, rubricWith("c1b"), "a sub-criterion")
+        assertEquals(null, rubricWith("c9"))
+    }
+
+    @Test
     fun students_who_are_missing_in_a_class_are_those_on_its_rosters() = syncTest {
         takeOver()
         assertEquals(emptyList(), inStore { relations.studentsMissingInClass("k2") }, "Ada is a member")

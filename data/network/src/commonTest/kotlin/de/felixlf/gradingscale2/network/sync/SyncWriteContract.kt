@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 abstract class SyncWriteContract {
     protected abstract suspend fun newServer(): SyncTestServer
 
-    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test)
+    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test = test)
 
     private suspend fun SyncContractSession.everything(): PullPage =
         phone.transport.pull(since = 0, until = Long.MAX_VALUE, limit = 100).getOrElse { error("pull failed: $it") }

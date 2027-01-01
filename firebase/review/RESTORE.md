@@ -30,8 +30,8 @@ for another sign-in on this computer. It takes one of two kinds, and the "Target
 
 **A service-account key**, as in `README.md`, "Set up, once". "Target" names its project.
 
-**Your own Google login**, without a key to make and delete. Only `restore.mjs` and
-`catalogue.mjs` take it, the other scripts need a key.
+**Your own Google login**, without a key to make and delete. Only `restore.mjs`,
+`catalogue.mjs` and `switch.mjs` take it, the other scripts need a key.
 
 1. `gcloud auth application-default login --disable-quota-project`, with a Google account which may **write** to the
    database: Owner, Editor or Firebase Realtime Database Admin of the project. A `check` that works proves reading only.
@@ -144,6 +144,17 @@ not sent arrives, with the exceptions under "Steps". Without a backup of the acc
 If this backup was already restored to the account, the script refuses it. An account that was emptied after a restore
 therefore needs `--again` too: `run <file> <uid> --min-epoch 100 --again`.
 
+## An account that was emptied by hand: accepted terms
+
+The account also holds which version of the terms for students' data the teacher accepted, and when
+(`/users/<uid>/meta/terms`, with `v` and `at`). Without it no device can make the first upload of an account. `run` brings
+it back from the backup if the server has none, and never replaces one.
+
+If you ever remove `/users/<uid>` in the console yourself and do not restore it with `run`, write `meta/terms` back, with
+the **original** `v` and `at` from a backup or from a copy (`account.mjs copy`). If you have neither, leave it out and
+never make one up. A device that already synchronises the account does not ask and cannot upload again by itself; only a
+device that is newly set up for the account asks the teacher.
+
 ## A limit: `minWriteSchema`
 
 The script refuses if a row it would write has a schema below `config/sync/minWriteSchema`. It counts **every** row of the
@@ -165,7 +176,8 @@ script has to be changed first. Nothing was written, and no pause is left by thi
 2. Switches writes off and makes the record `/maintenance/restore`, in one write. Waits 2 minutes for devices that are
    still sending, and reads the account again.
 3. Writes each row with a revision above both sides: the content of the backup, or a deletion if the backup does not
-   have it. At most 500 rows and 4 MB at a time. The new epoch comes with the last rows.
+   have it. At most 500 rows and 4 MB at a time. The new epoch comes with the last rows, and with it the accepted terms of the
+   backup if the server has none.
 4. Reads the account back and compares.
 5. Sets `pushEnabled` as it was, tells the devices and notes the restore in `/maintenance/restored/<uid>` (checksum of the
    backup, epoch, time), all in one write. Then removes the record.

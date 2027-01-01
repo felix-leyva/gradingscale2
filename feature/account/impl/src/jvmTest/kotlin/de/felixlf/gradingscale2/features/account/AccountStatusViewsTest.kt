@@ -1,17 +1,17 @@
 package de.felixlf.gradingscale2.features.account
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -28,8 +28,8 @@ import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
-import de.felixlf.gradingscale2.features.account.status.AccountButton
-import de.felixlf.gradingscale2.features.account.status.AccountRailButton
+import de.felixlf.gradingscale2.features.account.status.AccountSettingsRow
+import de.felixlf.gradingscale2.features.account.status.AccountStatusMark
 import de.felixlf.gradingscale2.features.account.status.AccountStatusViewModel
 import de.felixlf.gradingscale2.features.account.status.StatusNotice
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -45,7 +45,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The button, the rail item and the notice as they follow the session. */
+/** The mark on the gear, the row in the settings and the notice as they follow the session. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class AccountStatusViewsTest {
     @BeforeTest
@@ -73,42 +73,80 @@ class AccountStatusViewsTest {
 
     private val expired = AccountSession.SignInExpired(testAccount())
 
-    @Test
-    fun button_saysSignIn_onlyWhenSignedOut() = runComposeUiTest {
-        val accountService = show(AccountSession.Restoring) { AccountButton(Modifier, onClick = {}, viewModel = it) }
+    private val signedIn = AccountSession.SignedIn(testAccount(), survivesRestart = true)
+    private val deletion = PendingAccountDeletion("uid-1", removesLocalData = false, stage = AccountDeletionStage.Account)
 
-        onNodeWithContentDescription("Account").assertHasClickAction()
-        onNodeWithContentDescription("Sign in").assertDoesNotExist()
+    /** With "Account and sync" the row says exactly [state], or no more than that. */
+    private fun ComposeUiTest.assertRow(state: String?) {
+        waitForIdle()
+        onNode(hasClickAction()).assertTextEquals(*listOfNotNull("Account and sync", state).toTypedArray())
+    }
+
+    @Test
+    fun row_doesNotSayNotSignedIn_beforeTheSessionIsKnown() = runComposeUiTest {
+        val accountService = show(AccountSession.Restoring) { AccountSettingsRow(onClick = {}, viewModel = it) }
+        assertRow(null)
+
+        accountService.session.value = AccountSession.SignedOut
+
+        assertRow("Not signed in")
+    }
+
+    @Test
+    fun row_saysTheStateInWords_andADeletionBeforeAnExpiredSignIn() = runComposeUiTest {
+        val accountService = show(signedIn) { AccountSettingsRow(onClick = {}, viewModel = it) }
+        assertRow(null)
+
+        listOf(
+            SyncPhase.Synced to "Synced",
+            SyncPhase.Offline to "Offline",
+            SyncPhase.Paused(SyncPause.APP_TOO_OLD) to "Update the app",
+        ).forEach { (phase, words) ->
+            sync.status.value = SyncStatus(phase, waitingChanges = 0)
+            assertRow(words)
+        }
+        accountService.session.value = expired
+        assertRow("Sign-in expired")
+        deletions.record.value = deletion
+        assertRow("Deletion not finished")
+    }
+
+    @Test
+    fun row_answersATapOnce() = runComposeUiTest {
+        var taps = 0
+        show(AccountSession.SignedOut) { AccountSettingsRow(onClick = { taps++ }, viewModel = it) }
+
+        onNodeWithText("Account and sync").performClick()
+
+        assertEquals(1, taps)
+    }
+
+    @Test
+    fun mark_isSilentWhileNothingWaitsForTheTeacher() = runComposeUiTest {
+        val accountService = show(AccountSession.Restoring) { AccountStatusMark(viewModel = it) }
+        val mark = SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+        onNode(mark).assertDoesNotExist()
+
         accountService.session.value = AccountSession.SignedOut
         waitForIdle()
-        onNodeWithContentDescription("Sign in").assertHasClickAction()
-    }
-
-    @Test
-    fun button_saysInWords_thatTheSignInExpired() = runComposeUiTest {
-        show(expired) { AccountButton(Modifier, onClick = {}, viewModel = it) }
-
-        onNodeWithContentDescription("Account, sign-in expired").assertHasClickAction()
-        onNodeWithText("T").assertExists()
-    }
-
-    @Test
-    fun railItem_withoutLabel_keepsTheWordsForScreenReaders() = runComposeUiTest {
-        var clicks = 0
-        show(AccountSession.SignedOut) {
-            AccountRailButton(Modifier, showLabel = false, onClick = { clicks++ }, viewModel = it)
+        onNode(mark).assertDoesNotExist()
+        accountService.session.value = signedIn
+        listOf(SyncPhase.Synced, SyncPhase.Offline).forEach { phase ->
+            sync.status.value = SyncStatus(phase, waitingChanges = 1)
+            waitForIdle()
+            onNode(mark).assertDoesNotExist()
         }
-
-        onNodeWithText("Sign in").assertDoesNotExist()
-        onNodeWithContentDescription("Sign in").performClick()
-        assertEquals(1, clicks)
     }
 
     @Test
-    fun railItem_showsTheLabel() = runComposeUiTest {
-        show(AccountSession.SignedOut) { AccountRailButton(Modifier, showLabel = true, onClick = {}, viewModel = it) }
+    fun mark_saysWhatWaits_andADeletionBeforeAnExpiredSignIn() = runComposeUiTest {
+        show(expired) { AccountStatusMark(viewModel = it) }
+        onNode(hasStateDescription("Account, sign-in expired")).assertExists()
 
-        onNodeWithContentDescription("Sign in").assertHasClickAction()
+        deletions.record.value = deletion
+        waitForIdle()
+
+        onNode(hasStateDescription("Account, deletion not finished")).assertExists()
     }
 
     @Test
@@ -128,37 +166,17 @@ class AccountStatusViewsTest {
     }
 
     @Test
-    fun anUnfinishedDeletion_comesBeforeTheExpiredSignIn_andIsInTheNameOfTheButton() = runComposeUiTest {
-        deletions.record.value = PendingAccountDeletion("uid-1", removesLocalData = false, stage = AccountDeletionStage.Account)
+    fun anUnfinishedDeletion_comesBeforeTheExpiredSignIn_inTheNoticeToo() = runComposeUiTest {
+        deletions.record.value = deletion
         var finishTaps = 0
         show(expired) {
-            Column {
-                AccountButton(Modifier, onClick = {}, viewModel = it)
-                StatusNotice(Modifier, onSignInAgain = {}, onFinishDeletion = { finishTaps++ }, onUpdate = null, viewModel = it)
-            }
+            StatusNotice(Modifier, onSignInAgain = {}, onFinishDeletion = { finishTaps++ }, onUpdate = null, viewModel = it)
         }
 
-        onNodeWithContentDescription("Account, deletion not finished").assertHasClickAction()
         onNodeWithText("Sync is paused").assertDoesNotExist()
         onNodeWithText("Your account is not deleted yet").assertExists()
         onNodeWithText("Finish deleting").performClick()
         assertEquals(1, finishTaps)
-    }
-
-    @Test
-    fun button_andRailItem_sayTheSyncState() = runComposeUiTest {
-        show(AccountSession.SignedIn(testAccount(), survivesRestart = true)) {
-            Column {
-                AccountButton(Modifier, onClick = {}, viewModel = it)
-                AccountRailButton(Modifier, showLabel = true, onClick = {}, viewModel = it)
-            }
-        }
-        onAllNodesWithContentDescription("Account").assertCountEquals(2)
-
-        sync.status.value = SyncStatus(SyncPhase.Offline, waitingChanges = 2)
-        waitForIdle()
-
-        onAllNodesWithContentDescription("Account, offline").assertCountEquals(2)
     }
 
     @Test

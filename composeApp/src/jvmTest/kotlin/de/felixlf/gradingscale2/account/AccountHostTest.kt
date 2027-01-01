@@ -27,8 +27,10 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AccountHostTest {
@@ -38,7 +40,6 @@ class AccountHostTest {
     private val openedRubrics = mutableListOf<String>()
     private val openedClasses = mutableListOf<String>()
     private val openedUris = mutableListOf<String>()
-    private var openedSettings = 0
     private var isSettingsOpen by mutableStateOf(false)
 
     /** Instead of the real one, which would open a browser. */
@@ -84,13 +85,13 @@ class AccountHostTest {
         closeScreens = { leftScreens += "close screens" },
         onOpenRubric = { openedRubrics += it },
         onOpenClass = { openedClasses += it },
-        onOpenSettings = { openedSettings++ },
+        onCloseSettings = { isSettingsOpen = false },
         isSettingsOpen = isSettingsOpen,
     ) { handedOver ->
         slots = handedOver
         Column {
-            handedOver?.button?.invoke()
-            handedOver?.railItem?.invoke(true)
+            handedOver?.settingsMark?.invoke()
+            handedOver?.settingsRow?.invoke()
             handedOver?.expiredNotice?.invoke(Modifier)
         }
     }
@@ -140,7 +141,7 @@ class AccountHostTest {
     @Test
     fun thePanel_canLeaveTheScreensBeforeItRemovesTheData() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         assertEquals(emptyList<String>(), leftScreens)
 
         runBlocking { account.leaveScreens() }
@@ -150,14 +151,13 @@ class AccountHostTest {
     }
 
     @Test
-    fun withTheSwitchOn_theButtonsOpenThePanelAndTheNoticeTheSignInWindow() = runComposeUiTest {
+    fun withTheSwitchOn_theRowOpensThePanelAndTheNoticeTheSignInWindow() = runComposeUiTest {
         start(switchedOn())
         assertNotNull(slots)
         assertOnlyWindow("none")
 
         listOf(
-            AccountProbes.BUTTON to AccountProbes.PANEL,
-            AccountProbes.RAIL_ITEM to AccountProbes.PANEL,
+            AccountProbes.SETTINGS_ROW to AccountProbes.PANEL,
             AccountProbes.NOTICE to AccountProbes.WINDOW,
         ).forEachIndexed { index, (entry, window) ->
             tap(entry)
@@ -180,7 +180,7 @@ class AccountHostTest {
             Pair({ onSignInMethods() }, AccountProbes.METHODS),
             Pair({ checkNotNull(onMySharedItems)() }, AccountProbes.SHARED),
         ).forEach { (way, window) ->
-            tap(AccountProbes.BUTTON)
+            tap(AccountProbes.SETTINGS_ROW)
             assertOnlyWindow(AccountProbes.PANEL)
 
             runOnIdle { account.panel.way() }
@@ -195,7 +195,7 @@ class AccountHostTest {
     @Test
     fun theSharedItems_areOfferedOnlyWithSharing_byThePanelAndTheSignInWindow() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         assertNull(account.panel.onMySharedItems)
         dismiss()
         tap(AccountProbes.NOTICE)
@@ -214,29 +214,11 @@ class AccountHostTest {
         assertOnlyWindow(AccountProbes.SHARED)
     }
 
-    @Test
-    fun thePanelAndTheSignInWindow_closeBeforeTheSettingsOpen() = runComposeUiTest {
-        start(switchedOn())
-        listOf<Pair<String, () -> Unit>>(
-            AccountProbes.BUTTON to { account.panel.onSettings() },
-            AccountProbes.NOTICE to { account.openSettingsFromSignIn() },
-        ).forEachIndexed { index, (entry, way) ->
-            tap(entry)
-            assertEquals(index, openedSettings)
-
-            runOnIdle(way)
-            waitForIdle()
-
-            assertOnlyWindow("none")
-            assertEquals(index + 1, openedSettings)
-        }
-    }
-
     /** The desktop can always lead to its download page. */
     @Test
     fun thePanelIsHandedAWayToUpdate() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
 
         runOnIdle { checkNotNull(account.panel.onUpdate)() }
         waitForIdle()
@@ -248,7 +230,7 @@ class AccountHostTest {
     @Test
     fun withTheSwitchOn_onlyTheDeletionStartsTheAppOver() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         runOnIdle { account.panel.onDeleteAccount() }
         waitForIdle()
 
@@ -264,7 +246,7 @@ class AccountHostTest {
     @Test
     fun withTheSwitchOn_theHandOverOfSharesStartsOnceForEachStart() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         assertEquals(1, account.startedHandOvers)
         assertEquals(1, account.startedAnnouncements)
 
@@ -278,8 +260,8 @@ class AccountHostTest {
     fun withTheSwitchOn_aSecondTapOpensNoSecondWindow() = runComposeUiTest {
         start(switchedOn())
 
-        tap(AccountProbes.BUTTON)
-        tap(AccountProbes.RAIL_ITEM)
+        tap(AccountProbes.SETTINGS_ROW)
+        tap(AccountProbes.SETTINGS_ROW)
         tap(AccountProbes.NOTICE)
 
         assertOnlyWindow(AccountProbes.PANEL)
@@ -321,7 +303,7 @@ class AccountHostTest {
     }
 
     private fun ComposeUiTest.openSyncChanges() {
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         runOnIdle { account.panel.onShowSyncChanges() }
         waitForIdle()
     }
@@ -335,7 +317,7 @@ class AccountHostTest {
         waitForIdle()
         assertOnlyWindow(AccountProbes.DELETE_WINDOW)
         // Closed during a call it is hidden but still open: another window must not cut the call off.
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         assertOnlyWindow(AccountProbes.DELETE_WINDOW)
 
         runOnIdle { account.askForSignIn() }
@@ -348,15 +330,17 @@ class AccountHostTest {
         start(switchedOn())
         assertEquals(true, account.isFirstSyncAllowed)
 
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         assertEquals(false, account.isFirstSyncAllowed)
         runOnIdle { account.panel.onDeleteAccount() }
         waitForIdle()
         assertEquals(false, account.isFirstSyncAllowed)
+        assertEquals(true, account.isAccountWindowKnownToFirstSync)
 
         runOnIdle { account.dismissWindow() }
         waitForIdle()
         assertEquals(true, account.isFirstSyncAllowed)
+        assertEquals(false, account.isAccountWindowKnownToFirstSync)
     }
 
     @Test
@@ -367,10 +351,58 @@ class AccountHostTest {
         isSettingsOpen = true
         waitForIdle()
         assertEquals(false, account.isFirstSyncAllowed)
+        // Closing them must not bring back a question that was put off.
+        assertEquals(false, account.isAccountWindowKnownToFirstSync)
 
         isSettingsOpen = false
         waitForIdle()
         assertEquals(true, account.isFirstSyncAllowed)
+    }
+
+    /**
+     * The settings stay until the panel is on screen (#472), and the panel is open by then, so nothing that waits for the
+     * settings to close gets in between.
+     */
+    @Test
+    fun theRow_opensThePanelAndThenClosesTheSettings_withoutAMomentBetween() = runComposeUiTest {
+        start(switchedOn())
+        isSettingsOpen = true
+        waitForIdle()
+        askAboutDeletedAccount()
+        account.firstSyncAllowedEver.clear()
+
+        tap(AccountProbes.SETTINGS_ROW)
+
+        assertOnlyWindow(AccountProbes.PANEL)
+        assertTrue(isSettingsOpen)
+        tap(AccountProbes.SETTINGS_ROW)
+        assertTrue(isSettingsOpen, "a second tap while the panel is on its way changes nothing")
+        runOnIdle { checkNotNull(account.takeOverOfPanel)() }
+        waitForIdle()
+        assertFalse(isSettingsOpen)
+        assertNull(account.takeOverOfPanel)
+        assertFalse(true in account.firstSyncAllowedEver)
+        // The question still waits, for the panel now.
+        dismiss()
+        assertOnlyWindow(AccountProbes.DELETE_WINDOW)
+    }
+
+    /** The panel hands over to another window before it drew anything, as for a teacher who is signed out. */
+    @Test
+    fun theSettingsStayWhileThePanelHandsOn_andCloseWhenNothingIsLeftToOpen() = runComposeUiTest {
+        start(switchedOn())
+        isSettingsOpen = true
+        waitForIdle()
+
+        tap(AccountProbes.SETTINGS_ROW)
+        runOnIdle { account.panel.onSignInAgain() }
+        waitForIdle()
+        assertOnlyWindow(AccountProbes.WINDOW)
+        assertTrue(isSettingsOpen)
+
+        dismiss()
+        assertOnlyWindow("none")
+        assertFalse(isSettingsOpen)
     }
 
     @Test
@@ -498,7 +530,7 @@ class AccountHostTest {
     @Test
     fun thatQuestion_isNotAskedAgainAfterAWindowThatLedToIt() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.SETTINGS_ROW)
         askAboutDeletedAccount()
         runOnIdle { account.panel.onDeleteAccount() }
         waitForIdle()

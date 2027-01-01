@@ -309,6 +309,12 @@ selectGradesForCriteria:
 SELECT * FROM criterion_grade WHERE criterion_id IN ?
 ORDER BY evaluation_id ASC, student_id ASC, criterion_id ASC;
 
+-- What deleteGradesOnOtherRubrics in SyncApply.sq deletes: the same condition
+selectGradesOnOtherRubrics:
+SELECT * FROM criterion_grade
+WHERE evaluation_id = :evaluationId AND criterion_id NOT IN (SELECT id FROM criterion WHERE rubric_id = :rubricId)
+ORDER BY evaluation_id ASC, student_id ASC, criterion_id ASC;
+
 upsertCriterionGrade:
 INSERT OR REPLACE INTO criterion_grade (evaluation_id, student_id, criterion_id, level_key, exact_percent)
 VALUES (?, ?, ?, ?, ?);

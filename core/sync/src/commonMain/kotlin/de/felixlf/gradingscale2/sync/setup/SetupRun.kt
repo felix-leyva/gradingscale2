@@ -1,10 +1,14 @@
 package de.felixlf.gradingscale2.sync.setup
 
+import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.getOrElse
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.examples.BundledExample
 import de.felixlf.gradingscale2.entities.examples.ShippedExamples
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.sync.StudentDataTerms
 import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
@@ -26,7 +30,7 @@ internal class SetupRun(
     private val installationId: InstallationId,
 ) {
     suspend fun run(choice: TakeOverChoice, accountUid: String): TakeOverResult {
-        val snapshot = look.look(accountUid).getOrElse { return TakeOverResult.Failed(it) }
+        val snapshot = lookFor(choice, accountUid).getOrElse { return TakeOverResult.Failed(it) }
         val scales = shippedScales() ?: return TakeOverResult.Failed(SetupObstacle.TryLater)
         val shipped = ShippedContent(scales, examples())
         // Without it the next start would take the data for an old copy
@@ -37,6 +41,16 @@ internal class SetupRun(
             takeOver.apply(choice, snapshot, shipped, installation).also { forgetSelection(it) }
         }
     }
+
+    /** Looks again after the write, so that nothing goes on that the server does not know as accepted. */
+    private suspend fun lookFor(choice: TakeOverChoice, accountUid: String): Either<SetupObstacle, AccountSnapshot> =
+        look.look(accountUid).flatMap { seen ->
+            if (choice !is TakeOverChoice.AcceptTerms || StudentDataTerms.isAccepted(seen.acceptedTerms)) {
+                seen.right()
+            } else {
+                look.acceptTerms(accountUid).flatMap { look.look(accountUid) }
+            }
+        }
 
     /** Null also for an empty list: then every built-in scale would look like the teacher's own, or be missing. */
     private suspend fun shippedScales(): ImmutableList<GradeScale>? =

@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.features.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEventDispatcher
@@ -85,6 +88,7 @@ class SettingsWindowTest {
                                         dismissals++
                                         isOpen = false
                                     },
+                                    accountRow = null,
                                     viewModel = viewModel,
                                 )
                             }
@@ -118,7 +122,7 @@ class SettingsWindowTest {
     /** The window hands the stored option to its rows and their taps to the ViewModel. */
     @Test
     fun theOptionsAreConnected() = runDesktopComposeUiTest(width = dialog.widthDp, height = dialog.heightDp) {
-        setContent { AppTheme { SettingsWindow(onDismiss = { dismissals++ }, viewModel = viewModel) } }
+        setContent { AppTheme { SettingsWindow(onDismiss = { dismissals++ }, accountRow = null, viewModel = viewModel) } }
 
         onNodeWithText("Middle").assertIsSelected()
         onNodeWithText("Highest percentage").performClick()
@@ -131,6 +135,27 @@ class SettingsWindowTest {
             commands.toList(),
         )
         assertEquals(0, dismissals)
+    }
+
+    /** What a tap on it closes is up to the app. */
+    @Test
+    fun theAccountRowStandsInTheWindow_andATapClosesNothingByItself() = windows.forEach { window ->
+        var taps = 0
+        runDesktopComposeUiTest(width = window.widthDp, height = window.heightDp) {
+            setContent {
+                AppTheme {
+                    SettingsWindow(
+                        onDismiss = { dismissals++ },
+                        accountRow = { TextButton(onClick = { taps++ }) { Text("Account row") } },
+                        viewModel = viewModel,
+                    )
+                }
+            }
+            onNodeWithText("Account row").performScrollTo().performClick()
+
+            assertEquals(1, taps, "$window")
+            assertEquals(0, dismissals, "$window")
+        }
     }
 
     @Test

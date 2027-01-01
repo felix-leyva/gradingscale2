@@ -11,7 +11,8 @@ Test-only: stands in for the Realtime Database and for the network to it, so tha
 - `FakeAccountService.signedIn(uid)` (`refreshedToken`: what a forced refresh brings) and `unsignedIdToken` — tokens the fake and the database emulator accept; its session is signed in as the same account until `signOut` or `signInAs` (another account); `reload` confirms the address once `isLinkOpened`. `emailVerified` (default true) is the claim that an email account needs to sync; null leaves it out.
 
 ## How it works
-- A batch is applied whole or not at all, under the rules of `firebase/database.rules.json` for `/users`, `/accountState` and `/config` (`FakeRules`, `FakeAckRule`, `FakeDeviceRule`, `FakeRowRule` with `FakeParentRule` and `FakeContentRule`; who may sync: `FakeIdentity`). `/shared` is not modelled. A refusal is a bare 401.
+- A batch is applied whole or not at all, under the rules of `firebase/database.rules.json` for `/users`, `/accountState` and `/config` (`FakeRules`, `FakeAckRule`, `FakeDeviceRule`, `FakeTermsRule`, `FakeRowRule` with `FakeParentRule` and `FakeContentRule`; who may sync: `FakeIdentity`). `/shared` is not modelled. A refusal is a bare 401.
+- An account needs accepted terms (`meta/terms`, #476) before its first push: a test writes them with `write` or calls `acceptTerms`.
 - Not modelled: numeric keys coming back as arrays. Row keys carry their collection and device ids are checked, so this interface cannot produce them.
 - Not modelled: priorities (no code can send one) and writes under `/accountState` other than the marker (`markForDeletion`).
 - Fields are checked on the row as it would be after the batch. The real rules look only at what the batch writes, so a wrong field put there by `write` refuses the next push here and not on the server.

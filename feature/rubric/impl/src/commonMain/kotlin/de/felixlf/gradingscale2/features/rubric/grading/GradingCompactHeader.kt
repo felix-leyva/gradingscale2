@@ -21,7 +21,8 @@ import de.felixlf.gradingscale2.theme.AppTheme
 
 /**
  * Header of the compact forms: only back and the student menu, so its height is one or two lines of the name whatever
- * the text size. A longer name is cut here; [GradingContextItem], the student menu and screen readers have all of it.
+ * the text size. A longer name is cut here, which [onNameCut] reports, so that [GradingContextItem] shows all of it; the
+ * student menu and screen readers have all of it too.
  */
 @Composable
 internal fun GradingCompactHeader(
@@ -29,6 +30,7 @@ internal fun GradingCompactHeader(
     onCommand: (GradeStudentCommand) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onNameCut: (Boolean) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         Row(modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -43,6 +45,7 @@ internal fun GradingCompactHeader(
                 onClick = { onCommand(GradeStudentCommand.OpenStudentSheet) },
                 isCompact = true,
                 modifier = Modifier.weight(1f),
+                onNameCut = onNameCut,
             )
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)

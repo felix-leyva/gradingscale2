@@ -13,7 +13,7 @@ internal actual fun ExportSaverHost() {
     val launcher = rememberLauncherForActivityResult(CreateDocumentContract(), picker::onAnswer)
     LaunchedEffect(picker, launcher) {
         picker.requests.collect { request ->
-            if (!request.isWaiting) return@collect
+            if (!request.isWaiting()) return@collect
             try {
                 launcher.launch(request)
             } catch (_: ActivityNotFoundException) {

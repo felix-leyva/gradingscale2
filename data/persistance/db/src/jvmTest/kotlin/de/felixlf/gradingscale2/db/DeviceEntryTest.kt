@@ -279,6 +279,7 @@ class DeviceEntryTest {
     @Test
     fun an_account_that_was_deleted_is_not_made_again() = syncTest {
         server.write("accountState/$uid/deleting", JsonPrimitive(1))
+        server.write("users/$uid", JsonNull)
 
         assertEquals(1, Process(this).entriesOfRound(), "a device without any data does not notice the deletion")
 

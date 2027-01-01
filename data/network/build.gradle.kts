@@ -72,7 +72,7 @@ buildConfig {
         buildConfigField("String", "SHARED_URL", "\"${environmentValues.sharedUrl}\"")
 
         // Release switch for accounts, sync and sharing (#225). A Gradle property, not local.properties, and meant for the
-        // command line: in a gradle.properties file it would reach the release builds of that machine too.
+        // command line: in a gradle.properties file it would reach the desktop and iOS releases of that machine too.
         val accountFeatures = providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean()
 
         buildConfigField("Boolean", "ACCOUNT_FEATURES", "$accountFeatures")

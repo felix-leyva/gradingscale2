@@ -145,13 +145,26 @@ class SqlSyncFeedTest {
         }
     }
 
-    /** They are not sent before a full download has ended. */
+    /** They are only on this device until the full download has decided about them. */
     @Test
-    fun changes_of_an_old_copy_do_not_wait_and_wake_nobody() = feedTest {
+    fun changes_of_an_old_copy_still_wait_and_wake_nobody() = listOf(true, false).forEach { isKept ->
+        feedTest {
+            queuesAfter { saveStudents(listOf("ana", "ben")) }
+            assertEquals(emptyList(), queuesAfter { inStore { changes.setAsOldCopy() } })
+            assertEquals(listOf(SyncQueue(2, 3)), queuesAfter { saveStudent("ana", "Anna") }, "once, with both entries")
+
+            val ben = student("ben")
+            val afterDownload = queuesAfter { inStore { if (isKept) changes.settleOldCopy(ben) else changes.dropOldCopy(ben) } }
+            assertEquals(if (isKept) emptyList() else listOf(SyncQueue(1, 3)), afterDownload, "kept: $isKept")
+        }
+    }
+
+    /** The new device tries it again. */
+    @Test
+    fun a_refused_change_waits_once_it_belongs_to_an_old_copy() = feedTest {
         queuesAfter { saveStudents(listOf("ana", "ben")) }
-        assertEquals(listOf(SyncQueue(0, 2)), queuesAfter { inStore { changes.setAsOldCopy() } })
-        assertEquals(listOf(SyncQueue(1, 3)), queuesAfter { saveStudent("ana", "Anna") })
-        assertEquals(listOf(SyncQueue(2, 3)), queuesAfter { inStore { changes.settleOldCopy(student("ben")) } })
+        assertEquals(listOf(SyncQueue(1, 2)), queuesAfter { inStore { changes.settle(student("ana"), SyncableStatus.FAILED, "REFUSED") } })
+        assertEquals(listOf(SyncQueue(2, 2)), queuesAfter { inStore { changes.setAsOldCopy() } })
     }
 
     /** All entity tables change, but nothing is this device's change. */

@@ -2,6 +2,7 @@
 
 package de.felixlf.gradingscale2
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import arrow.core.Either
@@ -24,6 +25,7 @@ fun main() {
         .onLeft { Napier.e { "The app could not start: ${it::class.simpleName}" } }
         .isRight()
     ComposeViewport(document.body!!) {
+        LaunchedEffect(Unit) { keepKeysReachingCompose() }
         if (isStarted) WebStartup() else AppTheme { StartupStatusContent(StartupStatus.OpenFailed) }
     }
 }

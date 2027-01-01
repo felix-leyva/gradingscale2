@@ -36,6 +36,8 @@ object OfflineSyncServer : SyncServer {
 
         override suspend fun removeOwnDevice() = TransportError.Unreachable.left()
 
+        override suspend fun acceptTerms(version: Int) = TransportError.Unreachable.left()
+
         override fun doorbell(): Flow<DoorbellSignal> = MutableSharedFlow()
     }
 }

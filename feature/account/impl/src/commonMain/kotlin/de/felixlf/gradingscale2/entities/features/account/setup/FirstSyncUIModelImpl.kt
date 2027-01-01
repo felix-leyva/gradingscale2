@@ -22,7 +22,8 @@ private val PROGRESS_AFTER = 1.seconds
 
 /**
  * Cancel and "Go back" are the sign-out: before an answer nothing is written, so there is nothing to undo. An answer is sent
- * only after the screens are closed and while the window is still there.
+ * only after the screens are closed and while the window is still there. The terms for students' data have no sign-out: who
+ * does not accept them stays signed in without sync.
  */
 internal class FirstSyncUIModelImpl(
     override val scope: CoroutineScope,
@@ -37,7 +38,7 @@ internal class FirstSyncUIModelImpl(
 
     private var memory = FirstSyncMemory()
     private var state: SyncSetupState = SyncSetupState.Off
-    private var isAllowed = true
+    private var isAccountWindowOpen = false
     private var hasPauseCard = false
     private var presentation = 0
     private var progressDelay: Job? = null
@@ -58,13 +59,14 @@ internal class FirstSyncUIModelImpl(
             is FirstSyncCommand.ChooseReplace -> choose { copy(replaces = command.replaces) }
             FirstSyncCommand.Continue -> onContinue()
             FirstSyncCommand.Cancel -> cancel()
+            FirstSyncCommand.NotNow -> notNow()
             FirstSyncCommand.Dismissed -> onDismissed()
             FirstSyncCommand.ScreensLeft -> send()
             FirstSyncCommand.MayBeClosing -> presentAgain()
             FirstSyncCommand.TryAgain -> tryAgain()
             FirstSyncCommand.Close -> remember { copy(nothingChanged = null, isRetrying = false, isPostponed = true) }
             FirstSyncCommand.ContinueInBackground -> remember { copy(isProgressHidden = true) }
-            is FirstSyncCommand.Allow -> allow(command.isAllowed)
+            is FirstSyncCommand.AccountWindowOpen -> onAccountWindow(command.isOpen)
         }
     }
 
@@ -95,7 +97,7 @@ internal class FirstSyncUIModelImpl(
         if (uiState.value.isBusy) return
         when (val step = uiState.value.step) {
             is FirstSyncStep.OtherAccount -> if (step.replaces) leaveScreens(step) else cancel()
-            is FirstSyncStep.BothHaveData -> leaveScreens(step)
+            is FirstSyncStep.BothHaveData, is FirstSyncStep.StudentDataTerms -> leaveScreens(step)
             else -> Unit
         }
     }
@@ -121,6 +123,7 @@ internal class FirstSyncUIModelImpl(
 
     private fun onDismissed() {
         when (uiState.value.step) {
+            is FirstSyncStep.StudentDataTerms -> notNow()
             // Nothing is edited while an answer or a sign-out runs: a sheet which was swiped away comes back.
             is FirstSyncStep.Question ->
                 if (memory.answer == AnswerStage.Sent || memory.isSigningOut) showAgain() else cancel()
@@ -128,6 +131,12 @@ internal class FirstSyncUIModelImpl(
             is FirstSyncStep.Progress -> sendCommand(FirstSyncCommand.ContinueInBackground)
             FirstSyncStep.Hidden -> Unit
         }
+    }
+
+    /** What is sent cannot be taken back, so the window stays; before that nothing was accepted. */
+    private fun notNow() {
+        if (uiState.value.step !is FirstSyncStep.StudentDataTerms) return
+        if (memory.answer == AnswerStage.Sent) showAgain() else remember { afterNotNow() }
     }
 
     private fun showAgain() {
@@ -163,11 +172,14 @@ internal class FirstSyncUIModelImpl(
         if (isWaiting) setup.retry()
     }
 
-    /** An account window which closes was opened by the teacher: a postponed question may show again. */
-    private fun allow(allowed: Boolean) {
-        val isFreed = allowed && !isAllowed
-        isAllowed = allowed
-        if (isFreed) remember { copy(isPostponed = false) }
+    /**
+     * An account window which closes was opened by the teacher, who did something about the account: a question that was put off
+     * by "Not now", or by "Close" on "Nothing was changed", may show again. Not after the settings, which have other reasons.
+     */
+    private fun onAccountWindow(isOpen: Boolean) {
+        val hasClosed = isAccountWindowOpen && !isOpen
+        isAccountWindowOpen = isOpen
+        if (hasClosed) remember { copy(isPostponed = false) }
     }
 
     private fun remember(change: FirstSyncMemory.() -> FirstSyncMemory) {

@@ -69,20 +69,25 @@ internal class TombstoneApplier(
         }
     }
 
-    /** Before the last page every stored row; on it the grades of a scale that could not be deleted, and what [isRubricOpen] says. */
+    /** Before the last page every stored row; on it the grades of a scale that could not be deleted, and what [isPlaceOpen] says. */
     private suspend fun hasToWait(local: LocalVersion): Boolean =
-        local.isStored && (!isLastPage || isBelowDeletedScale(local.row) || isRubricOpen(local))
+        local.isStored && (!isLastPage || isBelowDeletedScale(local.row) || isPlaceOpen(local))
 
     /**
-     * An unsent grade whose rubric has a version on the server that this device could not take over. The criterion may be gone in
-     * it, and the grade is then set aside with that version instead of ending as a mere notice.
+     * An unsent grade whose rubric or evaluation has a version on the server that this device could not take over. The criterion
+     * may be gone in it, or the evaluation have another rubric, and the grade is then set aside with that version instead of
+     * ending as a mere notice.
      */
-    private suspend fun isRubricOpen(local: LocalVersion): Boolean {
+    private suspend fun isPlaceOpen(local: LocalVersion): Boolean {
         val grade = (local.row as? LocalRow.Present)?.item as? SyncItem.CriterionGrade ?: return false
         if (!local.isUnsent || grade.owners.any { it in deletedInPage }) return false
         val rubricKey = transaction.localRows.rubricKeyOf(grade) ?: return false
-        val rubric = transaction.parkedRows.all().map { RemoteRow.of(it) }.firstOrNull { it.key == rubricKey } ?: return false
-        return rubric.content !is RemoteContent.Tombstone && rubric.rev != transaction.knownRows.find(rubricKey)?.rev
+        return transaction.parkedRows.all().map { RemoteRow.of(it) }.any { isNotTakenOver(it, setOf(rubricKey, grade.evaluationKey)) }
+    }
+
+    private suspend fun isNotTakenOver(parked: RemoteRow, keys: Set<RowKey>): Boolean {
+        val key = parked.key?.takeIf { it in keys } ?: return false
+        return parked.content !is RemoteContent.Tombstone && parked.rev != transaction.knownRows.find(key)?.rev
     }
 
     /** Scales go before their grades and take them along. So a scale whose grade is still here is itself still here. */

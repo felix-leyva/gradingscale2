@@ -1,17 +1,19 @@
 # firebase/: Realtime Database rules
 
 Security rules of the public catalogue, cloud sync and sharing, and their tests against the database emulator.
-The rules are the only server-side code of the app: what they allow, any client can do.
+The rules are the only server-side code that decides what a client may do: what they allow, any client can do.
 
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/countriesAndGrades`, `/gradeScales` and `/exampleRubrics` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
-| `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules), with their own `AGENTS.md`, npm package and tests |
+| `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules; a database off and on), with their own `AGENTS.md`, npm package and tests |
+| `stop/` | The function that disables a database when its download traffic is far above normal (#463), with its own `AGENTS.md`, npm package, tests and runbook. By hand: `review/switch.mjs` |
+| `report-mail/` | The service, triggers and alert which send the owner an email when something is reported or waits for review (#473), with its own `AGENTS.md`, tests and runbook. **Not switched on yet** |
 | `catalogue/exampleRubrics.v1.json` | The example rubrics (#350) as the owner uploads them to `/exampleRubrics/v1`: language, id, example. `ExampleRubricDataTest` (`composeApp`) checks it. `review/catalogue.mjs` copies this node from one database to another, it does not upload the file; the steps are in `catalogue/README.md` |
 | `database-addresses.json` | Addresses that are a development database, a production one or neither: the cases which every implementation of the name rule (below) is tested with |
-| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`, `exampleRubrics`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`, `exampleRubrics`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`, `studentTerms` (the accepted terms for students' data). Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
-| `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
+| `test/support/sync.mjs` | Bodies of a push. `batch()` accepts the terms for students' data in the first push of an account (`seedTerms`: accepted before). `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
 | `test/support/sharing.mjs` | Bodies of sharing. `publication()` claims the user's code (`codeOf`) while the server has none for them, so it is asynchronous: build a body right before it is sent |
 | `test/support/golden.mjs` | Reads the golden rows of `core/domain` (`src/jvmTest/resources/sync/v1/`); `content` sends them through the rules |
 
@@ -22,7 +24,8 @@ From this folder, with Node 22, Java 21 and no Firebase login:
     npx --yes firebase-tools@15.11.0 emulators:exec --only database,auth --project demo-gradingscale "bash test/run.sh"
 
 CI runs the same line (`.github/workflows/rules.yml`), followed by the tests of `review/` (after `npm ci` there):
-`bash test/run.sh review/test`. The files run one at a time: the emulator can spin for ever when several
+`bash test/run.sh review/test`. The tests of `stop/` need neither emulator nor `npm ci`: `bash test/run.sh stop/test`. The tests of `report-mail/` start the emulator themselves and need no `npm ci` either:
+`npx --yes firebase-tools@15.11.0 setup:emulators:database && bash test/run.sh report-mail/test`. The files run one at a time: the emulator can spin for ever when several
 namespaces are created at once.
 
 ## Depends on / used by
@@ -43,6 +46,8 @@ namespaces are created at once.
   (`data/persistance/db`, `convergenceEmulatorTest`, by hand and not in CI) upload it too.
 - The contract of the shared catalogue (`data/network`, `Shared*Contract`) runs against the `/shared` rules too;
   `FakeSharedRules` in that module's tests repeats the part of them which decides its outcomes.
+- `report-mail/triggers.txt` names the paths of `reports`, `personReports` and `pending`: a change of one of them goes
+  there too, and then its trial has to be repeated.
 - `review/` relies on the `owners` clauses of `/shared/v1`: its hold on `owners/{id}` freezes a share while the
   owner decides. A new write path or clause there has to keep that (`review/AGENTS.md`).
 - `/maintenance` (`restore`, `restored`) belongs to `review/restore.mjs`. No rule names it, so no client reads or writes
@@ -84,10 +89,15 @@ namespaces are created at once.
 - **`p1`-`p3` are bounded by their own rule**, to 768 characters of the key alphabet. On a living row the parent has to
   exist; on a tombstone nothing else looks at them.
 - **`now` is checked on the node, not on the field.** A write to one other field does not run the rule of `at`
-  and would keep the old time (`rate`, `reports`, `personReports`, `terms`, `acks`, `devices`).
+  and would keep the old time (`rate`, `reports`, `personReports`, both `terms`, `acks`, `devices`).
 - **`owners/{id}` stays while the item exists**, and `items/{id}` goes only with its entries: stop sharing is one
   request (`removal` in `test/support/sharing.mjs`).
 - **Anonymous users** are refused by the clause `auth.token.firebase.sign_in_provider !== 'anonymous'`.
+- **`meta/terms` is the acceptance of the terms for students' data** (#476): `v` and the server time, its `v` only rises, and it
+  goes only with the tree. `/shared/v1/terms` are the sharing rules, something else. `meta/epoch` needs it, and the first push
+  of an account writes the epoch: so nothing is uploaded for the first time without it. An account that has an epoch is not
+  asked. A case which expects an epoch to be refused for another reason seeds the terms first. Deploy these rules
+  **before** an app that asks: older rules refuse the acceptance, and then no new account can sync.
 - **Under `/shared` an email account with an unconfirmed address shares like every account** (owner decision,
   2026-12-27): its share is in search at once. The anonymous clause stands alone in the three places that decide
   review (the switch and `listed` of an item, and a new search entry), and no rule there reads `email_verified`.
@@ -134,3 +144,8 @@ decides by it. A change of the rule goes into `database-addresses.json` first.
 - **Never these rules on the default database.** It serves the released old app, which reads the scales without signing
   in, and has rules of its own: the scales are public, the examples need a session, nobody writes (#413).
   `deployRules.mjs` refuses it; a raw `firebase deploy` or the console does not.
+- **The function in `stop/` is deployed by hand, with the owner's yes for each step** (`stop/README.md`); CI never does it.
+  Never list a database which builds without accounts read.
+- **`report-mail/` is deployed by hand too**, with the owner's yes for each step (`report-mail/README.md`).
+- **No trigger for an event `written` or `deleted`**, here or in the console: the database refuses a write which would
+  trigger too many functions, so a share with many reports could not be taken down.

@@ -1,10 +1,12 @@
 package de.felixlf.gradingscale2.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -14,13 +16,14 @@ import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
-import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
-import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountSettingsRowEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountWarningMarkEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalWindowTakeover
 import org.koin.compose.koinInject
 import kotlin.time.Duration
 
@@ -29,8 +32,9 @@ import kotlin.time.Duration
  * because drawing one creates the AccountService. On: it also hosts the account windows, above the navigation, so that a
  * running call survives a change of tab or window size. [leaveScreens] (before the data is removed) and
  * [closeScreens] (before the first sync) return when no screen can write any more.
- * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed, and
- * [onOpenSettings] from the account to the settings. While [isSettingsOpen], no window opens by itself over them.
+ * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed.
+ * The settings lead to the account and stay until the window that replaces them is on screen ([onCloseSettings]).
+ * While [isSettingsOpen], no window opens by itself over them.
  */
 @Composable
 internal fun AccountHost(
@@ -38,12 +42,20 @@ internal fun AccountHost(
     closeScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
-    onOpenSettings: () -> Unit,
+    onCloseSettings: () -> Unit,
     isSettingsOpen: Boolean,
     content: @Composable (AccountSlots?) -> Unit,
 ) {
     if (koinInject<AccountFeatures>().isEnabled) {
-        AccountHostSwitchedOn(leaveScreens, closeScreens, onOpenRubric, onOpenClass, onOpenSettings, isSettingsOpen, content)
+        AccountHostSwitchedOn(
+            leaveScreens,
+            closeScreens,
+            onOpenRubric,
+            onOpenClass,
+            onCloseSettings,
+            isSettingsOpen,
+            content,
+        )
     } else {
         content(null)
     }
@@ -55,7 +67,7 @@ private fun AccountHostSwitchedOn(
     closeScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
-    onOpenSettings: () -> Unit,
+    onCloseSettings: () -> Unit,
     isSettingsOpen: Boolean,
     content: @Composable (AccountSlots?) -> Unit,
 ) {
@@ -67,6 +79,15 @@ private fun AccountHostSwitchedOn(
     val watchDeletedElsewhere = koinInject<WatchAccountDeletedElsewhereUseCase>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
     var isFirstSyncShowing by remember { mutableStateOf(false) }
+    // The settings stay open until the window that replaces them is on screen, or the screen behind flashes (#472).
+    var isReplacingSettings by rememberSaveable { mutableStateOf(false) }
+    val currentCloseSettings by rememberUpdatedState(onCloseSettings)
+    val closeReplacedSettings = {
+        if (isReplacingSettings) {
+            isReplacingSettings = false
+            currentCloseSettings()
+        }
+    }
     // The account was deleted on another device and nobody has been asked about the data here yet.
     var isQuestionWaiting by rememberSaveable { mutableStateOf(false) }
     val show = { window: AccountWindow? ->
@@ -80,7 +101,7 @@ private fun AccountHostSwitchedOn(
     LaunchedEffect(handOverShares) { handOverShares() }
     // Never ends either: it says once after each sign-in that this device is in sync.
     LaunchedEffect(announceSignIn) { announceSignIn() }
-    // Never ends either. A question from an earlier start does not open by itself again: the badge and the notice lead to it.
+    // Never ends either. A question from an earlier start does not open by itself again: the mark on the gear and the notice lead to it.
     LaunchedEffect(watchDeletedElsewhere) { watchDeletedElsewhere().collect { isQuestionWaiting = true } }
     LaunchedEffect(isQuestionWaiting, openWindow, isFirstSyncShowing, isSettingsOpen) {
         if (!isQuestionWaiting || openWindow != null || isFirstSyncShowing || isSettingsOpen) return@LaunchedEffect
@@ -91,18 +112,36 @@ private fun AccountHostSwitchedOn(
         if (isStillOpen) show(AccountWindow.DeleteAccount) else isQuestionWaiting = false
     }
 
+    // No window will say so: it ended before it drew anything, or the teacher closed the settings meanwhile.
+    LaunchedEffect(isReplacingSettings, openWindow, isSettingsOpen) {
+        if (openWindow == null || !isSettingsOpen) closeReplacedSettings()
+    }
+
     content(
         rememberAccountSlots(
-            onAccount = { open(AccountWindow.Account) },
+            // The window is open before the settings close: in between, one that waits for that would open.
+            onAccount = {
+                when {
+                    openWindow == null -> {
+                        isReplacingSettings = true
+                        show(AccountWindow.Account)
+                    }
+                    // A second tap while the window is on its way changes nothing.
+                    !isReplacingSettings -> onCloseSettings()
+                }
+            },
             onSignIn = { open(AccountWindow.SignIn) },
             onFinishDeletion = { open(AccountWindow.DeleteAccount) },
         ),
     )
 
-    AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass, onOpenSettings)
+    CompositionLocalProvider(LocalWindowTakeover provides closeReplacedSettings.takeIf { isReplacingSettings }) {
+        AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass)
+    }
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
     firstSyncWindow(
         isAllowed = openWindow == null && !isSettingsOpen,
+        isAccountWindowOpen = openWindow != null,
         leaveScreens = closeScreens,
         onShowingChange = { isFirstSyncShowing = it },
     )
@@ -113,20 +152,20 @@ private suspend fun GetUnfinishedDeletionUseCase.isDeletedElsewhere(): Boolean =
     (invoke(Duration.ZERO) as? UnfinishedDeletion.LocalData)?.isDeletedElsewhere == true
 
 /**
- * Kept, with the first callbacks: new slots would draw every title bar again. The account button opens the panel, which
+ * Kept, with the first callbacks: new slots would draw every title bar again. The row in the settings opens the panel, which
  * hands on to the sign-in window where that belongs; "Sign in again" goes there directly.
  */
 @Composable
 private fun rememberAccountSlots(onAccount: () -> Unit, onSignIn: () -> Unit, onFinishDeletion: () -> Unit): AccountSlots {
-    val button = koinInject<AccountButtonEntry>()
-    val railItem = koinInject<AccountRailItemEntry>()
+    val warningMark = koinInject<AccountWarningMarkEntry>()
+    val settingsRow = koinInject<AccountSettingsRowEntry>()
     val expiredNotice = koinInject<SignInExpiredNoticeEntry>()
     val onUpdate = rememberOpenAppUpdate()
     val firstSyncNotice = koinInject<FirstSyncNoticeEntry>()
-    return remember(button, railItem, expiredNotice, onUpdate, firstSyncNotice) {
+    return remember(warningMark, settingsRow, expiredNotice, onUpdate, firstSyncNotice) {
         AccountSlots(
-            button = { button(modifier = Modifier, onClick = onAccount) },
-            railItem = { showLabel -> railItem(modifier = Modifier, showLabel = showLabel, onClick = onAccount) },
+            settingsMark = { warningMark() },
+            settingsRow = { settingsRow(onClick = onAccount) },
             expiredNotice = { modifier ->
                 expiredNotice(
                     modifier = modifier,

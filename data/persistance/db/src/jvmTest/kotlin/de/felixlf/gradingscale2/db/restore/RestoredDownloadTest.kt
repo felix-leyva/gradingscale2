@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.db.restore
 
+import de.felixlf.gradingscale2.db.AcceptedTerms
+import de.felixlf.gradingscale2.db.AcceptedTerms.emptyAccount
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PullTestDevice
@@ -44,7 +46,7 @@ class RestoredDownloadTest {
             edit(version(exam, 1))
             restore()
             val transport = PullTransport(world.transport, limit = 10)
-            transport.onPageAnswered = { if (it == page) account.server.write("users/${world.uid}", JsonNull) }
+            transport.onPageAnswered = { if (it == page) account.server.emptyAccount(world.uid) }
 
             assertEquals(RoundResult.FullResyncNeeded, round(transport), "page $page")
 
@@ -52,7 +54,7 @@ class RestoredDownloadTest {
             assertEquals(null to ResyncReason.OTHER_EPOCH.name, epochAndResync(), "page $page")
             assertEquals(RoundResult.FullResyncNeeded, round(), "page $page")
             assertEquals(stored, world.driver.dump(), "page $page")
-            assertEquals(JsonNull, account.server.read("users/${world.uid}"), "page $page")
+            assertEquals(AcceptedTerms.emptied, account.server.read("users/${world.uid}"), "page $page")
             assertStored(version(exam, 1), SyncRowSamples.student)
         }
     }

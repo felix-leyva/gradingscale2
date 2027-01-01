@@ -74,6 +74,9 @@ internal class SyncSetupImpl(
     override suspend fun replaceOtherData(question: SyncSetupQuestion.DataOfOtherAccount): SyncSetupAnswer =
         answer(question.accountUid, TakeOverChoice.ReplaceOtherData(question))
 
+    override suspend fun acceptTerms(question: SyncSetupQuestion.AcceptTerms): SyncSetupAnswer =
+        answer(question.accountUid, TakeOverChoice.AcceptTerms(question))
+
     /** Whatever throws here is a bug, and the first sign-in goes on after a wait. */
     private suspend fun keepFollowing() {
         while (true) {
@@ -166,10 +169,10 @@ internal class SyncSetupImpl(
 
     private suspend fun carryOut(episode: SetupEpisode, choice: TakeOverChoice, accountUid: String): SyncSetupAnswer {
         show(episode, SyncSetupState.Looking)
-        if (choice is TakeOverChoice.ReplaceOtherData) otherData.dropUnchangedRows()
+        if (choice.replaced != null) otherData.dropUnchangedRows()
         return when (val result = setup.run(choice, accountUid)) {
             is TakeOverResult.Done -> SyncSetupAnswer.Done
-            is TakeOverResult.Ask -> report(episode, SyncSetupState.Asks(result.question), SyncSetupAnswer.AskedAgain)
+            is TakeOverResult.Ask -> report(episode, SyncSetupState.Asks(result.question), answerAfter(choice, result.question))
             TakeOverResult.Refused -> report(episode, TRY_LATER, SyncSetupAnswer.AskedAgain)
             is TakeOverResult.Failed -> report(episode, SyncSetupState.NotNow(result.obstacle), SyncSetupAnswer.NotNow)
         }

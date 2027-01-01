@@ -4,17 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,10 +41,10 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderScope
-import de.felixlf.gradingscale2.uicomponents.account.AccountAvatarButton
+import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
-import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
+import de.felixlf.gradingscale2.uicomponents.account.accountRowState
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 
@@ -245,23 +244,11 @@ class AccountPreviewRenderTest {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AccountIndicator.entries.forEach { indicator ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(indicator.name, modifier = Modifier.width(96.dp))
-                        AccountAvatarButton(indicator, initial = "F", onClick = {})
-                        Rail(width = 60, indicator = indicator, showLabel = false)
-                        Rail(width = 80, indicator = indicator, showLabel = true)
-                    }
+                    WindowLinkRow(Icons.Outlined.Person, indicator.name, accountRowState(indicator), onClick = {})
                 }
                 SignInExpiredNotice(onSignInAgain = {})
                 DeletionNotice.entries.forEach { DeletionOpenNotice(it, onFinishDeletion = {}) }
             }
-        }
-    }
-
-    @Composable
-    private fun Rail(width: Int, indicator: AccountIndicator, showLabel: Boolean) {
-        Surface(modifier = Modifier.width(width.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            AccountRailItem(indicator, initial = "F", showLabel = showLabel, onClick = {})
         }
     }
 }

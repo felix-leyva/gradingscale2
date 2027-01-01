@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.db.AcceptedTerms.acceptTerms
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.saveStudent
@@ -308,6 +309,7 @@ class FirstSignInTest {
 
     @Test
     fun replacing_for_a_new_account_starts_like_a_new_installation() = setupTest {
+        world.server.acceptTerms("uid-2")
         world.storeTeacherData()
         openApp()
         settle()

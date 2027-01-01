@@ -53,7 +53,6 @@ class SignedInWindowTest {
     private fun Window(viewModel: SignInViewModel) = SignInWindow(
         onDismiss = { dismissals++ },
         onDeleteAccount = { deletions++ },
-        onSettings = {},
         onMySharedItems = null,
         viewModel = viewModel,
     )

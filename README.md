@@ -427,7 +427,8 @@ The web application (WasmJS) is live and available at **[https://gradingscale2.w
 ./gradlew :composeApp:wasmJsBrowserRun
 
 # Build production distribution
-./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production
+# (needs GRADINGSCALE_SHARED_URL and the web config, see docker/DEPLOYMENT.md)
+./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production -Pgradingscale.accountFeatures=true
 
 # Deploy to Firebase Hosting
 firebase deploy --only hosting
@@ -543,4 +544,4 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.

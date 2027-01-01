@@ -46,6 +46,10 @@ internal class SqlStoredRelations(private val queries: SyncReconcileQueries) : S
         queries.selectFirstEvaluationOfRubric(rubricId).awaitAsOneOrNull()
             ?.let { RowKey(SyncCollectionType.Evaluations, persistentListOf(it)) }
 
+    override suspend fun rubricWith(criterionId: String): RowKey? =
+        queries.selectRubricOfCriterion(criterionId).awaitAsOneOrNull()
+            ?.let { RowKey(SyncCollectionType.Rubrics, persistentListOf(it)) }
+
     override suspend fun nextRosterPosition(evaluationId: String): Int =
         queries.selectNextRosterPosition(evaluationId).awaitAsOne().toInt()
 

@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.features.account.signin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.MaterialTheme
@@ -26,14 +25,12 @@ import de.felixlf.gradingscale2.core.ui.resources.account_sync_body
 import de.felixlf.gradingscale2.core.ui.resources.account_sync_title
 import de.felixlf.gradingscale2.core.ui.resources.google_g
 import de.felixlf.gradingscale2.core.ui.resources.mine_title
-import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
-import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,7 +40,6 @@ internal fun ProvidersStep(
     uiState: SignInUIState,
     onCommand: (SignInCommand) -> Unit = {},
     onNotNow: () -> Unit = {},
-    onSettings: () -> Unit = {},
     onMySharedItems: (() -> Unit)? = null,
 ) {
     StepColumn(title = stringResource(Res.string.account_sync_title)) {
@@ -71,7 +67,6 @@ internal fun ProvidersStep(
             onMySharedItems?.let {
                 LinkButton(text = stringResource(Res.string.mine_title), enabled = !uiState.isBusy, onClick = it)
             }
-            WindowLinkRow(Icons.Filled.Settings, stringResource(Res.string.settings_title), enabled = !uiState.isBusy, onClick = onSettings)
             // Also while busy: the window then waits for the call by itself.
             LinkButton(text = stringResource(Res.string.account_not_now), enabled = true, onClick = onNotNow)
         }

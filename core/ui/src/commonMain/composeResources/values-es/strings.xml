@@ -923,10 +923,6 @@
     <string name="account_sign_in">Iniciar sesión</string>
     <string name="account_label">Cuenta</string>
     <string name="account_expired_description">Cuenta, sesión caducada</string>
-    <string name="account_synced_description">Cuenta, sincronizada</string>
-    <string name="account_syncing_description">Cuenta, sincronizando</string>
-    <string name="account_offline_description">Cuenta, sin conexión</string>
-    <string name="account_paused_description">Cuenta, sincronización en pausa</string>
     <string name="account_to_check_description">Cuenta, hay algo que revisar</string>
     <string name="account_update_description">Cuenta, actualiza la app</string>
     <string name="account_confirm_email_description">Cuenta, confirma tu correo</string>
@@ -935,7 +931,11 @@
     <string name="account_offline_label">Sin red</string>
     <string name="account_paused_label">En pausa</string>
     <string name="account_to_check_label">Revisar</string>
-    <string name="account_attention_label">Atención</string>
+    <string name="account_signed_out_state">Sin iniciar sesión</string>
+    <string name="account_update_state">Actualiza la app</string>
+    <string name="account_confirm_email_state">Confirma tu correo</string>
+    <string name="account_expired_state">Sesión caducada</string>
+    <string name="account_deletion_state">Eliminación sin terminar</string>
     <string name="account_sync_update_title">Actualiza la app para seguir sincronizando</string>
     <string name="account_sync_update_body">Esta versión es demasiado antigua para tu cuenta. Puedes seguir trabajando: tus datos están seguros en este dispositivo.</string>
     <plurals name="account_sync_update_body_waiting">
@@ -960,6 +960,7 @@
     <string name="account_same_way_body">Elige aquí la misma forma de iniciar sesión. Con otra se puede abrir una segunda cuenta, sin tus datos.</string>
     <string name="account_privacy">Los nombres de los alumnos y las notas se guardan en tu cuenta, en servidores de la UE. Tu inicio de sesión (tu dirección de correo) lo gestiona Google Firebase, que puede guardarlo en EE. UU.</string>
     <string name="account_age">Para tener una cuenta debes tener al menos 18 años.</string>
+    <string name="account_student_terms">Condiciones sobre los datos del alumnado</string>
     <string name="account_not_now">Ahora no</string>
     <string name="account_email">Correo electrónico</string>
     <string name="account_password">Contraseña</string>
@@ -974,9 +975,9 @@
     <string name="account_create_button">Crear cuenta</string>
     <string name="account_have_account">Ya tengo una cuenta</string>
     <string name="account_inbox_title">Revisa tu correo</string>
-    <string name="account_inbox_sent">Hemos enviado un enlace a %1$s. Ábrelo en cualquier dispositivo y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección.</string>
+    <string name="account_inbox_sent">Hemos enviado un enlace a %1$s. Si el mensaje no está en la bandeja de entrada, mira en la carpeta de correo no deseado o spam. Abre el enlace en cualquier dispositivo y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección.</string>
     <string name="account_inbox_not_sent">No hemos podido enviar el enlace a %1$s.</string>
-    <string name="account_inbox_earlier">Abre el enlace del mensaje enviado a %1$s y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección. ¿No hay mensaje? Envíalo de nuevo.</string>
+    <string name="account_inbox_earlier">Abre el enlace del mensaje enviado a %1$s y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección. ¿No hay mensaje? Mira en la carpeta de correo no deseado o spam, o envíalo de nuevo.</string>
     <string name="account_inbox_local">Hasta entonces todo se queda en este dispositivo, como antes.</string>
     <string name="account_inbox_local_not_sent">Hasta que se confirme la dirección, todo se queda en este dispositivo.</string>
     <string name="account_inbox_opened">Ya abrí el enlace</string>
@@ -988,7 +989,7 @@
     <string name="account_reset_body">Te enviamos un enlace para elegir una contraseña nueva.</string>
     <string name="account_reset_button">Enviar enlace</string>
     <string name="account_back_to_sign_in">Volver al inicio de sesión</string>
-    <string name="account_reset_sent">Si hay una cuenta para %1$s, le hemos enviado un enlace para elegir una contraseña nueva.</string>
+    <string name="account_reset_sent">Si hay una cuenta para %1$s, le hemos enviado un enlace para elegir una contraseña nueva. Si el mensaje no está en la bandeja de entrada, mira en la carpeta de correo no deseado o spam.</string>
     <string name="account_working">Espera, por favor</string>
     <string name="account_browser_title">Termina de iniciar sesión en el navegador</string>
     <string name="account_browser_body">Hemos abierto tu navegador. Si no ves la página, cambia tú al navegador. Comprueba que muestra el mismo código y entonces inicia sesión allí. Esta ventana continúa sola.</string>
@@ -1031,6 +1032,8 @@
     <string name="account_panel_email_body">Después empieza la sincronización.</string>
     <string name="account_panel_not_started_title">La sincronización aún no ha empezado</string>
     <string name="account_panel_not_started_body">Tus datos están seguros en este dispositivo.</string>
+    <string name="account_panel_terms_body">Para sincronizar, lee y acepta las condiciones sobre los datos del alumnado. Tus datos están seguros en este dispositivo.</string>
+    <string name="account_panel_terms_button">Leer las condiciones</string>
     <string name="account_panel_forgets_sign_in">Este dispositivo olvida la sesión cuando se cierra la app.</string>
     <plurals name="account_panel_look_synced_title">
         <item quantity="one">Sincronizado, %1$d cosa que revisar</item>
@@ -1312,6 +1315,7 @@
     <string name="export_error_no_space">No hay espacio suficiente. Libera espacio o elige otro lugar.</string>
     <string name="export_error_no_permission">No hay permiso para guardar ahí. Elige otro lugar.</string>
     <string name="export_error_not_saved">No se pudo guardar el archivo.</string>
+    <string name="export_answer_lost">El archivo no se ha guardado. Vuelve a exportar.</string>
     <string name="export_error_older_incomplete">Si has reemplazado un archivo anterior, puede que ahora esté incompleto.</string>
     <string name="export_error_not_copied">No se pudo copiar la tabla.</string>
     <string name="export_error_not_read">No se pudieron leer tus datos.</string>
@@ -1360,6 +1364,9 @@
     <string name="first_sync_go_back_body">Conservar esos datos en este dispositivo y no iniciar sesión.</string>
     <string name="first_sync_replace_title">Reemplazar por mi cuenta</string>
     <string name="first_sync_replace_body">Esos datos se quitan de este dispositivo. La otra cuenta conserva todo lo que se sincronizó. La calculadora ponderada no se sincroniza y se elimina.</string>
+    <string name="first_sync_terms_title">Datos del alumnado</string>
+    <string name="first_sync_terms_body">Antes de que tus datos se sincronicen por primera vez, lee y acepta las condiciones sobre los datos del alumnado.</string>
+    <string name="first_sync_terms_accept">Aceptar y sincronizar</string>
     <string name="first_sync_progress_title">Configurando la sincronización</string>
     <string name="first_sync_progress_items">%1$d de %2$d elementos · %3$s</string>
     <string name="first_sync_combining">combinando este dispositivo con tu cuenta</string>
@@ -1496,9 +1503,9 @@
         <item quantity="one">%1$d calificación apartada</item>
         <item quantity="other">%1$d calificaciones apartadas</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">El criterio “%1$s” de %2$s ya no se podía calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
-    <string name="sync_set_aside_unnamed_criterion">Un criterio de %1$s ya no se podía calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
-    <string name="sync_set_aside_several_criteria">Algunos criterios de %1$s ya no se podían calificar, porque los criterios se cambiaron en este u otro dispositivo.</string>
+    <string name="sync_set_aside_one_criterion">El criterio “%1$s” de %2$s ya no se podía calificar, porque la rúbrica se cambió en este u otro dispositivo.</string>
+    <string name="sync_set_aside_unnamed_criterion">Un criterio de %1$s ya no se podía calificar, porque la rúbrica se cambió en este u otro dispositivo.</string>
+    <string name="sync_set_aside_several_criteria">Algunos criterios de %1$s ya no se podían calificar, porque la rúbrica se cambió en este u otro dispositivo.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">Esta calificación no cuenta en ningún resultado.</item>
         <item quantity="other">Estas calificaciones no cuentan en ningún resultado.</item>
@@ -1542,6 +1549,7 @@
     <string name="rules_cancel">Cancelar</string>
     <string name="rules_close">Cerrar</string>
     <string name="rules_not_saved">No se ha podido guardar. Inténtalo de nuevo.</string>
+    <string name="sharing_terms_link">Cómo revisamos y cómo reclamar</string>
     <string name="share_snackbar_online">“%1$s” está en línea.</string>
     <string name="share_snackbar_review">“%1$s” se ha subido y está pendiente de revisión.</string>
     <string name="share_snackbar_failed">No se pudo compartir “%1$s”.</string>
@@ -1557,8 +1565,8 @@
     <string name="mine_stop">Retirar</string>
     <string name="mine_stop_cd">Dejar de compartir “%1$s”</string>
     <string name="mine_stop_title">¿Dejar de compartir “%1$s”?</string>
-    <string name="mine_stop_body_scale">Desaparece de Importar. Los compañeros conservan las copias que ya importaron. Tu propia escala de notas queda como está.</string>
-    <string name="mine_stop_body_rubric">Desaparece de Importar. Los compañeros conservan las copias que ya importaron. Tu propia rúbrica queda como está.</string>
+    <string name="mine_stop_body_scale">Desaparece de Importar. Quienes ya la importaron conservan su copia. Tu propia escala de notas queda como está.</string>
+    <string name="mine_stop_body_rubric">Desaparece de Importar. Quienes ya la importaron conservan su copia. Tu propia rúbrica queda como está.</string>
     <string name="mine_stop_confirm">Dejar de compartir</string>
     <string name="mine_stopping">Retirando…</string>
     <string name="mine_stop_failed">No se pudo dejar de compartir. Inténtalo más tarde.</string>
@@ -1580,6 +1588,7 @@
     <string name="report_person_about_unnamed">La persona que compartió “%1$s”</string>
     <string name="report_person_reason_person">Comparte nombres de alumnos u otras personas</string>
     <string name="report_person_reason_offensive">Comparte cosas ofensivas o spam</string>
+    <string name="report_terms_link">Denunciar contenido ilegal por correo</string>
     <string name="moderation_action">Denunciar o bloquear</string>
     <string name="moderation_hide_scale">Ocultar esta escala de notas</string>
     <string name="moderation_hide_rubric">Ocultar esta rúbrica</string>
@@ -1626,9 +1635,9 @@
     <string name="shared_search_scales_hint">Por ejemplo: puntos</string>
     <string name="shared_search_rubrics_hint">Por ejemplo: oral</string>
     <string name="shared_section_official">Oficiales</string>
-    <string name="shared_section_teachers">Compartido por profesores</string>
+    <string name="shared_section_teachers">Compartido por usuarios</string>
     <string name="shared_no_account">No hace falta cuenta.</string>
-    <string name="shared_choose_country">Elige un país para ver lo que han compartido los profesores.</string>
+    <string name="shared_choose_country">Elige un país para ver lo que han compartido otras personas.</string>
     <string name="shared_empty">Aún no se ha compartido nada para este país</string>
     <string name="shared_nothing_found">No se ha encontrado nada</string>
     <string name="shared_error_unreachable">No se pudo contactar con el servidor. Comprueba tu conexión.</string>
@@ -1649,7 +1658,7 @@
     <string name="shared_preview_hint">Elige un elemento para verlo aquí.</string>
     <string name="shared_back">Atrás</string>
     <string name="shared_find_title">Buscar rúbricas compartidas</string>
-    <string name="shared_find_body">Mira lo que comparten otros profesores</string>
+    <string name="shared_find_body">Mira lo que comparten otras personas</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d nota</item>
         <item quantity="other">%1$d notas</item>
@@ -1730,6 +1739,7 @@
     </plurals>
 
     <string name="settings_title">Configuración</string>
+    <string name="settings_account">Cuenta y sincronización</string>
     <string name="settings_chosen_grade_title">Cuando elijo una nota</string>
     <string name="settings_chosen_grade_description">Las calculadoras ponen este porcentaje. Ejemplo: una nota desde el %1$s\u00A0%, si la siguiente empieza en el %2$s\u00A0%.</string>
     <string name="settings_chosen_grade_lowest">Porcentaje más bajo</string>

@@ -85,7 +85,7 @@ internal class PageApplier(
         val madeAgain = transaction.madeAgainKeys(rows)
         val deletedElsewhere = DeletedElsewhere(transaction, rows.filterNot { it.row.key in madeAgain })
         val shelf = GradeShelf(transaction)
-        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), watch, page.isLast)
+        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), shelf, watch, page.isLast)
         val upserts = UpsertApplier(transaction, writer, shelf)
         val tombstones = TombstoneApplier(transaction, deletedElsewhere, upserts, watch, page.isLast, madeAgain)
         val applier = RowApplier(transaction, parking, upserts, tombstones)

@@ -7,15 +7,11 @@ import de.felixlf.gradingscale2.uicomponents.SettingsButton
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBarExtras
 
 /**
- * The corner of a window holds exactly one button: the account, or the settings in a build without accounts, whose account
- * windows lead to the settings instead. With a rail it stands at the bottom of it, without one in the titles of the lists.
+ * The corner of a window holds exactly one button, the gear of the settings, in builds with accounts too: the settings lead to
+ * the account. With a rail it stands at the bottom of it, without one in the titles of the lists.
  */
-internal fun railFooter(layout: NavigationLayout, account: AccountSlots?, onOpenSettings: () -> Unit): @Composable () -> Unit =
-    if (account != null) {
-        { account.railItem(layout.showsRailLabels) }
-    } else {
-        { SettingsRailItem(showLabel = layout.showsRailLabels, onClick = onOpenSettings) }
-    }
+internal fun railFooter(layout: NavigationLayout, onOpenSettings: () -> Unit): @Composable () -> Unit =
+    { SettingsRailItem(showLabel = layout.showsRailLabels, onClick = onOpenSettings) }
 
 /** The other half of [railFooter]. The notice stands in the titles of every window. */
 @Composable
@@ -26,8 +22,8 @@ internal fun rememberListTopBarExtras(
 ): ListTopBarExtras {
     val hasRail = layout.railWidth != null
     return remember(account, hasRail, onOpenSettings) {
-        val button: @Composable () -> Unit = if (account != null) account.button else { { SettingsButton(onOpenSettings) } }
-        ListTopBarExtras(trailing = button.takeUnless { hasRail }, notice = account?.expiredNotice)
+        val gear: @Composable () -> Unit = { SettingsButton(onOpenSettings) }
+        ListTopBarExtras(trailing = gear.takeUnless { hasRail }, notice = account?.expiredNotice)
     }
 }
 

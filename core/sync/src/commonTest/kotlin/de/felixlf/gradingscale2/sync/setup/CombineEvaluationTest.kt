@@ -118,6 +118,56 @@ class CombineEvaluationTest {
         assertEquals(rows.map { it.key }.toSet(), run.knownDeleted())
     }
 
+    /**
+     * Under its old id it would come back on another rubric, and a device that still has it could send the old one again. The
+     * other evaluation, whose rubric stays, is only revived.
+     */
+    private fun assertOnlyTheMovedOneIsCopied(run: PlanRun, movedTo: String) {
+        val (stayed, copy) = run.all<SyncItem.Evaluation>().sortedBy { it.id != "stays" }
+        assertEquals(evaluation("stays", "other"), stayed)
+        assertTrue(copy.id != "e")
+        assertEquals(evaluation(copy.id, movedTo, name = "Evaluation e"), copy)
+        assertEquals(
+            setOf(roster("stays", "p"), roster(copy.id, "p"), roster(copy.id, "q", leftClass = true)),
+            run.all<SyncItem.RosterRow>().toSet(),
+        )
+        assertEquals(
+            setOf("stays" to "p", copy.id to "p", copy.id to "q"),
+            run.all<SyncItem.CriterionGrade>().map { it.evaluationId to it.studentId }.toSet(),
+        )
+        assertEquals(staying.map { it.key }.toSet(), run.knownDeleted())
+        assertTrue(rows.map { it.key }.toSet().all { it in run.removed })
+    }
+
+    private val other = rubric("other", "s")
+    private val staying = listOf(evaluation("stays", "other"), roster("stays", "p"), cell("stays", "p", "other-content", "s-1"))
+
+    @Test
+    fun a_deleted_evaluation_whose_rubric_became_a_copy_comes_back_under_a_new_id() {
+        val changed = rubric.copy(rubric = rubric.rubric.copy(name = "Changed here"))
+        val here = local(changed, other, people, rows, staying)
+        val schema = SyncCollectionType.Evaluations.schema
+
+        listOf(schema, schema + 1).forEach { ofTombstone ->
+            val deleted = (rows + staying).map { tombstone(it.key, schema = ofTombstone) }
+            val run = PlanRun.of(here, account(rubric, other, deleted))
+
+            assertOnlyTheMovedOneIsCopied(run, movedTo = run.all<SyncItem.Rubric>().single { it.rubric.name == "Changed here" }.rubric.id)
+        }
+    }
+
+    @Test
+    fun a_deleted_evaluation_whose_rubric_became_the_accounts_comes_back_under_a_new_id() {
+        val mine = rubric("r", "s", name = "Shared", share = "x")
+        val theirs = rubric("t", "s", name = "Shared", share = "x")
+        val run = PlanRun.of(
+            local(mine, other, people, rows, staying),
+            account(theirs, other, (rows + staying).map { tombstone(it.key) }),
+        )
+
+        assertOnlyTheMovedOneIsCopied(run, movedTo = "t")
+    }
+
     @Test
     fun a_cell_that_differs_below_an_unreadable_evaluation_is_not_written_over() {
         val theirs = account(rubric, unreadable(evaluationKey("e")), cell("e", "p", "r-content", "s-2"))
@@ -160,7 +210,7 @@ class CombineEvaluationTest {
         assertTrue(PlanRun.of(here, account(rubric, newer(evaluation("e", "r")))).removed.isEmpty())
     }
 
-    /** An evaluation that got another rubric keeps the grades of the old one in the database. */
+    /** Only a database where an earlier version of sync gave an evaluation another rubric has such a grade. */
     private val stale = cell("e", "p", "old-criterion", "s-1")
 
     private fun assertDropped(run: PlanRun) {

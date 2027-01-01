@@ -184,6 +184,29 @@ class RestoredAccountTest {
         world.assertInSync()
     }
 
+    /** Another device gave the evaluation another rubric after the backup, and it was graded there. */
+    @Test
+    fun a_grade_on_a_rubric_that_the_restore_takes_from_the_evaluation_is_set_aside() = syncedTest {
+        val voice = SyncItem.CriterionGrade("e1", ADA, "d1", "g1a", exactPercent = 0.95)
+        val oldGrades = listOf(facts.key, style, gradeOfBen)
+        account.batch {
+            put(exam.copy(rubricId = "r2"), rev = 4)
+            oldGrades.forEach { delete(it, rev = 4) }
+            put(voice.copy(exactPercent = 0.9), rev = 1)
+        }
+        assertRound()
+        edit(voice)
+        restore(deleted = listOf(voice.key))
+
+        assertRound()
+
+        assertStored(exam, facts)
+        assertEquals(listOf("aside rubrics~r2: [0.95]"), notices())
+        assertEquals(LocalRow.Gone, world.inStore { localRows.read(voice.key) })
+        assertFalse(isAliveOnServer(voice.key))
+        world.assertInSync()
+    }
+
     @Test
     fun a_grade_set_aside_before_stays_on_the_list() = syncedTest {
         val lost = SyncItem.CriterionGrade("e1", ADA, "c2", "l2")

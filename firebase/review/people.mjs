@@ -2,7 +2,8 @@
 import { answered, HOLD, isKey, read, readUnlisted, ROOT } from './database.mjs';
 import { earlierShare, printable, SHARE_ID, shownId } from './show.mjs';
 
-const RETIRED = 'retired';
+/** What the app leaves in publisherUids/{code} when it deletes the account. */
+export const RETIRED = 'retired';
 
 const children = async (db, node) => (await read(db, node)) ?? {};
 
@@ -56,7 +57,8 @@ export async function sharesOf(db, code) {
   return carrying.sort();
 }
 
-const unheld = (owner) => (typeof owner === 'string' && owner.startsWith(HOLD) ? owner.slice(HOLD.length) : owner);
+/** The owner without the mark of a hold. */
+export const unheld = (owner) => (typeof owner === 'string' && owner.startsWith(HOLD) ? owner.slice(HOLD.length) : owner);
 
 /**
  * Who a ban for `code` can reach: the uid behind the code and the current owners of `ids`, which differ after a

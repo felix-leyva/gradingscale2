@@ -45,12 +45,9 @@ internal class TableDelivery(
     }
 
     /** After a share sheet nothing is said: the app which took the file has shown what it did. */
-    private fun tellAbout(place: SavedPlace) {
-        val message = when (place) {
-            SavedPlace.Chosen -> texts.fileSaved
-            SavedPlace.Downloads -> texts.downloadStarted
-            SavedPlace.Shared -> null
-        }
-        message?.let { showSnackbar(it, onUndo = null) }
+    private fun tellAbout(place: SavedPlace) = when (place) {
+        SavedPlace.Chosen -> showSnackbar(texts.fileSaved, onUndo = null)
+        SavedPlace.Downloads -> showSnackbar.showLong(texts.downloadStarted)
+        SavedPlace.Shared -> Unit
     }
 }

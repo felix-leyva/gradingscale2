@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
+import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -45,6 +46,9 @@ class SqlLocalRowWriterTest {
     private val gradesLostByRubricChange =
         samples.all.filter { it is SyncItem.CriterionGrade && it.criterionId in setOf("c1b", "c2") }.toSet()
 
+    private val gradesLostByEvaluationChange =
+        samples.all.filter { it is SyncItem.CriterionGrade && it.evaluationId == "e1" }.toSet()
+
     private class Change(val before: SyncItem, val after: SyncItem)
 
     private suspend fun SyncWorld.read(item: SyncItem): SyncItem =
@@ -76,7 +80,11 @@ class SqlLocalRowWriterTest {
             takeOver()
             takeOver(listOf(change.after))
 
-            val lost = if (change.after is SyncItem.Rubric) gradesLostByRubricChange else emptySet()
+            val lost = when (change.after) {
+                is SyncItem.Rubric -> gradesLostByRubricChange
+                is SyncItem.Evaluation -> gradesLostByEvaluationChange
+                else -> emptySet()
+            }
             assertStored((samples.all - lost).map { if (it.key == change.after.key) change.after else it })
             assertEquals(emptyList(), driver.rows("SELECT * FROM syncable"))
         }
@@ -88,9 +96,11 @@ class SqlLocalRowWriterTest {
         takeOver()
         val before = entityRows()
         val (evaluations, others) = changes.map { it.after }.partition { it is SyncItem.Evaluation }
-        // Last, because it gets another rubric, on which its grade could not be written any more.
-        takeOver(others + evaluations)
-        val after = entityRows()
+        takeOver(others)
+        val grades = entityRows().getValue(SyncedTable.CRITERION_GRADE.table)
+        // Last, because it gets another rubric and takes its grades along.
+        takeOver(evaluations)
+        val after = entityRows() + (SyncedTable.CRITERION_GRADE.table to grades)
 
         SyncedTable.entries.forEach { synced ->
             val columns = driver.rows("PRAGMA table_info(${synced.table})").filter { it["pk"] == "0" }.map { it.getValue("name")!! }
@@ -138,6 +148,34 @@ class SqlLocalRowWriterTest {
         assertEquals(2, gradesLostByRubricChange.size)
         assertStored(grades - gradesLostByRubricChange)
         gradesLostByRubricChange.forEach { assertEquals(LocalRow.Gone, inStore { localRows.read(it.key) }, "${it.key}") }
+    }
+
+    /** Whatever this lists goes, and nothing else: the engine sets it aside, and what it misses would be gone without a word. */
+    @Test
+    fun an_evaluation_loses_the_grades_on_every_rubric_but_the_new_one() = syncTest {
+        val debate = samples.debate
+        val onDebate = SyncItem.CriterionGrade("e1", "ben", "n2", "m1")
+        takeOver(samples.all + debate)
+        inStore { state.setCapture(false) }
+        driver.sql("INSERT INTO criterion_grade VALUES ('e1', 'ben', 'n2', 'm1', NULL)")
+        driver.sql("UPDATE criterion_grade SET exact_percent = 7.5 WHERE evaluation_id = 'e1' AND criterion_id = 'c2'")
+        inStore { state.setCapture(true) }
+        suspend fun lostBy(evaluation: SyncItem.Evaluation) = inStore { rowWriter.gradesLostBy(evaluation) }.map { it.key }
+
+        val moved = samples.evaluation.copy(rubricId = "r2")
+        val ofBen = SyncItem.CriterionGrade("e1", "ben", "c1a", "l2")
+        val inOrder = listOf(ofBen.key, onDebate.key, samples.criterionGrade.key, key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"))
+        assertEquals(inOrder, lostBy(moved), "by pupil and criterion, the damaged percentage too")
+        assertEquals(listOf(onDebate.key), lostBy(samples.evaluation), "the rubric stays")
+        assertEquals(inOrder - onDebate.key, lostBy(samples.evaluation.copy(rubricId = "r9")))
+        assertEquals(emptyList(), lostBy(moved.copy(id = "e9")), "not stored")
+
+        val before = driver.rows("SELECT * FROM criterion_grade")
+        val lost = inOrder.map { it.components }
+        takeOver(listOf(moved))
+        val kept = before.filterNot { listOf(it["evaluation_id"], it["student_id"], it["criterion_id"]) in lost }
+        assertEquals(before.size - 4, kept.size)
+        assertEquals(kept, driver.rows("SELECT * FROM criterion_grade"))
     }
 
     @Test

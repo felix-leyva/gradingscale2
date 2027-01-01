@@ -6,10 +6,12 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
 
+internal val SyncItem.CriterionGrade.evaluationKey: RowKey
+    get() = parents.first { it.collection == SyncCollectionType.Evaluations }
+
 /** The rubric that says which criteria can be graded. Null if the evaluation of [grade] is not stored here. */
 internal suspend fun LocalRows.rubricKeyOf(grade: SyncItem.CriterionGrade): RowKey? {
-    val evaluationKey = grade.parents.first { it.collection == SyncCollectionType.Evaluations }
-    val evaluation = (read(evaluationKey) as? LocalRow.Present)?.item
+    val evaluation = (read(grade.evaluationKey) as? LocalRow.Present)?.item
     return evaluation?.parents?.first { it.collection == SyncCollectionType.Rubrics }
 }
 

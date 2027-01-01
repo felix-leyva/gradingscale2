@@ -4,7 +4,7 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAuth } from 'firebase-admin/auth';
 import { copyOf, deleteAccount, findAccount, isEmpty, readAccountData, refuseRestore, summary } from './accountData.mjs';
-import { connect, isInRepository, targetFrom } from './database.mjs';
+import { connect, isInRepository, requireSameEmulators, targetFrom } from './database.mjs';
 import { environmentFrom, shownDatabase, testAccounts } from './environment.mjs';
 import { confirmBoth } from './restore.mjs';
 import { keyIn, Stop, terminal } from './review.mjs';
@@ -13,7 +13,6 @@ import { printable } from './show.mjs';
 const USAGE = `Usage: node account.mjs copy <email|uid> <new file>
        node account.mjs delete <email|uid> --remove-shares|--keep-shares
        Each with --env development|production`;
-const EMULATOR = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
 /** Accounts, their data and their shares live here; the project's older database holds the catalogue alone. */
 const ACCOUNT_HOST = '.europe-west1.firebasedatabase.app';
 
@@ -82,7 +81,6 @@ async function remove(session, { who, removeShares }) {
 
 export const commands = { copy, delete: remove };
 
-/** Both emulators or none: else the data would be real and the sign-in not, or the other way round. */
 export function targetsFrom(env, environment) {
   let target;
   try {
@@ -90,11 +88,7 @@ export function targetsFrom(env, environment) {
   } catch (error) {
     throw new Stop(`${error.message}\n${USAGE}`);
   }
-  const authEmulator = env.FIREBASE_AUTH_EMULATOR_HOST || null;
-  if (Boolean(target.emulator) !== Boolean(authEmulator)) {
-    throw new Stop('Set both FIREBASE_DATABASE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST, or neither.');
-  }
-  if (authEmulator && !EMULATOR.test(authEmulator)) throw new Stop('The sign-in emulator is not on this computer');
+  requireSameEmulators(env, target);
   // The sign-in belongs to the whole project: on another database it would go, and the data would stay.
   if (!target.emulator && !new URL(target.url).hostname.endsWith(ACCOUNT_HOST)) {
     throw new Stop(`ACCOUNT_DATABASE_URL has to end in ${ACCOUNT_HOST}: accounts are stored in no other database.`);

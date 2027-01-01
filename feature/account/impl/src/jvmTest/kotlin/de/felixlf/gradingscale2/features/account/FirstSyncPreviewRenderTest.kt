@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.features.account.setup.previewBothHaveData
 import de.felixlf.gradingscale2.features.account.setup.previewOtherAccount
 import de.felixlf.gradingscale2.features.account.setup.previewProgress
 import de.felixlf.gradingscale2.features.account.setup.previewProgressWithoutTotals
+import de.felixlf.gradingscale2.features.account.setup.previewStudentDataTerms
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
@@ -52,6 +53,8 @@ class FirstSyncPreviewRenderTest {
         "11-offline" to state(FirstSyncStep.NothingChanged(SetupObstacle.Offline)),
         "12-try-later" to state(FirstSyncStep.NothingChanged(SetupObstacle.TryLater)),
         "13-paused" to state(FirstSyncStep.NothingChanged(SetupObstacle.Paused(SyncPause.APP_TOO_OLD))),
+        "17-terms" to state(previewStudentDataTerms),
+        "18-terms-busy" to state(previewStudentDataTerms.copy(isAskedAgain = true)).copy(isBusy = true),
     )
 
     private val cards = mapOf<String, @Composable () -> Unit>(
@@ -66,7 +69,7 @@ class FirstSyncPreviewRenderTest {
         },
     )
 
-    private val narrowStates = listOf("01-both", "06-other-account", "09-progress", "11-offline")
+    private val narrowStates = listOf("01-both", "06-other-account", "09-progress", "11-offline", "17-terms")
 
     @Test
     fun renderStates() {
@@ -88,6 +91,17 @@ class FirstSyncPreviewRenderTest {
                 }
                 render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 640)) { Screen(false, card) }
                 render(phone("font200-$name.png").copy(fontScale = 2f, heightDp = 900)) { Screen(false, card) }
+            }
+        }
+    }
+
+    @Test
+    fun renderTermsInTheOtherLanguages() {
+        ComposePreviewRenderer.renderIfEnabled(subdir = "first-sync") {
+            inGermanAndSpanish { language ->
+                render(phone("phone-17-terms-$language-light.png").copy(density = 2f)) { Phone(false, states.getValue("17-terms")) }
+                val large = phone("font200-17-terms-$language.png").copy(fontScale = 2f, heightDp = 1600)
+                render(large) { Phone(false, states.getValue("17-terms")) }
             }
         }
     }

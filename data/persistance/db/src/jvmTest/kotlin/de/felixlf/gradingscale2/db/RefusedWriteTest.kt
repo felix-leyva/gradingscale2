@@ -140,6 +140,7 @@ class RefusedWriteTest {
         "rubric deleted here" to { rubricDeletedHere(isSent = true) },
         "rubric deleted here, not sent" to { rubricDeletedHere(isSent = false) },
         "rubric deleted in this pull" to { rubricDeletedInThisPull() },
+        "evaluation gets another rubric" to { evaluationGetsAnotherRubric() },
     )
 
     // The class stays, and only the rubric is missing. The evaluation is the first one with it.
@@ -164,6 +165,18 @@ class RefusedWriteTest {
         account.batch {
             putExamWithNewRubric()
             delete(newRubric.key, rev = 2, kept = newRubric.copy(sortKey = 61))
+        }
+    }
+
+    /** The other device deleted the old grade itself, so nothing is left to mark. */
+    private suspend fun PullTestDevice.evaluationGetsAnotherRubric() {
+        account.batch { (listOf(ada) + examRows).forEach { put(it, rev = 1) } }
+        assertPull()
+        account.batch {
+            put(newRubric, rev = 1)
+            put(exam.copy(rubricId = "r9"), rev = 2)
+            delete(grade.key, rev = 2)
+            put(grade.copy(criterionId = "n1"), rev = 1)
         }
     }
 

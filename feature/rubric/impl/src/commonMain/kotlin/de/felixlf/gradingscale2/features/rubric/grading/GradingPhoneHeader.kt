@@ -146,6 +146,7 @@ internal fun GradingHeaderTitle(
     isCompact: Boolean,
     modifier: Modifier = Modifier,
     nameFit: GradingNameFit = GradingNameFit.Normal,
+    onNameCut: (Boolean) -> Unit = {},
 ) {
     val showsEvaluation = !uiState.isLoading && !uiState.isMissing
     val title = uiState.studentName ?: uiState.evaluationName.takeIf { showsEvaluation }
@@ -165,7 +166,7 @@ internal fun GradingHeaderTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            if (title != null) NameText(title, isCompact, nameFit)
+            if (title != null) NameText(title, isCompact, nameFit, onNameCut)
             if (!isCompact && uiState.studentName != null) {
                 Text(
                     text = gradingSubtitle(uiState),
@@ -186,7 +187,7 @@ internal fun GradingHeaderTitle(
 }
 
 @Composable
-private fun NameText(name: String, isCompact: Boolean, nameFit: GradingNameFit) {
+private fun NameText(name: String, isCompact: Boolean, nameFit: GradingNameFit, onNameCut: (Boolean) -> Unit) {
     val size = nameFit.fontSize * if (isCompact) cappedFontScaleFactor(COMPACT_NAME_MAX_FONT_SCALE) else 1f
     Text(
         text = nameOrMissing(name),
@@ -195,6 +196,8 @@ private fun NameText(name: String, isCompact: Boolean, nameFit: GradingNameFit) 
         maxLines = if (isCompact) COMPACT_NAME_MAX_LINES else Int.MAX_VALUE,
         overflow = if (isCompact) TextOverflow.Ellipsis else TextOverflow.Clip,
         autoSize = if (isCompact || nameFit != GradingNameFit.Normal) null else longNameAutoSize,
+        // Not hasVisualOverflow: with an ellipsis it is also true for a whole name that is narrower than its space.
+        onTextLayout = { onNameCut(it.multiParagraph.didExceedMaxLines) },
         modifier = Modifier.semantics { heading() },
     )
 }

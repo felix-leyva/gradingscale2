@@ -31,7 +31,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.sharing.SharingContactLine
 import org.jetbrains.compose.resources.stringResource
 
-/** The three reasons, always in the same order, the contact and "Send report" for either [subject]. */
+/** The three reasons, always in the same order, the contact, the way to report by email and "Send report" for either [subject]. */
 @Composable
 internal fun ReportForm(
     uiState: ReportUIState,
@@ -52,6 +52,7 @@ internal fun ReportForm(
         }
     }
     SharingContactLine()
+    SharingTermsLink(SharingTermsPart.Report)
     uiState.error?.let {
         Text(
             text = reportErrorOf(it),

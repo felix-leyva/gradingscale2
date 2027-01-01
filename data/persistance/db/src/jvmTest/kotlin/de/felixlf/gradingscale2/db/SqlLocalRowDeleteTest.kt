@@ -10,7 +10,6 @@ import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
-import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
@@ -185,7 +184,10 @@ class SqlLocalRowDeleteTest {
     @Test
     fun a_grade_of_a_switched_evaluation_goes_with_its_criterion() = syncTest {
         takeOver()
-        takeOver(listOf(SyncItem.Evaluation("e3", "r2", "Term 2", "k2", sortKey = 13)))
+        // Past the writer, which takes the grade along: older development data can have it
+        inStore { state.setCapture(false) }
+        driver.sql("UPDATE evaluation SET rubric_id = 'r2' WHERE id = 'e3'")
+        inStore { state.setCapture(true) }
         val grade = key(SyncCollectionType.CriterionGrades, "e3", ADA, "c1b")
         inStore { changes.mark(grade) }
 

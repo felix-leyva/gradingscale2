@@ -8,6 +8,9 @@ internal sealed interface FirstSyncCommand {
     /** "Cancel and stay signed out". */
     data object Cancel : FirstSyncCommand
 
+    /** Puts the terms for students' data off: nothing is synchronised, and the teacher stays signed in. */
+    data object NotNow : FirstSyncCommand
+
     /** The teacher closed the sheet or dialog with back or beside it. */
     data object Dismissed : FirstSyncCommand
 
@@ -21,6 +24,6 @@ internal sealed interface FirstSyncCommand {
     data object Close : FirstSyncCommand
     data object ContinueInBackground : FirstSyncCommand
 
-    /** Whether another account window leaves room for this one. */
-    data class Allow(val isAllowed: Boolean) : FirstSyncCommand
+    /** Whether another account window is open now. When it closes, a question that was put off may show again. */
+    data class AccountWindowOpen(val isOpen: Boolean) : FirstSyncCommand
 }

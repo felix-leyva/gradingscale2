@@ -8,8 +8,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Grades that go because a pulled rubric no longer has their criterion. [due] is the last page of the pull with everything
- * that waited for it, so that it tells which of them the other device knew.
+ * Grades that go because a pulled rubric no longer has their criterion, or a pulled evaluation has another rubric.
+ * [due] is the last page of the pull with everything that waited for it, so that it tells which of them the other device knew.
  *
  * | Grade here | Set aside | Its entry afterwards |
  * |---|---|---|
@@ -27,8 +27,8 @@ internal class LostGrades(
     private val dueKeys: Set<RowKey> = due.mapNotNull { it.row.key }.toSet()
 
     /**
-     * Call it before the rubric [rubricKey] is written and in the same savepoint; the write deletes [grades]. [deviceId] wrote
-     * the server's version of the rubric.
+     * Call it before the write that deletes [grades], in the same savepoint. [rubricKey]: the stored rubric that has their
+     * criteria. [deviceId] wrote the server's version of the rubric, or of the evaluation that leaves it.
      */
     suspend fun settle(rubricKey: RowKey, grades: ImmutableList<SyncItem.CriterionGrade>, deviceId: String) {
         if (grades.isEmpty()) return

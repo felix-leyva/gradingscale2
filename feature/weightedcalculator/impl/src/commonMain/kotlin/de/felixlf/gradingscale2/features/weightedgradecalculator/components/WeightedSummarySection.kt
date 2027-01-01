@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.features.weightedgradecalculator.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -56,19 +56,23 @@ internal fun WeightedSummarySection(
     }
 }
 
+/** The count takes its own line where the two do not fit: beside large text it got what the heading left (#451). */
 @Composable
 private fun PartialGradesTitle(countText: String?) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(Res.string.weighted_grade_list_label_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
+            // The least room between the two on one line.
+            modifier = Modifier.padding(end = 8.dp),
         )
         if (countText != null) {
             Text(

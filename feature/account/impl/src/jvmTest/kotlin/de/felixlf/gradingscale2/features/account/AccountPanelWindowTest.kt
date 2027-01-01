@@ -1,9 +1,14 @@
 package de.felixlf.gradingscale2.features.account
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
@@ -25,9 +30,14 @@ import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.features.account.panel.AccountPanelContent
 import de.felixlf.gradingscale2.features.account.panel.AccountPanelViewModel
 import de.felixlf.gradingscale2.features.account.panel.AccountPanelWindow
 import de.felixlf.gradingscale2.features.account.panel.PanelLinks
+import de.felixlf.gradingscale2.features.account.panel.previewPanel
+import de.felixlf.gradingscale2.features.account.panel.previewPanelExpired
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -61,27 +71,26 @@ class AccountPanelWindowTest {
         isOpen = false
     }
 
-    private fun ComposeUiTest.showPanel(viewModel: AccountPanelViewModel = panelViewModel(service), railWidth: Dp? = null) {
-        setContent {
-            AppTheme {
-                if (isOpen) {
-                    AccountPanelWindow(
-                        railWidth = railWidth,
-                        onDismiss = link("dismiss"),
-                        links = PanelLinks(
-                            onSignInAgain = link("signIn"),
-                            onDeleteAccount = link("delete"),
-                            onShowSyncChanges = link("changes"),
-                            onSignInMethods = link("methods"),
-                            onSettings = link("settings"),
-                            onMySharedItems = link("shared"),
-                        ),
-                        leaveScreens = {},
-                        viewModel = viewModel,
-                    )
-                }
-            }
-        }
+    @Composable
+    private fun Panel(viewModel: AccountPanelViewModel, railWidth: Dp?) = AccountPanelWindow(
+        railWidth = railWidth,
+        onDismiss = link("dismiss"),
+        links = PanelLinks(
+            onSignInAgain = link("signIn"),
+            onDeleteAccount = link("delete"),
+            onShowSyncChanges = link("changes"),
+            onSignInMethods = link("methods"),
+            onMySharedItems = link("shared"),
+        ),
+        leaveScreens = {},
+        viewModel = viewModel,
+    )
+
+    private fun ComposeUiTest.showPanel(
+        viewModel: AccountPanelViewModel = panelViewModel(service),
+        railWidth: Dp? = null,
+    ) {
+        setContent { AppTheme { if (isOpen) Panel(viewModel, railWidth) } }
         waitForIdle()
     }
 
@@ -156,7 +165,7 @@ class AccountPanelWindowTest {
 
     @Test
     fun eachWayOnAnswersOnce_insteadOfADismissal() = runComposeUiTest {
-        val viewModels = List(4) { panelViewModel(service) }
+        val viewModels = List(3) { panelViewModel(service) }
         var shown by mutableStateOf(0)
         setContent {
             AppTheme {
@@ -167,7 +176,6 @@ class AccountPanelWindowTest {
                         links = PanelLinks(
                             onDeleteAccount = link("delete"),
                             onSignInMethods = link("methods"),
-                            onSettings = link("settings"),
                             onMySharedItems = link("shared"),
                         ),
                         leaveScreens = {},
@@ -178,39 +186,75 @@ class AccountPanelWindowTest {
         }
         waitForIdle()
 
-        listOf("My shared items", "Ways to sign in", "Settings", "Delete account and online copy…").forEachIndexed { index, text ->
+        listOf("My shared items", "Ways to sign in", "Delete account and online copy…").forEachIndexed { index, text ->
             shown = index
             isOpen = true
             waitForIdle()
             tap(text)
         }
 
-        assertEquals(listOf("shared", "methods", "settings", "delete"), ways)
+        assertEquals(listOf("shared", "methods", "delete"), ways)
     }
 
     @Test
-    fun theSettings_areTheLastRow_alsoWhenTheSignInHasExpired() = runComposeUiTest {
-        showPanel()
-        assertTrue(boundsOf("Settings").top >= boundsOf("Ways to sign in").bottom)
+    fun theMissingTerms_areSaidInACard_whoseButtonClosesThePanelForTheirWindow() = runComposeUiTest {
+        showPanel(panelViewModel(service, setup = SyncSetupState.Asks(SyncSetupQuestion.AcceptTerms("uid-1"))))
+        onNodeWithText("Sync has not started yet").assertExists()
+        onNodeWithText("Sync now").assertDoesNotExist()
 
-        service.session.value = AccountSession.SignInExpired(testAccount(email = "ana@example.com"))
+        tap("Read the terms")
+
+        assertEquals(listOf("dismiss"), ways)
+    }
+
+    /** The content without its window, which has a browser of its own. */
+    @Test
+    fun theRowWithTheTerms_isAlwaysThere_andOpensThePage() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val browser = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        var uiState by mutableStateOf(previewPanel())
+        setContent {
+            CompositionLocalProvider(LocalUriHandler provides browser) {
+                AppTheme { AccountPanelContent(uiState, PaddingValues()) }
+            }
+        }
+        tap("Terms for students’ data")
+
+        uiState = previewPanelExpired()
+        waitForIdle()
+        tap("Terms for students’ data")
+
+        assertEquals(List(2) { "https://gradingscale2.web.app/student-data-terms.html#en" }, opened)
+    }
+
+    /** The settings lead here (#446), so the panel must not lead back. */
+    @Test
+    fun thePanel_doesNotLeadToTheSettings_alsoWhenTheSignInHasExpired() = runComposeUiTest {
+        showPanel()
+        onNodeWithText("Ways to sign in").assertExists()
+        onNodeWithText("Settings").assertDoesNotExist()
+
+        service.session.value = AccountSession.SignInExpired(testAccount())
         waitForIdle()
 
+        onNodeWithText("My shared items").assertExists()
         onNodeWithText("Ways to sign in").assertDoesNotExist()
-        assertTrue(boundsOf("Settings").top >= boundsOf("My shared items").bottom)
-        tap("Settings")
-        assertEquals(listOf("settings"), ways)
+        onNodeWithText("Settings").assertDoesNotExist()
     }
 
     @Test
-    fun theQuestionBeforeSigningOut_doesNotLeadToTheSettings() = runComposeUiTest {
+    fun theQuestionBeforeSigningOut_hidesTheLinkRows() = runComposeUiTest {
         showPanel()
-        onNodeWithText("Settings").assertExists()
+        val links = listOf("Ways to sign in", "My shared items")
+        links.forEach { onNodeWithText(it).assertExists() }
 
         tap("Sign out of this device")
 
-        onNodeWithText("Ways to sign in").assertDoesNotExist()
-        onNodeWithText("Settings").assertDoesNotExist()
+        links.forEach { onNodeWithText(it).assertDoesNotExist() }
     }
 
     @Test

@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The account sheet, or beside the navigation rail of [railWidth] a panel. It draws nothing until its model knows that it
  * is the right window, and ends with exactly one of [onDismiss] and the [links]. Closed during a sign-out it comes back if there
- * is something to read about it.
+ * is something to read about it. "Read the terms" is [onDismiss]: the window of the first sync then opens by itself.
  */
 @Composable
 internal fun AccountPanelWindow(
@@ -71,8 +71,8 @@ internal fun AccountPanelWindow(
         onDeleteAccount = { dismissal.answer { currentLinks.onDeleteAccount() } },
         onShowSyncChanges = { dismissal.answer { currentLinks.onShowSyncChanges() } },
         onSignInMethods = { dismissal.answer { currentLinks.onSignInMethods() } },
-        onSettings = { dismissal.answer { currentLinks.onSettings() } },
         onMySharedItems = links.onMySharedItems?.let { { dismissal.answer { currentLinks.onMySharedItems?.invoke() } } },
+        onReadTerms = { dismissal.answer() },
         onUpdate = links.onUpdate?.let { { currentLinks.onUpdate?.invoke() } },
     )
     val content = @Composable { contentPadding: PaddingValues ->

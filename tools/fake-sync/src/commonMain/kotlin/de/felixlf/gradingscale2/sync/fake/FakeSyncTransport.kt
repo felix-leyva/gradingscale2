@@ -5,6 +5,7 @@ import arrow.core.getOrElse
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.DeviceEntryEncoder
+import de.felixlf.gradingscale2.entities.sync.StudentDataTermsEncoder
 import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.requireSyncDeviceId
 import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
@@ -69,6 +70,8 @@ class FakeSyncTransport(
         patch(DeviceEntryEncoder.body(deviceId, device))
 
     override suspend fun removeOwnDevice(): Either<TransportError, Unit> = patch(DeviceEntryEncoder.removal(deviceId))
+
+    override suspend fun acceptTerms(version: Int): Either<TransportError, Unit> = patch(StudentDataTermsEncoder.body(version))
 
     /** Like the real one it never completes: without a stream it reports [DoorbellSignal.Lost] and tries again. */
     override fun doorbell(): Flow<DoorbellSignal> = flow {
