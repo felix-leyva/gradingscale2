@@ -149,6 +149,26 @@ class SharePreviewRenderTest {
         }
     }
 
+    /** The report in the languages with the longer link to the email (#467). */
+    @Test
+    fun renderTranslatedReports() {
+        val before = Locale.getDefault()
+        val report: @Composable () -> Unit = { Report(ReportUIState(reason = ReportReason.Person)) }
+        try {
+            listOf("de", "es").forEach { language ->
+                Locale.setDefault(Locale.forLanguageTag(language))
+                ComposePreviewRenderer.renderIfEnabled(subdir = "sharing") {
+                    render(phone("phone-31-report-$language-light.png")) { Phone(false, report) }
+                    render(phone("phone-31-report-$language-dark.png")) { Phone(true, report) }
+                    render(phone("small-320-31-report-$language.png").copy(widthDp = 320, heightDp = 1200)) { Phone(false, report) }
+                    render(phone("font200-31-report-$language.png").copy(heightDp = 1800, fontScale = 2f)) { Phone(false, report) }
+                }
+            }
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
     /** The menu, the report of a person and the question before a block (#298). */
     @Test
     fun renderModeration() {
@@ -174,6 +194,9 @@ class SharePreviewRenderTest {
                 listOf("03-menu" to target, "menu-unnamed-scale" to unnamed).forEach { (name, shown) ->
                     render(PreviewRenderConfig("$name-$theme.png", 280, 300, 2f)) { Menu(dark, shown) }
                 }
+            }
+            windows.filterKeys { "report" in it }.forEach { (name, content) ->
+                render(PreviewRenderConfig("small-320-$name.png", 320, 900, 2f)) { Phone(false) { content(AdaptiveLayout.Phone) } }
             }
             windows.forEach { (name, content) ->
                 render(PreviewRenderConfig("font130-$name.png", 360, 780, 2f, fontScale = 1.3f)) {

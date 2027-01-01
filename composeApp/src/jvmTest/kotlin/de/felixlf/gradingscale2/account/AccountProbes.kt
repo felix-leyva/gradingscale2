@@ -33,6 +33,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalWindowTakeover
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.dsl.module
 
@@ -120,6 +121,10 @@ internal class AccountProbes {
     var createdWindows = 0
         private set
 
+    /** What the panel calls when it is on screen; null where it replaces no window. */
+    var takeOverOfPanel: (() -> Unit)? = null
+        private set
+
     /** Of the window that is open. */
     lateinit var dismissWindow: () -> Unit
         private set
@@ -174,6 +179,7 @@ internal class AccountProbes {
                 dismissWindow = onDismiss
                 railWidthOfPanel = railWidth
                 this@AccountProbes.leaveScreens = leaveScreens
+                takeOverOfPanel = LocalWindowTakeover.current
                 panel = PanelCallbacks(
                     onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate,
                 )

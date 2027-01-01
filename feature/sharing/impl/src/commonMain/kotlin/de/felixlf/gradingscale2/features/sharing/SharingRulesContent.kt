@@ -42,6 +42,7 @@ internal fun SharingRulesContent(
             )
         }
         SharingRulesList()
+        SharingTermsLink(SharingTermsPart.Rules)
         if (hasFailed) {
             Text(
                 text = stringResource(Res.string.rules_not_saved),

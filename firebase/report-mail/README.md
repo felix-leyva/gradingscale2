@@ -1,6 +1,6 @@
 # Email when shared content needs a look
 
-**State: prepared, not switched on in any project.** Until it is, look twice a week (`../review/README.md`).
+**State: prepared, not switched on in any project.** Until it is, look every two weeks (`../review/README.md`).
 
 A report, or a share made without an account, causes an event of the database. Eventarc brings it to the small service in
 this folder, which prints one fixed line to its log. An alert of Cloud Monitoring watches for that line and sends an
@@ -68,6 +68,10 @@ account of the triggers:
 and the path of each. They are in the region of the database.
 
     export INSTANCE='<name of the database, without its address>'
+    echo "$INSTANCE"
+
+Go on only if the printed name ends in `-test` or `-dev`. (In step 6, for production: only if it does **not**.)
+
     while read -r name event path <&3; do
       gcloud eventarc triggers create "$name" --project="$PROJECT" --location="$REGION" \
         --event-filters="type=$event" --event-filters="instance=$INSTANCE" --event-filters-path-pattern="ref=$path" \
@@ -129,8 +133,12 @@ variables; this command prints every line of the last ten minutes, and how many 
        gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="report-mail"' \
          --project="$PROJECT" --freshness=1d --format=json > /tmp/report-mail-log.json
        grep -c trial /tmp/report-mail-log.json
+       grep -c shared-content-to-review /tmp/report-mail-log.json
+       grep -c 'run.googleapis.com%2Frequests' /tmp/report-mail-log.json
 
-   It has to print 0. Otherwise stop here: go no further, and tell the owner what is stored. Delete the file.
+   The first number has to be 0, and the **other two more than 0**. If one of those two is 0, the log was not read
+   completely and the first number proves nothing: repeat the download. If `trial` is found, stop here: go no further,
+   and tell the owner what is stored. Delete the file.
 
 ## 6. Production
 
@@ -140,20 +148,23 @@ The names of the triggers are the same for both databases, so the ones for devel
       gcloud eventarc triggers delete "$name" --project="$PROJECT" --location="$REGION" --quiet
     done 3< report-mail/triggers.txt
 
-Set `INSTANCE` to the production database and repeat step 3, with the comparison. Then repeat the writes of step 5 there,
+Set `INSTANCE` to the production database, run `echo "$INSTANCE"` and confirm that the name does **not** end in `-test`
+or `-dev`. Then repeat the loop of step 3, with the comparison. After that, repeat the writes of step 5 there,
 again one at a time with a new line after each, and delete them: no new line. The email needs no second check, but one
 may arrive.
 
 ## 7. Afterwards
 
-Only now the routine changes, in a pull request. In `../review/README.md` the section "Twice a week" becomes:
+Only now the routine changes, in a pull request. In the section "Every two weeks" of `../review/README.md` replace
+only the heading, the routine paragraph ("Reports reach nobody by themselves …") and the sentence "… **not switched
+on**". The paragraphs after them, about notices by email, threats to life and authorities, **stay**. The new text:
 
 > ## When an email arrives
 >
-> Google sends an email when somebody reports something or shares without an account. Two hours after it, run
+> Google Cloud sends an alert by email when somebody reports something or shares without an account. Two hours after it, run
 > `node review.mjs list --env production`, then `review` for what waits and `reports` for what was reported. Some faults
-> are silent (`../report-mail/README.md`, "What stays silent"), so how often to look without an email is the owner's
-> decision.
+> are silent (`../report-mail/README.md`, "What stays silent"), so how often to look without an alert is the
+> owner's decision.
 
 Write the owner's decision into the last sentence. The first lines of this file and the places in `../AGENTS.md` and
 `AGENTS.md` which say "not switched on" change too, and the design (`sync/sharing-moderation.md` 6 and 9) gets a proposal.
@@ -205,4 +216,7 @@ Delete the triggers as in step 6. In a new shell set the variables of step 1 aga
     gcloud projects remove-iam-policy-binding "$PROJECT" --member="serviceAccount:$BUILDS" --role=roles/run.builder --condition=None
     for account in "$RUNS" "$BRINGS" "$BUILDS"; do gcloud iam service-accounts delete "$account" --project="$PROJECT"; done
 
-First put "Twice a week" back into `../review/README.md`.
+The container image in Artifact Registry (repository `cloud-run-source-deploy`) and the uploaded source in Cloud Storage
+stay behind and can be deleted.
+
+First put "Every two weeks" back into `../review/README.md`.
