@@ -1,0 +1,7 @@
+# What `gcloud run deploy --source=report-mail` does not upload.
+.gcloudignore
+node_modules/
+test/
+*.md
+alert.json
+triggers.txt

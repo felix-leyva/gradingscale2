@@ -9,6 +9,8 @@ person is banned. It uses the Admin SDK, so it runs on your own computer with a 
 Reports reach nobody by themselves. Run `node review.mjs list --env production` **every two weeks** (set a calendar reminder), then
 `review` for what waits and `reports` for what was reported.
 
+An email for new reports and waiting shares is prepared in `../report-mail` and **not switched on**.
+
 A notice by email does **not** wait for this routine: confirm its receipt and decide **without undue delay**
 ("Notices and statements of reasons" below). A suspected threat to someone's life or safety goes to the police **at
 once** (same section).
