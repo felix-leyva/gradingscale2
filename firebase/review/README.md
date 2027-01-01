@@ -195,7 +195,7 @@ gradingscaleapp@gmail.com. The texts are in `templates/`, in `en`, `de` and `es`
 
 - "We decided this …": check that this sentence is true before you send. Any report on file sets it to "after a report
   we received about your sharing", also when you decided for another reason.
-- `[ADDRESS OF THE RULES PAGE]`: the page with the sharing rules comes with #467. Until then delete that line.
+- The templates link the page with the sharing rules, which is online only once the web app is published with accounts; until then delete that line from the email.
 - The language follows the country of the share. For another language take the text from `templates/` and fill in the
   `{…}` yourself.
 - "no address": an anonymous sign-in or a deleted account. There is nobody to write to.

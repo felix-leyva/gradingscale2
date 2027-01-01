@@ -1330,6 +1330,8 @@
     <string name="rules_cancel">Cancel</string>
     <string name="rules_close">Close</string>
     <string name="rules_not_saved">This could not be saved. Try again.</string>
+    <!-- Links to the web page with the sharing terms (#467); not "rules_", which are the accepted text -->
+    <string name="sharing_terms_link">How we check, and how to complain</string>
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
@@ -1368,6 +1370,7 @@
     <string name="report_person_about_unnamed">The person who shared “%1$s”</string>
     <string name="report_person_reason_person">Shares names of students or other people</string>
     <string name="report_person_reason_offensive">Shares offensive things or spam</string>
+    <string name="report_terms_link">Report illegal content by email</string>
     <!-- Hide a shared item, block who shared it, and the list of both (#298) -->
     <string name="moderation_action">Report or block</string>
     <string name="moderation_hide_scale">Hide this grade scale</string>
