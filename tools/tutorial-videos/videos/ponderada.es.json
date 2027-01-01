@@ -201,8 +201,26 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Toca el engranaje. En Configuración, elige Punto medio en vez del más bajo o el más alto, y en Redondeo, 1 decimal. Se usa la próxima vez que elijas una nota.",
-   "steps": [],
-   "screen": "Open Settings, choose Middle and 1 decimal, close"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Configuración"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Punto medio"
+    },
+    {
+     "cue": 0.75,
+     "tap": "1 decimal"
+    },
+    {
+     "cue": 0.97,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "15",
@@ -216,8 +234,28 @@
    "who": "amigo",
    "style": "calm",
    "text": "Entonces edita esa parte y toca 100 %. Si no entregó nada, toca 0 %. Y si fue otra cosa, escribe el porcentaje exacto.",
-   "steps": [],
-   "screen": "Edit the homework part, tap the 100 % button, save"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Editar nota"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Poner 100%"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Poner 0%"
+    },
+    {
+     "cue": 0.65,
+     "tap": "Poner 100%"
+    },
+    {
+     "cue": 0.9,
+     "tap": "GUARDAR"
+    }
+   ]
   },
   {
    "id": "17",

@@ -23,6 +23,11 @@ GERMAN_SCALES = {
 }
 
 
+# the first-run help of every screen counts as seen, or it would cover the app (CoachMarkScreen)
+COACH_MARKS = ["GradeScaleList", "GradeScaleCalculator", "WeightedGradeCalculator", "Evaluations", "Rubrics",
+               "Classes", "Import"]
+
+
 def seed(database, preferences, language, scales):
     """`scales` are keys of SCALES; the first one is selected when the app starts."""
     db = sqlite3.connect(database)
@@ -35,6 +40,8 @@ def seed(database, preferences, language, scales):
                    (scale_id, SCALE_NAMES[language][key], 10.0, position))
         db.executemany("INSERT INTO grade (uuid, named_grade, percentage, scale_id, sort_key) VALUES (?,?,?,?,?)",
                        [(f"{scale_id}-{i}", grade, share, scale_id, i) for i, (grade, share) in enumerate((GERMAN_SCALES if language == "de" else SCALES)[key])])
+    # the example rubric of a new installation uses one of the scales deleted above
+    db.execute("UPDATE rubric SET grade_scale_id = ?", (f"demo-{scales[0]}",))
     db.commit()
     db.close()
-    preferences.write_text(json.dumps({"lastSelectedGradeScaleId": f"demo-{scales[0]}"}))
+    preferences.write_text(json.dumps({"lastSelectedGradeScaleId": f"demo-{scales[0]}", "seenCoachMarks": COACH_MARKS}))

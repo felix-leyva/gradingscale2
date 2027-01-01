@@ -11,7 +11,7 @@ Regenerates the two-voice tutorial videos from a JSON script. Not a Gradle modul
   subtitled), `text`, `subtitle` (optional, where the written form differs from the spoken one), `steps`.
 - A step has `cue` (fraction of the line at which it runs) and one of `tap` (exact visible text or content description,
   `dy` pixels below it, `again` to reuse where the same label was last found), `select` (select all the text of the
-  field, so the next `type` replaces it), `type`, or `keys` (adb key names).
+  field, so the next `type` replaces it), `type`, `swipe` (x1, y1, x2, y2, to scroll), `wait` (a text that has to show before going on), or `keys` (adb key names).
 
 ## How it works
 `tts.py` speaks the lines (cached by text and voice) → `record.py` records while running each step at its cue, looking

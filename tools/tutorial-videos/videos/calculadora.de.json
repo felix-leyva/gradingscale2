@@ -168,8 +168,12 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Tippe auf das Zahnrad. In den Einstellungen wählst du niedrigster Prozentwert, Mitte oder höchster Prozentwert.",
-   "steps": [],
-   "screen": "Open Settings, show the three options of 'When I choose a grade'"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Einstellungen"
+    }
+   ]
   },
   {
    "id": "17",
@@ -183,8 +187,14 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Gleich dort, unter Rundung: Ganzzahlig, 1 Dezimale oder 2 Dezimalen.",
-   "steps": [],
-   "screen": "Show the Rounding section, then close Settings"
+   "steps": [
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "19",

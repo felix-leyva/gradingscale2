@@ -9,7 +9,7 @@ import ui
 
 PACKAGE = os.environ.get("APP_PACKAGE", "de.felixlf.gradingscale")
 REPOSITORY = pathlib.Path(__file__).resolve().parents[2]
-APK = REPOSITORY / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"
+APK = pathlib.Path(os.environ.get("APP_APK", REPOSITORY / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"))
 
 
 def require_video_emulator():

@@ -19,8 +19,28 @@
    "who": "amigo",
    "style": "cheerful, helpful",
    "text": "Use a rubric. There's already an example, Oral presentation, and there are more in Import, under Rubrics.",
-   "steps": [],
-   "screen": "Show the preinstalled rubric and the example rubrics in Import > Rubrics"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Rubrics & Classes"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Rubrics"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Import"
+    },
+    {
+     "cue": 0.85,
+     "tap": "Rubrics"
+    },
+    {
+     "cue": 0.9,
+     "wait": "Argumentative text"
+    }
+   ]
   },
   {
    "id": "03",
@@ -34,8 +54,29 @@
    "who": "amigo",
    "style": "calm",
    "text": "It's yours: change criteria, weights and texts.",
-   "steps": [],
-   "screen": "Open the rubric editor, show criteria and weights"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Rubrics & Classes"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Oral presentation"
+    },
+    {
+     "cue": 0.2,
+     "wait": "Content and accuracy"
+    },
+    {
+     "cue": 0.6,
+     "swipe": [
+      540,
+      1700,
+      540,
+      700
+     ]
+    }
+   ]
   },
   {
    "id": "05",
@@ -49,62 +90,262 @@
    "who": "amigo",
    "style": "explaining",
    "text": "In Classes, create a class and type the names or paste the list. If you prefer, just use initials.",
-   "steps": [],
-   "screen": "Create class 3.º B (en: 9B, de: 9b) with a few invented students, first one Ana"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Classes"
+    },
+    {
+     "cue": 0.1,
+     "tap": "New class"
+    },
+    {
+     "cue": 0.25,
+     "tap": "e.g. 10b or Spanish club"
+    },
+    {
+     "cue": 0.25,
+     "type": "9B"
+    },
+    {
+     "cue": 0.35,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.4,
+     "tap": "Create class"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Add a student"
+    },
+    {
+     "cue": 0.7,
+     "type": "Ana"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Ben"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Clara"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "David"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.95,
+     "tap": "Back to classes"
+    }
+   ]
   },
   {
    "id": "07",
    "who": "amigo",
    "style": "explaining",
    "text": "Now, in Evaluations, tap New evaluation and choose the rubric and the class.",
-   "steps": [],
-   "screen": "New evaluation, choose rubric and class"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Evaluations"
+    },
+    {
+     "cue": 0.15,
+     "tap": "New evaluation"
+    },
+    {
+     "cue": 0.25,
+     "tap": "e.g. Spanish oral exam"
+    },
+    {
+     "cue": 0.25,
+     "type": "Presentations"
+    },
+    {
+     "cue": 0.35,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.45,
+     "tap": "Choose a rubric"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Oral presentation"
+    },
+    {
+     "cue": 0.75,
+     "tap": "9B"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Start grading"
+    }
+   ]
   },
   {
    "id": "08",
    "who": "maestra",
    "style": "focused",
    "text": "I start with Ana. I tap a level for each criterion...",
-   "steps": [],
-   "screen": "Grade Ana, one level per criterion"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Grade Content and accuracy: not graded yet"
+    },
+    {
+     "cue": 0.2,
+     "tap": "Excellent · 85–100%"
+    },
+    {
+     "cue": 0.32,
+     "tap": "Good · 65–84%"
+    },
+    {
+     "cue": 0.44,
+     "tap": "Excellent · 85–100%"
+    },
+    {
+     "cue": 0.56,
+     "tap": "Good · 65–84%"
+    },
+    {
+     "cue": 0.6799999999999999,
+     "tap": "Excellent · 85–100%"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Good · 65–84%"
+    }
+   ]
   },
   {
    "id": "09",
    "who": "amigo",
    "style": "explaining",
    "text": "And below you already see the percentage and the grade. With See calculation you can explain where it comes from.",
-   "steps": [],
-   "screen": "Open See calculation"
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "See calculation"
+    }
+   ]
   },
   {
    "id": "10",
    "who": "maestra",
    "style": "curious",
    "text": "Can I see it without decimals?",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.3,
+     "tap": "Back to Presentations"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Back to evaluations"
+    }
+   ]
   },
   {
    "id": "11",
    "who": "amigo",
    "style": "helpful",
    "text": "Yes. In Settings, under Rounding, choose Whole, 1 decimal or 2 decimals.",
-   "steps": [],
-   "screen": "Show Rounding"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Settings"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Whole"
+    }
+   ]
   },
   {
    "id": "12",
    "who": "maestra",
    "style": "worried",
    "text": "And in the end do I have to copy the grades by hand?",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.3,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "13",
    "who": "amigo",
    "style": "cheerful",
    "text": "No. Export grades gives you an Excel file or a table to paste into Word.",
-   "steps": [],
-   "screen": "Open Export grades"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Classes"
+    },
+    {
+     "cue": 0.15,
+     "tap": "9B"
+    },
+    {
+     "cue": 0.3,
+     "tap": "More actions for 9B"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Export grades"
+    },
+    {
+     "cue": 0.65,
+     "tap": "Continue"
+    }
+   ]
   },
   {
    "id": "14",

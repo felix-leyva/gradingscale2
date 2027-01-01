@@ -201,8 +201,26 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Tippe auf das Zahnrad. Wähle in den Einstellungen Mitte statt den niedrigsten oder höchsten Wert, und unter Rundung 1 Dezimale. Das gilt, wenn du das nächste Mal eine Note wählst.",
-   "steps": [],
-   "screen": "Open Settings, choose Middle and 1 decimal, close"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Einstellungen"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Mitte"
+    },
+    {
+     "cue": 0.75,
+     "tap": "1 Dezimale"
+    },
+    {
+     "cue": 0.97,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "15",
@@ -216,8 +234,28 @@
    "who": "amigo",
    "style": "calm",
    "text": "Dann bearbeite diesen Teil und tippe auf 100 %. Wurde nichts abgegeben, tippe auf 0 %. Und sonst gib den genauen Prozentwert ein.",
-   "steps": [],
-   "screen": "Edit the homework part, tap the 100 % button, save"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Note bearbeiten"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Auf 100% setzen"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Auf 0% setzen"
+    },
+    {
+     "cue": 0.65,
+     "tap": "Auf 100% setzen"
+    },
+    {
+     "cue": 0.9,
+     "tap": "SPEICHERN"
+    }
+   ]
   },
   {
    "id": "17",

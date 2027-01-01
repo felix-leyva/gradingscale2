@@ -168,8 +168,12 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Tap the gear. In Settings you choose lowest percentage, middle or highest percentage.",
-   "steps": [],
-   "screen": "Open Settings, show the three options of 'When I choose a grade'"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Settings"
+    }
+   ]
   },
   {
    "id": "17",
@@ -183,8 +187,14 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Right there, under Rounding: Whole, 1 decimal or 2 decimals.",
-   "steps": [],
-   "screen": "Show the Rounding section, then close Settings"
+   "steps": [
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "19",

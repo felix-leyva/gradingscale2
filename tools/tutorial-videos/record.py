@@ -39,6 +39,11 @@ def perform(step, point, selected):
         for character in step["type"]:  # one by one: fast input can arrive reordered
             ui.adb("shell", "input", "text", "%s" if character == " " else character)
             time.sleep(0.15)
+    elif "wait" in step:
+        ui.find(step["wait"], tries=30)  # something that loads: the next line must not start before it shows
+        time.sleep(1.5)
+    elif "swipe" in step:
+        ui.adb("shell", "input", "swipe", *map(str, step["swipe"]), "600")  # slow enough to follow
     else:
         ui.adb("shell", "input", "keyevent", *step["keys"])
     return None

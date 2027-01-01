@@ -168,8 +168,12 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Toca el engranaje. En Configuración eliges porcentaje más bajo, punto medio o más alto.",
-   "steps": [],
-   "screen": "Open Settings, show the three options of 'When I choose a grade'"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Configuración"
+    }
+   ]
   },
   {
    "id": "17",
@@ -183,8 +187,14 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Ahí mismo, en Redondeo: Enteros, 1 decimal o 2 decimales.",
-   "steps": [],
-   "screen": "Show the Rounding section, then close Settings"
+   "steps": [
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "19",

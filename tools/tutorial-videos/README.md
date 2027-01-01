@@ -25,10 +25,17 @@ The result is in `~/gradingscale-tutorials/final/`, named after the video and th
 chosen by the owner; `D` is from Spain). German has no licensed female voice, so the teacher is a licensed English
 voice speaking German.
 
-There are four videos, each in `es`, `en` and `de` (`videos/NAME.LANGUAGE.json`): `calculadora` (the calculator),
-`escala` (creating and editing a school's scale), `exportar-tabla` (the points table for an exam) and `ponderada` (the
-weighted calculator). The German ones grade from 1 (best) to 6, as German schools do, with their own demo scales
-(`seed_demo.GERMAN_SCALES`).
+Each video comes in `es`, `en` and `de` (`videos/NAME.LANGUAGE.json`): `calculadora` (the calculator), `escala`
+(creating and editing a school's scale), `exportar-tabla` (the points table for an exam), `ponderada` (the weighted
+calculator), `configuracion` (the calculator settings) and `rubrica` (rubrics, classes, grading and export).
+`compartir` and `sincronizar` need accounts and have no screen steps yet. The German ones grade from 1 (best) to 6, as
+German schools do, with their own demo scales (`seed_demo.GERMAN_SCALES`).
+
+## The rubric video
+It shows the example rubrics under Import, which the app reads from the database. The emulator is offline, so follow
+the steps of the import video below (the same local server serves `firebase/catalogue/exampleRubrics.v1.json`) and make
+`videos/rubrica.LANGUAGE.json` instead. Being a development build, it says "Development" on every screen: for a video to
+publish, make `DevelopmentMark` return early while recording and never commit that.
 
 ## The import video
 The emulator is offline, so this video reads an invented catalogue from your computer. Do this in a checkout used only
@@ -40,5 +47,6 @@ for videos:
 4. Delete the copied manifest and unset the variables.
 
 ## Status
-The scripts are approved in Spanish; English and German are translations of them. Nothing is published yet. The import
+The scripts are approved in Spanish; English and German are translations of them. Nothing is published yet.
+`APP_APK` names another APK than the one in `androidApp/build`, to record with a build made earlier. The import
 video (`importar.es.json`) is the earlier short draft and exists only in Spanish.

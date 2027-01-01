@@ -201,8 +201,26 @@
    "who": "amigo",
    "style": "helpful",
    "text": "Tap the gear. In Settings, choose Middle instead of the lowest or the highest, and under Rounding, 1 decimal. It's used the next time you choose a grade.",
-   "steps": [],
-   "screen": "Open Settings, choose Middle and 1 decimal, close"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Settings"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Middle"
+    },
+    {
+     "cue": 0.75,
+     "tap": "1 decimal"
+    },
+    {
+     "cue": 0.97,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "15",
@@ -216,8 +234,28 @@
    "who": "amigo",
    "style": "calm",
    "text": "Then edit that part and tap 100 %. If nothing was handed in, tap 0 %. And if it was something else, type the exact percentage.",
-   "steps": [],
-   "screen": "Edit the homework part, tap the 100 % button, save"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Edit grade"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Set to 100%"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Set to 0%"
+    },
+    {
+     "cue": 0.65,
+     "tap": "Set to 100%"
+    },
+    {
+     "cue": 0.9,
+     "tap": "SAVE"
+    }
+   ]
   },
   {
    "id": "17",

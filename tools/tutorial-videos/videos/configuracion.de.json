@@ -1,11 +1,11 @@
 {
  "language": "de-DE",
  "scales": [
-  "letters",
-  "school"
+  "school",
+  "letters"
  ],
- "start": "Schlüssel",
- "other": "Rechner",
+ "start": "Rechner",
+ "other": "Schlüssel",
  "lines": [
   {
    "id": "01",
@@ -19,8 +19,12 @@
    "who": "amigo",
    "style": "cheerful, helpful",
    "text": "Das kannst du der App sagen. Tippe auf das Zahnrad und öffne die Einstellungen.",
-   "steps": [],
-   "screen": "Open Settings"
+   "steps": [
+    {
+     "cue": 0.6,
+     "tap": "Einstellungen"
+    }
+   ]
   },
   {
    "id": "03",
@@ -34,47 +38,120 @@
    "who": "amigo",
    "style": "explaining",
    "text": "Genau. Du hast niedrigster Prozentwert, Mitte und höchster Prozentwert. Wähle Mitte.",
-   "steps": [],
-   "screen": "Tap Middle"
+   "steps": [
+    {
+     "cue": 0.6,
+     "tap": "Mitte"
+    },
+    {
+     "cue": 0.85,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.98,
+     "tap": "Gesamtpunkte",
+     "dy": 75
+    },
+    {
+     "cue": 0.98,
+     "select": true
+    },
+    {
+     "cue": 0.98,
+     "type": "40"
+    }
+   ]
   },
   {
    "id": "05",
    "who": "maestra",
    "style": "surprised",
    "text": "Mal sehen im Rechner. Bei 40 Punkten wähle ich die 1 und es sind 37. Vorher waren es 34.",
-   "steps": [],
-   "screen": "Close Settings, Calculator, 40 total points, choose grade A"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.2,
+     "tap": "1"
+    }
+   ]
   },
   {
    "id": "06",
    "who": "amigo",
    "style": "explaining",
    "text": "Klar: Die 1 geht von 85 bis 100, und ihre Mitte ist 92,5. Das gilt für beide Rechner.",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.9,
+     "tap": "Gesamtpunkte",
+     "dy": 75
+    },
+    {
+     "cue": 0.9,
+     "select": true
+    },
+    {
+     "cue": 0.9,
+     "type": "45"
+    }
+   ]
   },
   {
    "id": "07",
    "who": "maestra",
    "style": "curious",
    "text": "Noch etwas. Ich bekomme Prozentwerte wie 68,89, und im Zeugnis schreibe ich nur ganze Zahlen.",
-   "steps": [],
-   "screen": "45 total points, 31 points"
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Punkte",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "31"
+    }
+   ]
   },
   {
    "id": "08",
    "who": "amigo",
    "style": "helpful",
    "text": "Im selben Fenster, unter Rundung, wählst du Ganzzahlig, 1 Dezimale oder 2 Dezimalen.",
-   "steps": [],
-   "screen": "Open Settings, show Rounding"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Einstellungen"
+    }
+   ]
   },
   {
    "id": "09",
    "who": "maestra",
    "style": "pleased",
    "text": "Ich wähle Ganzzahlig... und 31 von 45 Punkten sind jetzt 69 %.",
-   "steps": [],
-   "screen": "Tap Whole, close, show 69 %"
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Ganzzahlig"
+    },
+    {
+     "cue": 0.4,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "10",
