@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -124,8 +125,9 @@ fun AppModalBottomSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun rememberOpenSheetState(): SheetState {
-    val density = LocalDensity.current
-    return remember(density) {
+    // No key: a new state after a change of density would open a closing sheet again. Material keeps its own state too.
+    val density by rememberUpdatedState(LocalDensity.current)
+    return remember {
         SheetState(
             skipPartiallyExpanded = true,
             positionalThreshold = { with(density) { POSITIONAL_THRESHOLD.toPx() } },

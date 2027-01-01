@@ -23,7 +23,8 @@ internal fun rememberTakesOver(): Boolean {
     val takesOver = rememberSaveable { takeover != null }
     if (takesOver) {
         LaunchedEffect(Unit) {
-            // The first frame only starts to draw the new window; at the second it is on screen.
+            // The first frame only starts to draw the new window; at the second Android shows it. Elsewhere a dialog still
+            // fades in then, but over the old one's place with about the same dimming.
             withFrameNanos {}
             withFrameNanos {}
             takeover?.invoke()

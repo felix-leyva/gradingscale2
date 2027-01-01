@@ -33,8 +33,7 @@ import kotlin.time.Duration
  * running call survives a change of tab or window size. [leaveScreens] (before the data is removed) and
  * [closeScreens] (before the first sync) return when no screen can write any more.
  * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed.
- * The settings lead to the account and stay
- * until the window that replaces them is on screen ([onCloseSettings]).
+ * The settings lead to the account and stay until the window that replaces them is on screen ([onCloseSettings]).
  * While [isSettingsOpen], no window opens by itself over them.
  */
 @Composable
