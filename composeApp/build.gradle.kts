@@ -22,6 +22,7 @@ plugins {
     id(libs2.plugins.hot.reload.get().pluginId)
     id("production-only-releases")
     id("web-environment")
+    id("web-account-check")
 }
 
 version = libs2.versions.appVersion.get()
@@ -226,6 +227,7 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
         "../build-wasmjs.sh",
         "../build-wasmjs.main.kts",
         "../conveyor.conf",
+        "../docker/DEPLOYMENT.md",
         "../docker/Dockerfile",
         "../iosApp/Configuration",
         "../iosApp/copy-firebase-file.sh",

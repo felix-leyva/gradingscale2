@@ -437,7 +437,8 @@ The web application (WasmJS) is live and available at **[https://gradingscale2.w
 ./gradlew :composeApp:wasmJsBrowserRun
 
 # Build production distribution
-./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production
+# (needs GRADINGSCALE_SHARED_URL and the web config, see docker/DEPLOYMENT.md)
+./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production -Pgradingscale.accountFeatures=true
 
 # Deploy to Firebase Hosting
 firebase deploy --only hosting
