@@ -1565,8 +1565,8 @@
     <string name="mine_stop">Retirar</string>
     <string name="mine_stop_cd">Dejar de compartir “%1$s”</string>
     <string name="mine_stop_title">¿Dejar de compartir “%1$s”?</string>
-    <string name="mine_stop_body_scale">Desaparece de Importar. Los compañeros conservan las copias que ya importaron. Tu propia escala de notas queda como está.</string>
-    <string name="mine_stop_body_rubric">Desaparece de Importar. Los compañeros conservan las copias que ya importaron. Tu propia rúbrica queda como está.</string>
+    <string name="mine_stop_body_scale">Desaparece de Importar. Quienes ya la importaron conservan su copia. Tu propia escala de notas queda como está.</string>
+    <string name="mine_stop_body_rubric">Desaparece de Importar. Quienes ya la importaron conservan su copia. Tu propia rúbrica queda como está.</string>
     <string name="mine_stop_confirm">Dejar de compartir</string>
     <string name="mine_stopping">Retirando…</string>
     <string name="mine_stop_failed">No se pudo dejar de compartir. Inténtalo más tarde.</string>

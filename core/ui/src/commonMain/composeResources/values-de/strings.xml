@@ -1565,8 +1565,8 @@
     <string name="mine_stop">Beenden</string>
     <string name="mine_stop_cd">Teilen von „%1$s“ beenden</string>
     <string name="mine_stop_title">Teilen von „%1$s“ beenden?</string>
-    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
-    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigenes Raster bleibt, wie es ist.</string>
+    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Wer ihn schon importiert hat, behält seine Kopie. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
+    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Wer es schon importiert hat, behält seine Kopie. Ihr eigenes Raster bleibt, wie es ist.</string>
     <string name="mine_stop_confirm">Teilen beenden</string>
     <string name="mine_stopping">Wird beendet…</string>
     <string name="mine_stop_failed">Das Teilen konnte nicht beendet werden. Versuchen Sie es später erneut.</string>
