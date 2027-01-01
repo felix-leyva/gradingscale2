@@ -12,11 +12,26 @@ This guide explains how to deploy the GradingScale WasmJS app to your Ubuntu ser
 - Ubuntu server with Docker and Docker Compose installed
 - Nginx Proxy Manager configured
 - Domain name (optional)
-- Firebase project (optional, for the online catalogue and sign-in)
+- Firebase project (for the online catalogue and accounts)
 
 ## Deployment Steps
 
-### 1. Build the WasmJS Application
+### 1. Configure Firebase
+
+The build has accounts, sync and sharing (`-Pgradingscale.accountFeatures=true`), so it needs both of these **before** it starts and is refused without them (`verifyWebAccounts`):
+
+1. The web config, in the folder from which Gradle puts it into the build (a file added to the result later does not count):
+   ```bash
+   cp composeApp/src/jsMain/resources/firebase-config.js.template composeApp/src/wasmJsMain/resources/firebase-config.js
+   ```
+   Fill in the web config of the Firebase project that holds the accounts, `gradingscale-9380c`, and the `googleClientId` (see "Sign-in of the desktop and the Android app" below). The older project `gradingscale2` only hosts the web app: with its config nobody could sign in to their account.
+2. The environment variable `GRADINGSCALE_SHARED_URL`, the address of the EU database. Set it for this command only, never in `local.properties` (root `AGENTS.md`). `GRADINGSCALE_BASE_URL`, the catalogue, comes from `local.properties` or a variable as before.
+
+**Important**: Never commit `firebase-config.js` to version control!
+
+A `firebase-config.js` copied from an earlier template calls `firebase.analytics()`: delete that line, or the script stops there.
+
+### 2. Build the WasmJS Application
 
 On your development machine:
 
@@ -27,7 +42,7 @@ On your development machine:
 
 This script simply runs:
 ```bash
-./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production
+./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production -Pgradingscale.accountFeatures=true
 ```
 
 The build will:
@@ -38,21 +53,6 @@ The build will:
 Without `-Pgradingscale.env=production` Gradle refuses the build (#374). `environment.txt` in the result names its environment, and the Docker image is only built from a production one. A `wasmjs-app` folder made before that file existed is refused too: build it again.
 
 **Reference:** [Kotlin WasmJS Documentation](https://kotlinlang.org/docs/wasm-get-started.html#generate-artifacts)
-
-### 2. Configure Firebase (Optional)
-
-If you want the online catalogue and sign-in, which come from Firebase (the page loads no Google Analytics):
-
-1. Copy the Firebase config template:
-   ```bash
-   cp composeApp/src/jsMain/resources/firebase-config.js.template docker/wasmjs-app/firebase-config.js
-   ```
-
-2. Edit `docker/wasmjs-app/firebase-config.js` with your Firebase project settings
-
-3. **Important**: Never commit `firebase-config.js` to version control!
-
-A `firebase-config.js` copied from an earlier template calls `firebase.analytics()`: delete that line, or the script stops there.
 
 ### 3. Transfer Files to Server
 
@@ -109,6 +109,36 @@ http://your-server-ip:8082
 > Data that users saved through an `http` address stays in their browser under that address and does **not** move to the `https` address by itself.
 > Nothing is deleted: the previous version, served at that address again, would still show it.
 
+## Firebase Hosting (`gradingscale2.web.app`)
+
+The public web app is not served by Docker. Build it with the command of step 2 and publish `composeApp/build/dist/wasmJs/productionExecutable/` from a folder with your own `firebase.json` (it is not in this repository):
+
+```bash
+firebase deploy --only hosting --project gradingscale2
+```
+
+The site belongs to the project `gradingscale2`, while the `firebase-config.js` in it must be that of `gradingscale-9380c` (step 1).
+
+Firebase Hosting does not read `nginx.conf`. The sign-in page of the desktop app is asked for as `/desktop-signin`, so `firebase.json` needs that line, before one which sends every address to `/index.html`:
+
+```json
+"rewrites": [
+  { "source": "/desktop-signin", "destination": "/desktop-signin.html" },
+  { "source": "**", "destination": "/index.html" }
+]
+```
+
+After publishing, open each of these and check that it shows its own page and not the app:
+- `/google-return.html`
+- `/desktop-signin`
+- `/delete-account.html`
+- `/sharing-terms.html`
+- `/student-data-terms.html`
+
+Publish the web app before an Android or desktop build with accounts: both sign in through its pages.
+
+From the first release with accounts on, always build the public site with `-Pgradingscale.accountFeatures=true`. Without it nothing refuses the build, and publishing it would take away `/google-return.html`, through which the Android app signs in, and the deletion page that Play links to.
+
 ## Updating the Application
 
 To update the app with new changes:
@@ -158,7 +188,7 @@ nginx looks up `gradingscale-9380c.firebaseapp.com` when it starts, so the conta
 
 ## Sign-in of the desktop and the Android app (`/desktop-signin`, `/google-return.html`)
 
-The desktop app signs in with Google on a page of this site, which hands the sign-in back to the app on the teacher's computer. The page is part of the web build only with `-Pgradingscale.accountFeatures=true`; without it `/desktop-signin` is a 404. Do not use that property for a release (#225).
+The desktop app signs in with Google on a page of this site, which hands the sign-in back to the app on the teacher's computer. The page is part of the web build only with `-Pgradingscale.accountFeatures=true`, which the release commands of the web and Android pass (#225); without it `/desktop-signin` is a 404. The desktop app itself is still released without accounts (#161).
 
 - The page reads `firebase-config.js`, which must be there. It asks Google itself, for the email address only, and does not use `/__/auth/`. This is also what the web app's own Google sign-in needs:
   1. `googleClientId` in `firebase-config.js`: the client id of Google's OAuth web client. Without it the page says "Sign-in is not set up on this website." and the web app has no Google button.

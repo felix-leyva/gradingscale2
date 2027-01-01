@@ -32,6 +32,8 @@ jobs:
       SENTRY_PROJECT_NAME: ${{ secrets.SENTRY_PROJECT_NAME }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       GRADINGSCALE_BASE_URL: ${{ secrets.GRADINGSCALE_BASE_URL }}
+      GRADINGSCALE_SHARED_URL: ${{ secrets.GRADINGSCALE_SHARED_URL }}
+      GRADINGSCALE_WEB_APP_URL: ${{ secrets.GRADINGSCALE_WEB_APP_URL }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -53,6 +55,8 @@ jobs:
             ANDROID_KEY_ALIAS \
             ANDROID_KEY_PASSWORD \
             GRADINGSCALE_BASE_URL \
+            GRADINGSCALE_SHARED_URL \
+            GRADINGSCALE_WEB_APP_URL \
             GOOGLE_SERVICES \
             SENTRY_DSN; do
             if [ -z "${!name}" ]; then
@@ -100,9 +104,10 @@ jobs:
           INPUT_UPLOAD_SENTRY: ${{ inputs.upload_sentry_mapping }}
         run: |
           if [ "$INPUT_PUBLISH" = "true" ]; then
-            ./gradlew clean :androidApp:publishReleaseBundle -Pgradingscale.env=production -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
+            ./gradlew clean :androidApp:publishReleaseBundle -Pgradingscale.env=production -Pgradingscale.accountFeatures=true -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
           else
-            ./gradlew clean :androidApp:bundleRelease -Pgradingscale.env=production -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
+            # publishReleaseBundle checks by itself; this bundle can still be uploaded by hand.
+            ./gradlew clean :androidApp:verifyPublication :androidApp:bundleRelease -Pgradingscale.env=production -Pgradingscale.accountFeatures=true -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
           fi
 
       - name: Back up signed AAB

@@ -29,4 +29,7 @@ tasks.test {
     val databaseAddresses = layout.projectDirectory.file("../firebase/database-addresses.json").asFile
     inputs.file(databaseAddresses).withPropertyName("databaseAddresses").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("gradingscale.databaseAddresses", databaseAddresses.path)
+    // WebAccountProblemsTest must not take the unfilled template for a real one.
+    inputs.file("../composeApp/src/jsMain/resources/firebase-config.js.template")
+        .withPropertyName("firebaseConfigTemplate").withPathSensitivity(PathSensitivity.NONE)
 }

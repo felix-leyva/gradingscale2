@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 /** Whatever hands out the app says that it is production, as nothing else makes a build one (#374). */
 class EnvironmentFilesTest {
     private val production = "-Pgradingscale.env=production"
+    private val accounts = "-Pgradingscale.accountFeatures=true"
     private val releaseTask = Regex(":(publishReleaseBundle|bundleRelease|wasmJsBrowserDistribution|printConveyorConfig)\\b")
 
     @Test
@@ -16,21 +17,52 @@ class EnvironmentFilesTest {
             ".github/workflows/android-release.yml" to 2,
             "androidApp/RELEASING.md" to 3,
             "build-wasmjs.sh" to 1,
+            "docker/DEPLOYMENT.md" to 1,
             "conveyor.conf" to 1,
         )
 
         expectedCommands.forEach { (path, count) ->
-            val commands = lines(path).filter { "./gradlew" in it && releaseTask.containsMatchIn(it) }
+            val commands = releaseCommands(path)
             assertEquals(count, commands.size, path)
             commands.forEach { assertTrue(production in it, "$path: $it") }
         }
     }
 
+    /** The switch is off unless a command says so (#225). Windows and macOS cannot keep an account's keys yet (#161). */
+    @Test
+    fun `Android and the web are released with accounts and the desktop without`() {
+        listOf(".github/workflows/android-release.yml", "androidApp/RELEASING.md", "build-wasmjs.sh", "docker/DEPLOYMENT.md")
+            .flatMap(::releaseCommands)
+            .forEach { assertTrue(accounts in it, it) }
+        assertTrue("\"$accounts\"" in webDeployCommand)
+        assertTrue("accountFeatures" !in text("conveyor.conf"))
+    }
+
+    /** `publishReleaseBundle` depends on the check, a bundle does not, and somebody may upload it by hand. */
+    @Test
+    fun `a bundle for Play is checked`() {
+        val bundles = listOf(".github/workflows/android-release.yml", "androidApp/RELEASING.md")
+            .flatMap(::releaseCommands).filter { ":androidApp:bundleRelease" in it }
+
+        assertEquals(2, bundles.size)
+        bundles.forEach { assertTrue(":androidApp:verifyPublication " in it, it) }
+    }
+
+    @Test
+    fun `the Android workflow hands over the addresses of the accounts and asks for them`() {
+        val workflow = text(".github/workflows/android-release.yml")
+        val jobVariables = workflow.substringAfter("\n    env:\n").substringBefore("\n    steps:").lines().map { it.trim() }
+        val required = workflow.substringAfter("for name in \\").substringBefore("; do").split("\\").map { it.trim() }
+
+        listOf("GRADINGSCALE_SHARED_URL", "GRADINGSCALE_WEB_APP_URL").forEach { name ->
+            assertTrue("$name: \${{ secrets.$name }}" in jobVariables, name)
+            assertTrue(name in required, name)
+        }
+    }
+
     @Test
     fun `the script that deploys the web app builds production`() {
-        val command = text("build-wasmjs.main.kts").substringAfter("gradleCommand = ProcessBuilder(").substringBefore(")")
-
-        assertTrue("wasmJsBrowserDistribution" in command && "\"$production\"" in command)
+        assertTrue("wasmJsBrowserDistribution" in webDeployCommand && "\"$production\"" in webDeployCommand)
     }
 
     @Test
@@ -83,6 +115,12 @@ class EnvironmentFilesTest {
         // As a resource the production file would be in every build.
         assertTrue("GoogleService-Info.plist in Resources" !in project)
     }
+
+    private val webDeployCommand
+        get() = text("build-wasmjs.main.kts").substringAfter("gradleCommand = ProcessBuilder(").substringBefore(")")
+
+    private fun releaseCommands(path: String) =
+        lines(path).filter { "./gradlew" in it && releaseTask.containsMatchIn(it) }
 
     private val project get() = text("iosApp/iosApp.xcodeproj/project.pbxproj")
 

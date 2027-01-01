@@ -7,7 +7,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - `importerFeatureModule` (Koin): the only public symbol; binds `ImporterScreenEntry`. Everything else is `internal`.
 
 ## How it works
-- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): with the release switch off (#225) or without a server it is `PublicImportScreen`, with the old `ImportScreen` and the example rubrics as its two parts; else `SharedImportScreen`. Released apps have the switch off, so they show the old one.
+- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): with the release switch off (#225) or without a server it is `PublicImportScreen`, with the old `ImportScreen` and the example rubrics as its two parts; else `SharedImportScreen`. Releases without accounts (2.0, desktop, iOS) have the switch off, so they show the old one.
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.

@@ -57,6 +57,7 @@ class WasmBuilder : SuspendingCliktCommand() {
         "./gradlew",
         ":composeApp:wasmJsBrowserDistribution",
         "-Pgradingscale.env=production",
+        "-Pgradingscale.accountFeatures=true",
         "--no-daemon",
     ).redirectErrorStream(true)
 

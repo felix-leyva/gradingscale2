@@ -3,7 +3,7 @@
 # Build WasmJS distribution for deployment
 
 echo "Building WasmJS distribution..."
-./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production --no-daemon
+./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production -Pgradingscale.accountFeatures=true --no-daemon
 
 if [ $? -ne 0 ]; then
     echo "Build failed. Please check your Gradle configuration."

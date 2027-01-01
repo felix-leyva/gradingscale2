@@ -92,20 +92,16 @@ play {
     (localCredentials ?: envCredentialsFile)?.let { serviceAccountCredentials.set(it) }
 }
 
-// Version 2.0 goes to Play without accounts, sync and sharing (#225), and publishing must be signed with a base URL.
-val hasAccountFeatures = providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean()
-val missingReleaseSigning = resolvedSigning == null
-val missingBaseUrl = environmentValues().baseUrl.isEmpty()
-// `upload…Private…` are the tasks of internal app sharing.
-tasks.matching { it.name.startsWith("publish") || (it.name.startsWith("upload") && "Private" in it.name) }.configureEach {
-    val refused = hasAccountFeatures
-    val unsigned = missingReleaseSigning
-    val noBaseUrl = missingBaseUrl
-    doFirst {
-        require(!refused) { "Not published: this build has gradingscale.accountFeatures on" }
-        require(!unsigned) {
-            "Not published: release signing is not configured (set -Pgradingscale.signingFile, ANDROID_KEYSTORE_* env vars, or ~/.config/gradingscale2/release/signing.properties)"
-        }
-        require(!noBaseUrl) { "Not published: GRADINGSCALE_BASE_URL is not set in the environment or in local.properties" }
-    }
+// A task of its own, so that a bundle which is uploaded by hand can be checked too.
+val isReleaseSigned = resolvedSigning != null
+val verifyPublication = tasks.register<RefuseIncompleteReleaseTask>("verifyPublication") {
+    group = "verification"
+    description = "Refuses a release that is unsigned or lacks an address, with accounts also one without a part of them."
+    val published = libs.versions.androidApplicationId
+    problems.set(
+        publicationProblems(isReleaseSigned, environmentValues(), hasAccountFeatures(), googleServicesJson(published), published),
+    )
 }
+// `upload…Private…` are the tasks of internal app sharing.
+tasks.matching { it.name.startsWith("publish") || (it.name.startsWith("upload") && "Private" in it.name) }
+    .configureEach { dependsOn(verifyPublication) }
