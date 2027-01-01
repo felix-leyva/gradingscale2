@@ -50,6 +50,8 @@ fun AdaptiveModal(
 
 @Composable
 private fun DesktopDialog(onDismissRequest: () -> Unit, maxWidth: Dp, content: @Composable () -> Unit) {
+    // A dialog comes in as every dialog does; the window that it replaces only has to hear that it is there.
+    rememberTakesOver()
     if (maxWidth > AppSheetDefaults.DialogMaxWidth) {
         Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             DialogSurface(modifier = Modifier.padding(WIDE_DIALOG_WINDOW_MARGIN).widthIn(max = maxWidth), content = content)

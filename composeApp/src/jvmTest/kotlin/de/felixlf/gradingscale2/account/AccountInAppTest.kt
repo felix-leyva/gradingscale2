@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -120,6 +121,19 @@ class AccountInAppTest {
         onNodeWithText(EvaluationTestWorld.EVALUATION_NAME).assertExists()
         openSettings()
         onNodeWithText("Not signed in").assertExists()
+    }
+
+    /** The real panel draws nothing and hands on to the sign-in window, which is what closes the settings (#472). */
+    @Test
+    fun signedOut_theRowOfTheSettingsEndsOnTheSignInWindowAlone() = app.run {
+        service.session.value = AccountSession.SignedOut
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+
+        openAccount()
+
+        onAllNodes(isDialog()).assertCountEquals(1)
+        onNodeWithText("Account and sync").assertDoesNotExist()
+        onNodeWithText("Not now").assertExists()
     }
 
     @Test

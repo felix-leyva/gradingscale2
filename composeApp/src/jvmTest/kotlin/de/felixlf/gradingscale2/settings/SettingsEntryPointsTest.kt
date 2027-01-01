@@ -238,7 +238,10 @@ class SettingsEntryPointsTest {
         }
     }
 
-    /** One takes the place of the other: nothing that waits for the settings to close may open in between. */
+    /**
+     * One takes the place of the other: the settings stay until the panel is on screen (#472), and nothing that waits for
+     * them to close may open in between.
+     */
     @Test
     fun theRowLeadsToTheAccount_neverWithBothOpenOrNone() = listOf(phone, windows[1]).forEach { window ->
         val accounts = AccountProbes()
@@ -249,8 +252,11 @@ class SettingsEntryPointsTest {
 
             tapAccountRow()
 
-            assertEquals(0, openWindows(), "$window")
             onNodeWithTag(AccountProbes.PANEL).assertExists()
+            assertEquals(1, openWindows(), "$window")
+            runOnIdle { checkNotNull(accounts.takeOverOfPanel)() }
+            waitForIdle()
+            assertEquals(0, openWindows(), "$window")
             assertEquals(emptyList(), accounts.firstSyncAllowedEver.filter { it }, "$window")
         }
     }
