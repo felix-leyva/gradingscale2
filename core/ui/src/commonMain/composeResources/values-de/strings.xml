@@ -1543,6 +1543,7 @@
     <string name="rules_cancel">Abbrechen</string>
     <string name="rules_close">Schließen</string>
     <string name="rules_not_saved">Das konnte nicht gespeichert werden. Versuchen Sie es noch einmal.</string>
+    <string name="sharing_terms_link">Wie wir prüfen und wie Sie sich beschweren</string>
     <string name="share_snackbar_online">„%1$s“ ist online.</string>
     <string name="share_snackbar_review">„%1$s“ ist hochgeladen und wartet auf Prüfung.</string>
     <string name="share_snackbar_failed">„%1$s“ konnte nicht geteilt werden.</string>
@@ -1581,6 +1582,7 @@
     <string name="report_person_about_unnamed">Die Person, die „%1$s“ geteilt hat</string>
     <string name="report_person_reason_person">Teilt Namen von Schülern oder anderen Personen</string>
     <string name="report_person_reason_offensive">Teilt Beleidigendes oder Spam</string>
+    <string name="report_terms_link">Illegale Inhalte per E-Mail melden</string>
     <string name="moderation_action">Melden oder blockieren</string>
     <string name="moderation_hide_scale">Diesen Notenschlüssel ausblenden</string>
     <string name="moderation_hide_rubric">Dieses Raster ausblenden</string>

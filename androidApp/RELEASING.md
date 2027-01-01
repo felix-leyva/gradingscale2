@@ -18,7 +18,7 @@ It builds the release `.aab`, runs backup-exclusion and (once `#297` merges) rel
 
 ## Before the first release with accounts
 - The security rules are on the production EU database, and sync is switched on there (`firebase/AGENTS.md`).
-- The web app is published **with accounts** first ([DEPLOYMENT.md](../docker/DEPLOYMENT.md)): Google's answer comes back to the app through its `/google-return.html`, and Play links to its `/delete-account.html`.
+- The web app is published **with accounts** first ([DEPLOYMENT.md](../docker/DEPLOYMENT.md)): Google's answer comes back to the app through its `/google-return.html`, Play links to its `/delete-account.html`, and the sharing windows of the app to its `/sharing-terms.html`.
 - The secrets `GRADINGSCALE_SHARED_URL` and `GRADINGSCALE_WEB_APP_URL` are in the `play-internal` environment, and `GOOGLE_SERVICES` holds the web OAuth client.
 - In Play Console: the Data safety form, the address of the deletion page and a test account for the reviewer (`gradingscale2design`, `sync/account-release-privacy.md`, which also lists what the privacy policy needs).
 - On a computer that ran development builds: the rule on old data in the root `AGENTS.md`.

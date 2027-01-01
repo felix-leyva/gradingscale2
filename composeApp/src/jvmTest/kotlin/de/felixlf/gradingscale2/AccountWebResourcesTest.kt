@@ -25,6 +25,7 @@ class AccountWebResourcesTest {
         "google-signin-request.js",
         "page-texts.js",
         "delete-account.html",
+        "sharing-terms.html",
     )
 
     private fun has(page: String, folder: File) = folder.resolve(page).isFile
@@ -65,10 +66,34 @@ class AccountWebResourcesTest {
         assertTrue("\"${constant("APP_STATE")}\${" in attempt)
     }
 
+    /** The installed apps keep the address, so neither the file nor a part of the page may be renamed (#467). */
+    @Test
+    fun `the sharing windows lead to parts which their page has`() {
+        val link = File("../$SHARING_SOURCES/SharingTermsLink.kt").readText()
+        val part = File("../$SHARING_SOURCES/SharingTermsPart.kt").readText()
+        val address = link.valueOf("""SHARING_TERMS_URL = "([^"]*)"""")
+        val page = File("src/accountWebResources", address.substringAfterLast('/')).readText()
+        val anchors = Regex("""Res\.string\.\w+, "([^"]*)"\)""").findAll(part).map { it.groupValues[1] }.toList()
+        val languages = File("../core/ui/src/commonMain/composeResources").listFiles().orEmpty()
+            .map { it.resolve("strings.xml") }.filter(File::isFile)
+            .mapNotNull { Regex("""name="content_language">([^<]*)<""").find(it.readText())?.groupValues?.get(1) }
+
+        assertEquals("https://gradingscale2.web.app/sharing-terms.html", address)
+        assertEquals(listOf("", "report-"), anchors)
+        assertEquals(setOf("en", "de", "es"), languages.toSet())
+        anchors.forEach { anchor ->
+            languages.forEach { language -> assertTrue("id=\"$anchor$language\"" in page, "$anchor$language") }
+        }
+    }
+
     private fun String.valueOf(pattern: String): String = assertNotNull(Regex(pattern).find(this), pattern).groupValues[1]
 
     @Test
     fun `the pages are where the switch can leave them out`() {
         pages.forEach { page -> assertTrue(has(page, File("src/accountWebResources")), page) }
+    }
+
+    private companion object {
+        const val SHARING_SOURCES = "feature/sharing/impl/src/commonMain/kotlin/de/felixlf/gradingscale2/features/sharing"
     }
 }

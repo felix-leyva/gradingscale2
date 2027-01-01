@@ -132,6 +132,7 @@ After publishing, open each of these and check that it shows its own page and no
 - `/google-return.html`
 - `/desktop-signin`
 - `/delete-account.html`
+- `/sharing-terms.html`
 
 Publish the web app before an Android or desktop build with accounts: both sign in through its pages.
 

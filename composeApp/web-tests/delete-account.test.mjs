@@ -1,14 +1,11 @@
 // The page where people ask for the deletion of their account. It has no script, so it holds every language.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { appString } from './app-strings.mjs';
+import { all, sectionsOf, staticPage, tagsOf } from './static-page.mjs';
 
-const page = readFileSync(new URL('../src/accountWebResources/delete-account.html', import.meta.url), 'utf8');
-const sections = [...page.matchAll(/<section lang="(\w+)" id="(\w+)">([\s\S]*?)<\/section>/g)]
-    .map(([, lang, id, body]) => ({ lang, id, body }));
-const tagsOf = (body) => [...body.matchAll(/<(\w+)/g)].map((match) => match[1]);
-const all = (body, pattern) => [...body.matchAll(pattern)].map((match) => match[1]);
+const page = staticPage('delete-account.html');
+const sections = sectionsOf(page);
 
 test('English comes first, then German and Spanish, each linked at the top', () => {
     assert.deepEqual(sections.map((section) => [section.lang, section.id]), [['en', 'en'], ['de', 'de'], ['es', 'es']]);

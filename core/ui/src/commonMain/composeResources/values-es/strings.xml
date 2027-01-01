@@ -1543,6 +1543,7 @@
     <string name="rules_cancel">Cancelar</string>
     <string name="rules_close">Cerrar</string>
     <string name="rules_not_saved">No se ha podido guardar. Inténtalo de nuevo.</string>
+    <string name="sharing_terms_link">Cómo revisamos y cómo reclamar</string>
     <string name="share_snackbar_online">“%1$s” está en línea.</string>
     <string name="share_snackbar_review">“%1$s” se ha subido y está pendiente de revisión.</string>
     <string name="share_snackbar_failed">No se pudo compartir “%1$s”.</string>
@@ -1581,6 +1582,7 @@
     <string name="report_person_about_unnamed">La persona que compartió “%1$s”</string>
     <string name="report_person_reason_person">Comparte nombres de alumnos u otras personas</string>
     <string name="report_person_reason_offensive">Comparte cosas ofensivas o spam</string>
+    <string name="report_terms_link">Denunciar contenido ilegal por correo</string>
     <string name="moderation_action">Denunciar o bloquear</string>
     <string name="moderation_hide_scale">Ocultar esta escala de notas</string>
     <string name="moderation_hide_rubric">Ocultar esta rúbrica</string>
