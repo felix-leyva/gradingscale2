@@ -1,0 +1,10 @@
+Subject: Hemos recibido tu aviso
+
+Hola:
+
+Hemos recibido tu aviso del [fecha] sobre [elemento].
+[Solo si no pudimos encontrarlo: Todavía no lo hemos encontrado. Envíanos, por favor, su nombre, su país y, si aparece, el nombre que figura en «Compartido por».]
+
+Una persona lo revisará. Después te diremos qué hemos decidido y qué puedes hacer si no estás de acuerdo.
+
+GradingScale, gradingscaleapp@gmail.com

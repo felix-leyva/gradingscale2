@@ -1,0 +1,22 @@
+Subject: Hemos retirado lo que compartiste en GradingScale
+
+Hola:
+
+El {date} retiramos lo siguiente, que estaba compartido en GradingScale desde tu cuenta:
+{items}
+{effect} Esto se aplica en todas partes. No lo restablecemos por nuestra cuenta. Las copias que otras personas ya importaron siguen siendo suyas.
+
+Por qué: [qué parte incumple la norma]
+Lo decidimos {source}. La decisión la tomó una persona. No se usó ninguna herramienta automática para encontrarlo ni para decidir.
+
+En qué se basa: nuestras normas para compartir, que aceptaste antes de compartir [deja solo lo que corresponda]:
+- Comparte solo lo que hayas escrito tú o lo que tengas permiso para difundir.
+- Sin nombres ni datos de estudiantes u otras personas.
+- Sin insultos, odio, amenazas ni acoso. Nada sexual, violento o ilegal. Sin publicidad.
+- Para compartir debes tener al menos 18 años.
+Las normas: [DIRECCIÓN DE LA PÁGINA DE LAS NORMAS]
+[Solo si es ilegal: qué ley, y por qué.]
+
+Si crees que nos equivocamos, responde a este correo y dinos por qué. Lo revisaremos de nuevo y te contestaremos. Si nos equivocamos, te lo diremos y podrás compartirlo otra vez. También puedes acudir a los tribunales.
+{unconfirmed}
+GradingScale, gradingscaleapp@gmail.com

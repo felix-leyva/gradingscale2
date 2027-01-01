@@ -12,9 +12,13 @@ invariants themselves. `README.md` and
 | Path | Content |
 |---|---|
 | `account.mjs`, `accountData.mjs` | `copy` and `delete`: arguments and questions; what an account has and the steps of its deletion |
-| `review.mjs` | Arguments, confirmation, the five commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
+| `review.mjs` | Arguments, confirmation, the six commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
 | `peopleWalk.mjs` | The walk of one sharer code and the questions of a ban |
 | `earlierWalk.mjs` | The walk of the reports about shares which are gone or replaced |
+| `notice.mjs` | Before a removal or a ban: who gets a statement of reasons, and the statement (#468) |
+| `address.mjs` | The email address behind a uid, asked once per uid in a run |
+| `statement.mjs`, `templates/` | The language, the phrases and the emails in `en`, `de`, `es`. The script fills `{…}`, the owner `[…]`; `receipt.txt` and `decision.txt` are for the owner alone |
+| `find.mjs` | Finds a share by a text of its `meta`, for a notice by email (#467) |
 | `prompts.mjs` | Questions and writes which both walks need |
 | `stop.mjs` | `Stop`: a reason to end the run, printed as it is |
 | `environment.mjs` | `--env`, which database is development or production, and the list of test accounts |
@@ -64,6 +68,17 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   (`person`, `ReportReason`).
 - **A takedown removes `owners/{id}`**, the only path to the account of a handed-over share, so the walks offer the
   bans before it. Ask for each uid alone, with the places which name it: an owner can plant another teacher's uid.
+- **The address is looked up before a removal**, never after, and only on the way to one: `list`, skip and dismiss look nothing up.
+- **A notice never blocks a takedown** (`withoutThrowing`, `addressOf`). The sign-in lookup is the one call with a time limit of its
+  own instead of `answered()`, which would end the run. The question after the notice is the gate.
+- **The uid behind the code goes before the owner** as the recipient, when it has an address (`recipientOf`): an owner can plant
+  another teacher's uid, and a statement to them would tell a stranger about the share.
+- Addresses and statements go to the terminal only: no file, no database, no message of an error. A statement says nothing of who
+  reported or what the report said.
+- All three languages of a template say the same. Its rule sentences are those of `rules_*` in `core/ui` (`strings.xml`),
+  word for word: `statement.test.mjs` compares them.
+- `review.mjs` and `account.mjs` need both emulators or neither (`requireSameEmulators`): the Admin SDK would ask the real
+  sign-in service about an emulator's uids.
 - **The end of the input at a ban question ends the run** (`answersBan`). `isYes` counts it as no, and a takedown
   follows a declined ban.
 - **A takedown removes only the reports about a person which name the item's code.** Others are about an earlier
