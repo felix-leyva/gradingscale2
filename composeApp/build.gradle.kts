@@ -209,6 +209,9 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     ).withPropertyName("signInSources")
     // What AccountWebResourcesTest compares with the page which opens the Android app.
     inputs.files("../androidApp/src/main/AndroidManifest.xml", "../gradle/libs.versions.toml").withPropertyName("wayBackToTheApp")
+    // What AccountWebResourcesTest compares with the page of the sharing terms, besides the strings.
+    val sharingUi = "../feature/sharing/impl/src/commonMain/kotlin/de/felixlf/gradingscale2/features/sharing"
+    inputs.files("$sharingUi/SharingTermsLink.kt", "$sharingUi/SharingTermsPart.kt").withPropertyName("sharingTermsLink")
     // What DeclaredLocalesTest compares besides the string folders.
     inputs.files(
         "../androidApp/src/main/res/xml/locales_config.xml",
