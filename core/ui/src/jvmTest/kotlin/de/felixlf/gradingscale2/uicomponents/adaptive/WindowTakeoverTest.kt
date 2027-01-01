@@ -25,8 +25,9 @@ class WindowTakeoverTest {
 
     private fun ComposeUiTest.show(layout: AdaptiveLayout, replaces: Boolean) {
         mainClock.autoAdvance = false
+        val takeover: () -> Unit = { takeovers++ }
         setContent {
-            CompositionLocalProvider(LocalWindowTakeover provides { takeovers++; Unit }.takeIf { replaces }) {
+            CompositionLocalProvider(LocalWindowTakeover provides takeover.takeIf { replaces }) {
                 AdaptiveModal(layout = layout, onDismissRequest = {}) {
                     Spacer(modifier = Modifier.fillMaxWidth().height(200.dp).testTag(CONTENT))
                 }
