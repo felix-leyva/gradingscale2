@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AccountHostTest {
@@ -354,9 +355,12 @@ class AccountHostTest {
         assertEquals(true, account.isFirstSyncAllowed)
     }
 
-    /** The panel is open by the time the settings are not, so nothing that waits for them gets in between. */
+    /**
+     * The settings stay until the panel is on screen (#472), and the panel is open by then, so nothing that waits for the
+     * settings to close gets in between.
+     */
     @Test
-    fun theRow_closesTheSettingsAndOpensThePanel_withoutAMomentBetween() = runComposeUiTest {
+    fun theRow_opensThePanelAndThenClosesTheSettings_withoutAMomentBetween() = runComposeUiTest {
         start(switchedOn())
         isSettingsOpen = true
         waitForIdle()
@@ -365,12 +369,36 @@ class AccountHostTest {
 
         tap(AccountProbes.SETTINGS_ROW)
 
-        assertFalse(isSettingsOpen)
         assertOnlyWindow(AccountProbes.PANEL)
+        assertTrue(isSettingsOpen)
+        tap(AccountProbes.SETTINGS_ROW)
+        assertTrue(isSettingsOpen, "a second tap while the panel is on its way changes nothing")
+        runOnIdle { checkNotNull(account.takeOverOfPanel)() }
+        waitForIdle()
+        assertFalse(isSettingsOpen)
+        assertNull(account.takeOverOfPanel)
         assertFalse(true in account.firstSyncAllowedEver)
         // The question still waits, for the panel now.
         dismiss()
         assertOnlyWindow(AccountProbes.DELETE_WINDOW)
+    }
+
+    /** The panel hands over to another window before it drew anything, as for a teacher who is signed out. */
+    @Test
+    fun theSettingsStayWhileThePanelHandsOn_andCloseWhenNothingIsLeftToOpen() = runComposeUiTest {
+        start(switchedOn())
+        isSettingsOpen = true
+        waitForIdle()
+
+        tap(AccountProbes.SETTINGS_ROW)
+        runOnIdle { account.panel.onSignInAgain() }
+        waitForIdle()
+        assertOnlyWindow(AccountProbes.WINDOW)
+        assertTrue(isSettingsOpen)
+
+        dismiss()
+        assertOnlyWindow("none")
+        assertFalse(isSettingsOpen)
     }
 
     @Test
