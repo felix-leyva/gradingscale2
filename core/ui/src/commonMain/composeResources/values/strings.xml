@@ -1347,8 +1347,8 @@
     <string name="mine_stop">Stop</string>
     <string name="mine_stop_cd">Stop sharing “%1$s”</string>
     <string name="mine_stop_title">Stop sharing “%1$s”?</string>
-    <string name="mine_stop_body_scale">It disappears from Import. Colleagues keep the copies they already imported. Your own grade scale stays as it is.</string>
-    <string name="mine_stop_body_rubric">It disappears from Import. Colleagues keep the copies they already imported. Your own rubric stays as it is.</string>
+    <string name="mine_stop_body_scale">It disappears from Import. Those who already imported it keep their copies. Your own grade scale stays as it is.</string>
+    <string name="mine_stop_body_rubric">It disappears from Import. Those who already imported it keep their copies. Your own rubric stays as it is.</string>
     <string name="mine_stop_confirm">Stop sharing</string>
     <string name="mine_stopping">Stopping…</string>
     <string name="mine_stop_failed">Could not stop sharing. Try again later.</string>
