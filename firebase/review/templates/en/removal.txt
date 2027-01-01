@@ -1,0 +1,22 @@
+Subject: We removed what you shared in GradingScale
+
+Hello,
+
+On {date} we removed the following, which was shared in GradingScale from your account:
+{items}
+{effect} This applies everywhere. We do not put it back ourselves. Copies that others already imported stay with them.
+
+Why: [what in it broke the rule]
+We decided this {source}. A person made the decision. No automated tool was used to find it or to decide.
+
+What this rests on, our sharing rules, which you accepted before sharing [keep what applies]:
+- Share only what you wrote yourself or are allowed to pass on.
+- No names or details of students or other people.
+- No insults, hate, threats or harassment. Nothing sexual, violent or illegal. No advertising.
+- Sharing needs you to be at least 18.
+The rules: [ADDRESS OF THE RULES PAGE]
+[Only if it is illegal: which law, and why.]
+
+If you think we are wrong, reply to this email and say why. We will look again and answer. If we were wrong, we will tell you, and you can share it again. You can also go to a court.
+{unconfirmed}
+GradingScale, gradingscaleapp@gmail.com

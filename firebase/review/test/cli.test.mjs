@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { codeOf, handOver, report, reportPerson } from '../../test/support/sharing.mjs';
 import { answered, targetFrom } from '../database.mjs';
 import { keyIn } from '../review.mjs';
-import { emulator, relay, reviewGroup } from './support.mjs';
+import { authEmulator, emulator, relay, reviewGroup } from './support.mjs';
 
 const script = fileURLToPath(new URL('../review.mjs', import.meta.url));
 
@@ -87,6 +87,33 @@ describe('command line', () => {
     assert.match(err, /needs the real database/);
   });
 
+  test('the database and the sign-in are both emulators or both real', async () => {
+    const withoutAuth = { ...context.env, FIREBASE_AUTH_EMULATOR_HOST: undefined };
+    const onlyAuth = { FIREBASE_AUTH_EMULATOR_HOST: authEmulator, REVIEW_DATABASE_URL: real, GOOGLE_APPLICATION_CREDENTIALS: key };
+    const remoteAuth = { ...context.env, FIREBASE_AUTH_EMULATOR_HOST: 'example.com:9099' };
+    for (const [args, env, message] of [
+      [['list'], withoutAuth, /^Set both/],
+      [['list', '--env', 'production'], onlyAuth, /^Set both/],
+      [['find', 'Essay'], remoteAuth, /not on this computer/],
+    ]) {
+      const { code, out, err } = await cli(args, env);
+      assert.equal(code, 1);
+      assert.match(err, message);
+      assert.equal(out, '');
+    }
+  });
+
+  test('find takes a text with spaces and writes nothing', async () => {
+    const id = await context.listed('Anna', { name: 'The long essay' });
+    const before = await context.everything();
+
+    const { code, out } = await cli(['find', 'long essay'], context.env);
+
+    assert.equal(code, 0);
+    assert.match(out, new RegExp(`^${id}  "rubrics" "DE" "The long essay"`, 'm'));
+    assert.deepEqual(await context.everything(), before);
+  });
+
   test('wrong arguments and targets exit with the usage', async () => {
     for (const [args, env] of [
       [['list'], {}],
@@ -99,6 +126,9 @@ describe('command line', () => {
       [['takedown', '../items'], context.env],
       [['ban'], context.env],
       [['ban', '../items'], context.env],
+      [['find'], context.env],
+      [['find', ' \u200b '], context.env],
+      [['find', 'Two', 'words'], context.env],
     ]) {
       const { code, err } = await cli(args, env);
       assert.equal(code, 1, args.join(' '));
@@ -203,7 +233,7 @@ describe('command line', () => {
   test('a lost connection ends the run while it waits for an answer', async () => {
     await context.waiting('Anna');
     const { host, drop } = await relay();
-    const env = { FIREBASE_DATABASE_EMULATOR_HOST: host, REVIEW_DATABASE_URL: `http://${host}?ns=${context.namespace}` };
+    const env = { FIREBASE_DATABASE_EMULATOR_HOST: host, FIREBASE_AUTH_EMULATOR_HOST: authEmulator, REVIEW_DATABASE_URL: `http://${host}?ns=${context.namespace}` };
 
     const { code, err } = await cli(['review'], env, [drop]);
     drop();

@@ -6,10 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { cert, deleteApp, initializeApp } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { instanceNameOf, requireDatabaseOf } from './environment.mjs';
+import { Stop } from './stop.mjs';
 
 export const ROOT = 'shared/v1';
 export const HOLD = '!review!';
 const TIME_LIMIT_MS = 30_000;
+const THIS_COMPUTER = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
 let connections = 0;
 
 /**
@@ -33,7 +35,7 @@ export function databaseFrom(env, variable) {
   if (!url) throw new Error(`${variable} is missing or not a URL`);
   const emulator = env.FIREBASE_DATABASE_EMULATOR_HOST || null;
   if (emulator) {
-    if (!/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(emulator)) throw new Error('The emulator host is not on this computer');
+    if (!THIS_COMPUTER.test(emulator)) throw new Error('The emulator host is not on this computer');
     const name = url.searchParams.get('ns');
     if (!name) throw new Error(`FIREBASE_DATABASE_EMULATOR_HOST is set, but ${variable} has no ?ns= (unset it for a real database)`);
     return { url: `${url.origin}/?ns=${encodeURIComponent(name)}`, name, keyPath: null, emulator };
@@ -43,6 +45,15 @@ export function databaseFrom(env, variable) {
     throw new Error(`${variable} has to be https://<name>.<region>.firebasedatabase.app or https://<name>.firebaseio.com, without a path`);
   }
   return { url: url.origin, name, keyPath: keyOutsideRepository(env), emulator: null };
+}
+
+/** Both emulators or none: else the data would be real and the sign-in not, or the other way round. */
+export function requireSameEmulators(env, target) {
+  const authEmulator = env.FIREBASE_AUTH_EMULATOR_HOST || null;
+  if (Boolean(target.emulator) !== Boolean(authEmulator)) {
+    throw new Stop('Set both FIREBASE_DATABASE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST, or neither.');
+  }
+  if (authEmulator && !THIS_COMPUTER.test(authEmulator)) throw new Stop('The sign-in emulator is not on this computer');
 }
 
 function keyOutsideRepository(env) {
