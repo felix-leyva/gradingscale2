@@ -35,3 +35,5 @@ No tests. Run the video that a change affects and watch it: `python3 -m py_compi
 - Every video needs at least one `tap` step.
 - A renamed button or label fails the recording with `element not found`: update the video's JSON.
 - Keep accounts, sync, sharing and report screens out until that version is finished.
+- A script may have `setup` (steps run before the recording) and a line `"device": "colleague"` (clean phone without
+  rubrics, cut out of the video). Account videos run against local emulators only: `accounts/seed.py`, see README.md.

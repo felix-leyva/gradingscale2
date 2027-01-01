@@ -31,7 +31,8 @@ def write(root):
         (root / "exampleRubrics" / "v1" / f"{language}.json").write_text(json.dumps(rubrics), encoding="utf-8")
 
 
-with tempfile.TemporaryDirectory() as directory:
-    write(pathlib.Path(directory))
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=directory)
-    http.server.ThreadingHTTPServer(("127.0.0.1", 8099), handler).serve_forever()
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as directory:
+        write(pathlib.Path(directory))
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=directory)
+        http.server.ThreadingHTTPServer(("127.0.0.1", 8099), handler).serve_forever()

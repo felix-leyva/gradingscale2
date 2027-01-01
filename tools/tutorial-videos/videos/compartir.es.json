@@ -19,23 +19,83 @@
    "who": "amigo",
    "style": "cheerful",
    "text": "Para nada. Abre tu rúbrica y toca Compartir una copia.",
-   "steps": [],
-   "screen": "Open the rubric, tap share"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Rúbricas y clases"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Rúbricas"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Presentación oral"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Compartir una copia"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Aceptar y continuar"
+    }
+   ]
   },
   {
    "id": "03",
    "who": "maestra",
    "style": "curious",
    "text": "Me pide nombre, país, ciudad y asignatura.",
-   "steps": [],
-   "screen": "Fill in the share form"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Nombre",
+     "dy": 108
+    },
+    {
+     "cue": 0.05,
+     "type": " 3B"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Ciudad (opcional)",
+     "dy": 108
+    },
+    {
+     "cue": 0.45,
+     "type": "Madrid"
+    },
+    {
+     "cue": 0.6,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "tap": "Asignatura (opcional)",
+     "dy": 108
+    },
+    {
+     "cue": 0.75,
+     "type": "Lengua"
+    }
+   ]
   },
   {
    "id": "04",
    "who": "amigo",
    "style": "explaining",
    "text": "Así la encuentran. No pongas nombres de alumnos: lo que compartes lo puede ver cualquiera.",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "05",
@@ -49,30 +109,166 @@
    "who": "amigo",
    "style": "explaining",
    "text": "Ella tiene su copia y tú la tuya. Toca Compartir con todos. Con cuenta aparece al momento; sin cuenta, primero se revisa.",
-   "steps": [],
-   "screen": "Tap Share with everyone"
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Compartir con todos"
+    },
+    {
+     "cue": 0.6,
+     "wait": "Listo"
+    }
+   ]
   },
   {
    "id": "07",
    "who": "maestra",
    "style": "curious",
    "text": "¿Y cómo la encuentra ella?",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Listo"
+    }
+   ]
   },
   {
    "id": "08",
    "who": "amigo",
    "style": "explaining",
    "text": "En Importar, en Rúbricas: elige el país, busca el nombre y toca Importar una copia.",
-   "steps": [],
-   "screen": "On the second device: Import > Rubrics, country, search, Import a copy"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Importar"
+    },
+    {
+     "cue": 0.12,
+     "tap": "Rúbricas"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Buscar por nombre, asignatura o ciudad",
+     "dy": 108
+    },
+    {
+     "cue": 0.5,
+     "type": "3B"
+    },
+    {
+     "cue": 0.65,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.72,
+     "tap": "Presentación oral 3B"
+    },
+    {
+     "cue": 0.76,
+     "wait": "Aceptar y continuar"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Aceptar y continuar"
+    },
+    {
+     "cue": 0.85,
+     "wait": "Importar una copia"
+    },
+    {
+     "cue": 0.92,
+     "tap": "Importar una copia"
+    }
+   ],
+   "device": "colleague"
   },
   {
    "id": "09",
    "who": "maestra",
    "style": "very happy",
    "text": "¡Listo, ya la tiene! ¡Qué fácil!",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "wait": "Abrir"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Abrir"
+    }
+   ]
+  }
+ ],
+ "setup": [
+  {
+   "cue": 0,
+   "tap": "Importar"
+  },
+  {
+   "cue": 0,
+   "tap": "Configuración"
+  },
+  {
+   "cue": 0,
+   "tap": "Cuenta y sincronización"
+  },
+  {
+   "cue": 0,
+   "tap": "Continuar con correo"
+  },
+  {
+   "cue": 0,
+   "tap": "Correo electrónico",
+   "dy": 75
+  },
+  {
+   "cue": 0,
+   "type": "demo.teacher@example.com"
+  },
+  {
+   "cue": 0,
+   "tap": "Contraseña",
+   "dy": 75
+  },
+  {
+   "cue": 0,
+   "type": "only-for-the-video-1"
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "tap": "Iniciar sesión"
+  },
+  {
+   "cue": 0,
+   "wait": "Aceptar y sincronizar"
+  },
+  {
+   "cue": 0,
+   "tap": "Aceptar y sincronizar"
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "tap": "Escalas"
   }
  ]
 }

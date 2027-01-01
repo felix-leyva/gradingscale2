@@ -28,6 +28,15 @@ COACH_MARKS = ["GradeScaleList", "GradeScaleCalculator", "WeightedGradeCalculato
                "Classes", "Import"]
 
 
+def remove_rubrics(database):
+    """For the phone of a colleague who has no rubric yet."""
+    db = sqlite3.connect(database)
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("DELETE FROM rubric")
+    db.commit()
+    db.close()
+
+
 def seed(database, preferences, language, scales):
     """`scales` are keys of SCALES; the first one is selected when the app starts."""
     db = sqlite3.connect(database)

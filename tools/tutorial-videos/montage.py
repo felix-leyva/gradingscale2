@@ -76,6 +76,17 @@ def still_parts(voices, rings, changes, begin, end):
     return cuts
 
 
+def merged(cuts):
+    """Overlapping cuts become one: every removed moment must be counted once."""
+    result = []
+    for start, stop in sorted(cuts):
+        if result and start <= result[-1][1]:
+            result[-1] = (result[-1][0], max(result[-1][1], stop))
+        else:
+            result.append((start, stop))
+    return result
+
+
 def after_cuts(time, cuts):
     """Where a moment of the recording lands once the cuts are gone."""
     return time - sum(min(stop, time) - start for start, stop in cuts if start < time)
@@ -123,6 +134,9 @@ def build(video, timeline, audio, work, target):
     end = starts[-1] + timeline["steps"][-1]["length"] + 1.5
     voices = [(start, start + step["length"]) for start, step in zip(starts, timeline["steps"])]
     cuts = still_parts(voices, rings, changes, begin, end - 1.5)  # the last picture stays
+    switches = [(frame(changes[0] + start - timeline["marker"]), frame(changes[0] + stop - timeline["marker"]))
+                for start, stop in timeline.get("cuts", [])]
+    cuts = merged(cuts + switches)
     offsets = [after_cuts(start, cuts) - begin for start in starts]
     length = after_cuts(end, cuts) - begin
     target.parent.mkdir(parents=True, exist_ok=True)

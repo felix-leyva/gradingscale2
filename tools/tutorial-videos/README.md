@@ -28,7 +28,7 @@ voice speaking German.
 Each video comes in `es`, `en` and `de` (`videos/NAME.LANGUAGE.json`): `calculadora` (the calculator), `escala`
 (creating and editing a school's scale), `exportar-tabla` (the points table for an exam), `ponderada` (the weighted
 calculator), `configuracion` (the calculator settings) and `rubrica` (rubrics, classes, grading and export).
-`compartir` and `sincronizar` need accounts and have no screen steps yet. The German ones grade from 1 (best) to 6, as
+`compartir` needs accounts (see below); `sincronizar` has no screen steps yet. The German ones grade from 1 (best) to 6, as
 German schools do, with their own demo scales (`seed_demo.GERMAN_SCALES`).
 
 ## The rubric video
@@ -50,3 +50,20 @@ for videos:
 The scripts are approved in Spanish; English and German are translations of them. Nothing is published yet.
 `APP_APK` names another APK than the one in `androidApp/build`, to record with a build made earlier. The import
 video (`importar.es.json`) is the earlier short draft and exists only in Spanish.
+
+## Videos with accounts (`compartir`)
+
+Nothing real is touched: accounts and shared rubrics live in local Firebase emulators, with an invented account.
+
+1. Temporary, never commit: let the app use the Auth emulator (`accountAuthEmulator` in `AccountAuth.kt` and
+   `Firebase.auth.apply { useEmulator("127.0.0.1", 9199) }` in `authDi.android.kt`), allow clear text traffic with the
+   manifest of `import-demo`, and hide the "Development" mark (`DevelopmentMark.kt`).
+2. Build with `-Pgradingscale.accountFeatures=true` and `GRADINGSCALE_BASE_URL` and `GRADINGSCALE_SHARED_URL` set to
+   `http://127.0.0.1:9010/?ns=demo-gs`, `GRADINGSCALE_TEST_ACCOUNTS=demo.teacher@example.com`, and
+   `GRADINGSCALE_CONFIG_DIR` set to an empty folder, so that no real address ends up in the app.
+3. `(cd accounts && firebase emulators:start --project demo-gs)`
+4. Before every video: `python3 accounts/seed.py`, then `adb -s $SERIAL reverse tcp:9010 tcp:9010` and the same for 9199.
+5. `APP_PACKAGE=de.felixlf.gradingscale.dev APP_APK=... python3 make.py videos/compartir.es.json`
+
+Two things in a script serve these videos: `setup` is a list of steps run before the recording (signing in), and a line
+with `"device": "colleague"` starts on a clean phone without rubrics; the switch is cut out of the video.

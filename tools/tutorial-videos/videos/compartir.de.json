@@ -19,23 +19,83 @@
    "who": "amigo",
    "style": "cheerful",
    "text": "Überhaupt nicht. Öffne dein Raster und tippe auf Kopie teilen.",
-   "steps": [],
-   "screen": "Open the rubric, tap share"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Raster & Klassen"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Raster"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Mündliche Präsentation"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Kopie teilen"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Akzeptieren und fortfahren"
+    }
+   ]
   },
   {
    "id": "03",
    "who": "maestra",
    "style": "curious",
    "text": "Es fragt nach Name, Land, Stadt und Fach.",
-   "steps": [],
-   "screen": "Fill in the share form"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Name",
+     "dy": 108
+    },
+    {
+     "cue": 0.05,
+     "type": " 9b"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Ort (optional)",
+     "dy": 108
+    },
+    {
+     "cue": 0.45,
+     "type": "Hamburg"
+    },
+    {
+     "cue": 0.6,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "tap": "Fach (optional)",
+     "dy": 108
+    },
+    {
+     "cue": 0.75,
+     "type": "Deutsch"
+    }
+   ]
   },
   {
    "id": "04",
    "who": "amigo",
    "style": "explaining",
    "text": "So wird es gefunden. Schreib keine Namen aus der Klasse hinein: Was du teilst, kann jeder sehen.",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
   },
   {
    "id": "05",
@@ -49,30 +109,166 @@
    "who": "amigo",
    "style": "explaining",
    "text": "Sie hat ihre Kopie und du deine. Tippe auf Für alle teilen. Mit Konto erscheint es sofort, ohne Konto wird es zuerst geprüft.",
-   "steps": [],
-   "screen": "Tap Share with everyone"
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Für alle teilen"
+    },
+    {
+     "cue": 0.6,
+     "wait": "Fertig"
+    }
+   ]
   },
   {
    "id": "07",
    "who": "maestra",
    "style": "curious",
    "text": "Und wie findet sie es?",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Fertig"
+    }
+   ]
   },
   {
    "id": "08",
    "who": "amigo",
    "style": "explaining",
    "text": "Unter Import, bei Raster: Land wählen, Namen suchen und auf Kopie importieren tippen.",
-   "steps": [],
-   "screen": "On the second device: Import > Rubrics, country, search, Import a copy"
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Import"
+    },
+    {
+     "cue": 0.12,
+     "tap": "Raster"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Nach Name, Fach oder Ort suchen",
+     "dy": 108
+    },
+    {
+     "cue": 0.5,
+     "type": "9b"
+    },
+    {
+     "cue": 0.65,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.72,
+     "tap": "Mündliche Präsentation 9b"
+    },
+    {
+     "cue": 0.76,
+     "wait": "Akzeptieren und fortfahren"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Akzeptieren und fortfahren"
+    },
+    {
+     "cue": 0.85,
+     "wait": "Kopie importieren"
+    },
+    {
+     "cue": 0.92,
+     "tap": "Kopie importieren"
+    }
+   ],
+   "device": "colleague"
   },
   {
    "id": "09",
    "who": "maestra",
    "style": "very happy",
    "text": "Fertig, sie hat es! Wie einfach!",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "wait": "Öffnen"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Öffnen"
+    }
+   ]
+  }
+ ],
+ "setup": [
+  {
+   "cue": 0,
+   "tap": "Import"
+  },
+  {
+   "cue": 0,
+   "tap": "Einstellungen"
+  },
+  {
+   "cue": 0,
+   "tap": "Konto und Synchronisierung"
+  },
+  {
+   "cue": 0,
+   "tap": "Weiter mit E-Mail"
+  },
+  {
+   "cue": 0,
+   "tap": "E-Mail",
+   "dy": 75
+  },
+  {
+   "cue": 0,
+   "type": "demo.teacher@example.com"
+  },
+  {
+   "cue": 0,
+   "tap": "Passwort",
+   "dy": 75
+  },
+  {
+   "cue": 0,
+   "type": "only-for-the-video-1"
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "tap": "Anmelden"
+  },
+  {
+   "cue": 0,
+   "wait": "Akzeptieren und synchronisieren"
+  },
+  {
+   "cue": 0,
+   "tap": "Akzeptieren und synchronisieren"
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "tap": "Schlüssel"
   }
  ]
 }
