@@ -1,0 +1,7 @@
+{
+  "name": "gradingscale-report-mail",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

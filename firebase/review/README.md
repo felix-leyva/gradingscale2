@@ -9,6 +9,8 @@ person is banned. It uses the Admin SDK, so it runs on your own computer with a 
 Reports reach nobody by themselves. Run `node review.mjs list --env production` **twice a week** (set a calendar reminder), then
 `review` for what waits and `reports` for what was reported.
 
+An email for new reports and waiting shares is prepared in `../report-mail` and **not switched on**.
+
 ## Set up, once
 
 1. Install Node 22, then in this folder: `npm ci`.

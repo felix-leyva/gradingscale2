@@ -8,6 +8,7 @@ The rules are the only server-side code that decides what a client may do: what 
 | `database.rules.json` | `/countriesAndGrades`, `/gradeScales` and `/exampleRubrics` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
 | `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules; a database off and on), with their own `AGENTS.md`, npm package and tests |
 | `stop/` | The function that disables a database when its download traffic is far above normal (#463), with its own `AGENTS.md`, npm package, tests and runbook. By hand: `review/switch.mjs` |
+| `report-mail/` | The service, triggers and alert which send the owner an email when something is reported or waits for review (#473), with its own `AGENTS.md`, tests and runbook. **Not switched on yet** |
 | `catalogue/exampleRubrics.v1.json` | The example rubrics (#350) as the owner uploads them to `/exampleRubrics/v1`: language, id, example. `ExampleRubricDataTest` (`composeApp`) checks it. `review/catalogue.mjs` copies this node from one database to another, it does not upload the file; the steps are in `catalogue/README.md` |
 | `database-addresses.json` | Addresses that are a development database, a production one or neither: the cases which every implementation of the name rule (below) is tested with |
 | `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`, `exampleRubrics`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
@@ -23,7 +24,8 @@ From this folder, with Node 22, Java 21 and no Firebase login:
     npx --yes firebase-tools@15.11.0 emulators:exec --only database,auth --project demo-gradingscale "bash test/run.sh"
 
 CI runs the same line (`.github/workflows/rules.yml`), followed by the tests of `review/` (after `npm ci` there):
-`bash test/run.sh review/test`. The tests of `stop/` need neither emulator nor `npm ci`: `bash test/run.sh stop/test`. The files run one at a time: the emulator can spin for ever when several
+`bash test/run.sh review/test`. The tests of `stop/` need neither emulator nor `npm ci`: `bash test/run.sh stop/test`. The tests of `report-mail/` start the emulator themselves and need no `npm ci` either:
+`npx --yes firebase-tools@15.11.0 setup:emulators:database && bash test/run.sh report-mail/test`. The files run one at a time: the emulator can spin for ever when several
 namespaces are created at once.
 
 ## Depends on / used by
@@ -44,6 +46,8 @@ namespaces are created at once.
   (`data/persistance/db`, `convergenceEmulatorTest`, by hand and not in CI) upload it too.
 - The contract of the shared catalogue (`data/network`, `Shared*Contract`) runs against the `/shared` rules too;
   `FakeSharedRules` in that module's tests repeats the part of them which decides its outcomes.
+- `report-mail/triggers.txt` names the paths of `reports`, `personReports` and `pending`: a change of one of them goes
+  there too, and then its trial has to be repeated.
 - `review/` relies on the `owners` clauses of `/shared/v1`: its hold on `owners/{id}` freezes a share while the
   owner decides. A new write path or clause there has to keep that (`review/AGENTS.md`).
 - `/maintenance` (`restore`, `restored`) belongs to `review/restore.mjs`. No rule names it, so no client reads or writes
@@ -137,3 +141,6 @@ decides by it. A change of the rule goes into `database-addresses.json` first.
   `deployRules.mjs` refuses it; a raw `firebase deploy` or the console does not.
 - **The function in `stop/` is deployed by hand, with the owner's yes for each step** (`stop/README.md`); CI never does it.
   Never list a database which builds without accounts read.
+- **`report-mail/` is deployed by hand too**, with the owner's yes for each step (`report-mail/README.md`).
+- **No trigger for an event `written` or `deleted`**, here or in the console: the database refuses a write which would
+  trigger too many functions, so a share with many reports could not be taken down.

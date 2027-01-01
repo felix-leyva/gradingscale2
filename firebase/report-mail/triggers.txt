@@ -1,0 +1,5 @@
+report-created google.firebase.database.ref.v1.created shared/v1/reports/*/*
+report-updated google.firebase.database.ref.v1.updated shared/v1/reports/*/*
+person-report-created google.firebase.database.ref.v1.created shared/v1/personReports/*/*
+person-report-updated google.firebase.database.ref.v1.updated shared/v1/personReports/*/*
+pending-created google.firebase.database.ref.v1.created shared/v1/pending/*
