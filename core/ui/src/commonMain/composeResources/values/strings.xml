@@ -1421,9 +1421,9 @@
     <string name="shared_search_scales_hint">For example: points</string>
     <string name="shared_search_rubrics_hint">For example: oral</string>
     <string name="shared_section_official">Official</string>
-    <string name="shared_section_teachers">Shared by teachers</string>
+    <string name="shared_section_teachers">Shared by users</string>
     <string name="shared_no_account">No account needed.</string>
-    <string name="shared_choose_country">Choose a country to see what teachers shared.</string>
+    <string name="shared_choose_country">Choose a country to see what others shared.</string>
     <string name="shared_empty">Nothing shared yet for this country</string>
     <string name="shared_nothing_found">Nothing found</string>
     <string name="shared_error_unreachable">Could not reach the server. Check your connection.</string>
@@ -1444,7 +1444,7 @@
     <string name="shared_preview_hint">Choose an item to see it here.</string>
     <string name="shared_back">Back</string>
     <string name="shared_find_title">Find shared rubrics</string>
-    <string name="shared_find_body">See what other teachers share</string>
+    <string name="shared_find_body">See what others share</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d grade</item>
         <item quantity="other">%1$d grades</item>
