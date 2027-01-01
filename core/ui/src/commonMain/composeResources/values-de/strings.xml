@@ -975,9 +975,9 @@
     <string name="account_create_button">Konto erstellen</string>
     <string name="account_have_account">Ich habe schon ein Konto</string>
     <string name="account_inbox_title">Prüfen Sie Ihr Postfach</string>
-    <string name="account_inbox_sent">Wir haben einen Link an %1$s gesendet. Öffnen Sie ihn auf einem beliebigen Gerät und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist.</string>
+    <string name="account_inbox_sent">Wir haben einen Link an %1$s gesendet. Falls die E-Mail nicht in Ihrem Posteingang ist, schauen Sie im Spam- oder Junk-Ordner nach. Öffnen Sie den Link auf einem beliebigen Gerät und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist.</string>
     <string name="account_inbox_not_sent">Wir konnten den Link nicht an %1$s senden.</string>
-    <string name="account_inbox_earlier">Öffnen Sie den Link in der E-Mail an %1$s und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist. Keine E-Mail? Senden Sie sie erneut.</string>
+    <string name="account_inbox_earlier">Öffnen Sie den Link in der E-Mail an %1$s und kommen Sie dann hierher zurück. Die Synchronisierung startet, sobald die Adresse bestätigt ist. Keine E-Mail? Schauen Sie im Spam- oder Junk-Ordner nach oder senden Sie sie erneut.</string>
     <string name="account_inbox_local">Bis dahin bleibt alles auf diesem Gerät, wie bisher.</string>
     <string name="account_inbox_local_not_sent">Bis die Adresse bestätigt ist, bleibt alles auf diesem Gerät.</string>
     <string name="account_inbox_opened">Ich habe den Link geöffnet</string>
@@ -989,7 +989,7 @@
     <string name="account_reset_body">Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</string>
     <string name="account_reset_button">Link senden</string>
     <string name="account_back_to_sign_in">Zurück zur Anmeldung</string>
-    <string name="account_reset_sent">Falls es ein Konto für %1$s gibt, haben wir dorthin einen Link für ein neues Passwort gesendet.</string>
+    <string name="account_reset_sent">Falls es ein Konto für %1$s gibt, haben wir dorthin einen Link für ein neues Passwort gesendet. Falls die E-Mail nicht in Ihrem Posteingang ist, schauen Sie im Spam- oder Junk-Ordner nach.</string>
     <string name="account_working">Bitte warten</string>
     <string name="account_browser_title">Anmeldung im Browser abschließen</string>
     <string name="account_browser_body">Wir haben Ihren Browser geöffnet. Falls Sie die Seite nicht sehen, wechseln Sie selbst zum Browser. Prüfen Sie, ob dort derselbe Code steht, und melden Sie sich dann dort an. Dieses Fenster macht von selbst weiter.</string>

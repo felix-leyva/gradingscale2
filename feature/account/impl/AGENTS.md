@@ -14,7 +14,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `SignInStep.SignedIn` holds only what a sign-in has to say: the address and "Done". A completed sign-in lands there only when Google was asked for one account and another was chosen (`SignInNotice.OtherAccount`). Everything about the account itself is in the panel. Signed out, the providers step links "My shared items" where the host offers it.
 - `AccountPanelEntryImpl` is a class, not a lambda in the module like the other entries: with ten parameters or more a composable lambda does not compile for Wasm (it does for the JVM). It has nine now; one more must not break it.
 - `AccountError.NotATestAccount` (#374) comes only in development builds, so its text is English only and is not translated.
-- Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
+- Never claim a mail was sent unless it was (`ConfirmationMail`). A sentence which sends the teacher to such a mail names the junk or spam folder, or is shown with one that does, in every language: Firebase's sender lands there (#482; own sender #481). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
 - `WindowDismissal` (both windows): a dismiss hides a window at once but is answered only when nothing is running, exactly once.
