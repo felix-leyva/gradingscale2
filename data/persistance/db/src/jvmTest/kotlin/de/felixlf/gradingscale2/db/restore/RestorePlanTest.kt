@@ -51,6 +51,22 @@ class RestorePlanTest {
         listOf("rubrics~r1", "evaluations~e1").forEach { assertEquals(false, bare.getValue(it).isAlive, it) }
     }
 
+    /** The same rule as in the tests of the script. */
+    @Test
+    fun accepted_terms_come_back_only_if_the_account_has_none() {
+        fun JsonObject.accepting(version: Int): JsonObject {
+            val terms = JsonObject(mapOf("v" to JsonPrimitive(version), "at" to JsonPrimitive(7)))
+            return JsonObject(this + ("meta" to JsonObject(getValue("meta").jsonObject + ("terms" to terms))))
+        }
+        val (backup, current) = fixture("backup") to fixture("current")
+        val accepted = backup.accepting(1)
+
+        assertEquals(accepted.getValue("meta").jsonObject["terms"], RestorePlan.of(accepted, current).terms)
+        assertEquals(accepted.getValue("meta").jsonObject["terms"], RestorePlan.of(accepted, JsonObject(emptyMap())).terms)
+        assertEquals(null, RestorePlan.of(accepted, current.accepting(2)).terms)
+        assertEquals(null, RestorePlan.of(backup, current).terms)
+    }
+
     /** One device had synced, the other one is new. Neither has anything to say about the restored rows. */
     @Test
     fun devices_have_exactly_the_restored_rows_afterwards() = runBlocking {

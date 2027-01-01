@@ -77,13 +77,22 @@ export function tombstone(key, { rev = 2, s = 1, by = 'd1', extra = {} } = {}) {
 
 export const userPath = (client, role) => `/users/${client.uid(role)}`;
 
-/** The next batch of a device as the worker would build it: next seq, current epoch, ack and doorbell. */
+/** The terms for students' data as the app stores their acceptance (#476). */
+export const acceptedTerms = (version = 1) => ({ 'meta/terms': { v: version, at: NOW } });
+
+/** An acceptance that is there already, for a case about another rule: an epoch alone is refused without it. */
+export const seedTerms = (client, role, terms = { v: 1, at: 1 }) => client.seed(`${userPath(client, role)}/meta/terms`, terms);
+
+/**
+ * The next batch of a device as the worker would build it: next seq, current epoch, ack and doorbell. The first one of an
+ * account also accepts the terms, if they are not accepted yet: the app does that in a request of its own before.
+ */
 export async function batch(client, role, rows, { device = 'd1', seq, epoch } = {}) {
   const meta = (await client.peek(`${userPath(client, role)}/meta`)) ?? {};
   const ack = `meta/acks/${device}`;
   return {
     'meta/lastWrite': NOW,
-    ...(meta.epoch === undefined ? { 'meta/epoch': epoch ?? 1 } : {}),
+    ...(meta.epoch === undefined ? { 'meta/epoch': epoch ?? 1, ...(meta.terms === undefined ? acceptedTerms() : {}) } : {}),
     [`${ack}/seq`]: seq ?? (meta.acks?.[device]?.seq ?? 0) + 1,
     [`${ack}/batch`]: newId('batch'),
     [`${ack}/at`]: NOW,

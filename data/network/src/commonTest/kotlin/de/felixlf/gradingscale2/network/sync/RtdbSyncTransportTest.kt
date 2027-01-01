@@ -4,6 +4,7 @@ import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.sync.DeviceEntryEncoder
+import de.felixlf.gradingscale2.entities.sync.StudentDataTermsEncoder
 import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
@@ -151,6 +152,20 @@ class RtdbSyncTransportTest {
     }
 
     @Test
+    fun theAcceptanceOfTheTermsIsOneSmallPatchOfTheAccount() = runTest {
+        assertEquals(Unit.right(), answering(200).acceptTerms(3))
+
+        val request = requests.single()
+        assertEquals(HttpMethod.Patch, request.method)
+        assertEquals("/users/teacher.json", request.url.encodedPath)
+        assertEquals(accounts.token.getOrNull()?.value, request.url.parameters["auth"])
+        assertEquals(StudentDataTermsEncoder.body(3), (request.body as TextContent).text)
+        assertEquals<Pair<Long?, Long?>>(15_000L to 15_000L, timeouts(request))
+        assertEquals(TransportError.Refused.left(), answering(401).acceptTerms(3))
+        assertEquals(TransportError.Unreachable.left(), answering(503).acceptTerms(3))
+    }
+
+    @Test
     fun noTokenNoRequest() = runTest {
         val expected = mapOf(
             AccountError.TooManyAttempts to TransportError.Unreachable,
@@ -164,6 +179,7 @@ class RtdbSyncTransportTest {
             assertEquals(PushOutcome.NotSent(error), transport.push(batch))
             assertEquals(error.left(), transport.config())
             assertEquals(error.left(), transport.writeOwnDevice(device))
+            assertEquals(error.left(), transport.acceptTerms(1))
         }
         assertEquals(0, requests.size)
     }

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.db.AcceptedTerms.emptyAccount
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.deleteAccount
@@ -129,7 +130,7 @@ class DeletedAccountTest {
     fun without_the_marker_it_is_a_full_resync_as_before() = syncedTest {
         saveStudent("ana", "Anna")
         server.write("accountState/uid-2/deleting", JsonPrimitive(1))
-        server.write("users/$uid", JsonNull)
+        server.emptyAccount(uid)
 
         assertEquals(PushResult.FullResyncNeeded, worker().push())
         assertEquals(RoundResult.FullResyncNeeded, round().run())

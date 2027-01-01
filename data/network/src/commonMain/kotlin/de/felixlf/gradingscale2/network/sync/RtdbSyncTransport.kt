@@ -6,6 +6,7 @@ import arrow.core.getOrElse
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.DeviceEntryEncoder
+import de.felixlf.gradingscale2.entities.sync.StudentDataTermsEncoder
 import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.requireSyncDeviceId
 import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
@@ -74,16 +75,16 @@ internal class RtdbSyncTransport(
         }
 
     override suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit> =
-        accounts.syncToken(uid).flatMap { token ->
-            written { patchUser(token.value, DeviceEntryEncoder.body(deviceId, device), RequestLimits.Small) }
-        }
+        patchMeta(DeviceEntryEncoder.body(deviceId, device))
 
-    override suspend fun removeOwnDevice(): Either<TransportError, Unit> =
-        accounts.syncToken(uid).flatMap { token ->
-            written { patchUser(token.value, DeviceEntryEncoder.removal(deviceId), RequestLimits.Small) }
-        }
+    override suspend fun removeOwnDevice(): Either<TransportError, Unit> = patchMeta(DeviceEntryEncoder.removal(deviceId))
+
+    override suspend fun acceptTerms(version: Int): Either<TransportError, Unit> = patchMeta(StudentDataTermsEncoder.body(version))
 
     override fun doorbell(): Flow<DoorbellSignal> = doorbellSignals(RtdbDoorbellStream(client, urls.lastWrite, uid, accounts))
+
+    private suspend fun patchMeta(body: String): Either<TransportError, Unit> =
+        accounts.syncToken(uid).flatMap { token -> written { patchUser(token.value, body, RequestLimits.Small) } }
 
     private suspend fun patchUser(idToken: String, body: String, limits: RequestLimits): HttpResponse = client.patch(urls.user) {
         authorize(idToken, limits)

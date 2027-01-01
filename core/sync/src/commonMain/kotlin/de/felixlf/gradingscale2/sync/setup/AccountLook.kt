@@ -6,6 +6,7 @@ import arrow.core.raise.Raise
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.StudentDataTerms
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.transport.PullPage
@@ -20,7 +21,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * Reads all rows of an account into memory and writes nothing, neither here nor there. A partial answer is none: the teacher
+ * Reads all rows of an account into memory and writes no row, neither here nor there. A partial answer is none: the teacher
  * may remove data because of what this says.
  */
 internal class AccountLook(
@@ -38,6 +39,12 @@ internal class AccountLook(
         )
     }
 
+    /** Stores in the account what its teacher has just accepted. Only a [look] afterwards says that it is there. */
+    suspend fun acceptTerms(uid: String): Either<SetupObstacle, Unit> {
+        val transport = server.transport(uid, newDeviceId())
+        return transport.acceptTerms(StudentDataTerms.VERSION).mapLeft { obstacleOf(it.toPushResult(), transport) }
+    }
+
     /** One small read: whether an answer about this account could get through at all. */
     suspend fun canReach(uid: String): Boolean =
         server.transport(uid, newDeviceId()).config() != TransportError.Unreachable.left()
@@ -51,10 +58,10 @@ internal class AccountLook(
         reader.config().bind().pauseOfSync()?.let { raise(PushResult.Paused(it)) }
         val meta = reader.meta().bind()
         val pages = allPages(transport)
-        val epoch = reader.meta().bind().epoch
-        if (epoch != meta.epoch) raise(reader.unlessDeleted(PushResult.FullResyncNeeded))
+        val metaAfterwards = reader.meta().bind()
+        if (metaAfterwards.epoch != meta.epoch) raise(reader.unlessDeleted(PushResult.FullResyncNeeded))
         ensureAccountStays(reader)
-        return AccountSnapshot(uid, AccountContent.of(pages), meta.lastWrite, meta.devices)
+        return AccountSnapshot(uid, AccountContent.of(pages), meta.lastWrite, meta.devices, metaAfterwards.acceptedTerms)
     }
 
     private suspend fun Raise<PushResult>.ensureAccountStays(reader: ServerReader) =

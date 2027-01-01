@@ -1,16 +1,17 @@
 import { acceptance, refusal } from '../runner.mjs';
-import { NOW, batch, push, pushed, rowKey, upsert, userPath } from '../sync.mjs';
+import { NOW, acceptedTerms, batch, push, pushed, rowKey, seedTerms, upsert, userPath } from '../sync.mjs';
 
 const ack = (seq = 1) => ({ 'meta/acks/d9': { seq, batch: 'b', at: NOW } });
 
 /**
  * Each meta path alone: in a batch, any one refused path would hide the others. The epoch comes last,
- * because an ack without one is only accepted while the tree has none.
+ * because an ack without one is only accepted while the tree has none. Needs `seedTerms`, for the epoch.
  */
 const metaPaths = () => [
   ['ack', ack()],
   ['device entry', { 'meta/devices/d9': { lastSeen: NOW } }],
   ['doorbell', { 'meta/lastWrite': NOW }],
+  ['terms', acceptedTerms(2)],
   ['epoch', { 'meta/epoch': 1 }],
 ];
 
@@ -83,6 +84,7 @@ export const identity = [
     group: 'identity',
     name: 'another user writes none of the meta paths of an empty tree',
     real: null,
+    arrange: (client) => seedTerms(client, 'A'),
     refused: async (client) => {
       const results = [];
       for (const [what, body] of metaPaths()) {
@@ -121,12 +123,16 @@ export const identity = [
     name: 'an anonymous user has no access to /users',
     real: 'unmodified',
     // Not as A: the accepted twin writes an epoch, and `the first epoch is 1` needs A's tree without one.
-    arrange: async (client) => ({ body: await batch(client, 'B', [upsert(rowKey('classes'))]) }),
+    arrange: async (client) => {
+      await seedTerms(client, 'B');
+      return { body: await batch(client, 'B', [upsert(rowKey('classes'))]) };
+    },
     refused: async (client, { body }) => [
       refusal('anonymous read', await read(client, 'B', 'B', 'anonymous')),
       refusal('anonymous write', await push(client, 'B', body, 'anonymous')),
       refusal('anonymous doorbell', await push(client, 'B', { 'meta/lastWrite': NOW }, 'anonymous')),
       refusal('anonymous epoch', await push(client, 'B', { 'meta/epoch': 1 }, 'anonymous')),
+      refusal('anonymous terms', await push(client, 'B', acceptedTerms(2), 'anonymous')),
       refusal('anonymous ack', await push(client, 'B', ack(), 'anonymous')),
       refusal('anonymous device entry', await push(client, 'B', { 'meta/devices/d9': { lastSeen: NOW } }, 'anonymous')),
     ],
@@ -139,6 +145,9 @@ export const identity = [
     group: 'identity',
     name: `an email address that is not confirmed does not sync: ${session}`,
     real: null,
+    arrange: async (client) => {
+      for (const role of ['A', 'Control0', 'Control1', 'Control2', 'Control3']) await seedTerms(client, role);
+    },
     refused: async (client) => {
       const results = [refusal('read', await read(client, 'A', 'A', session))];
       // Each path alone, on an empty tree. A row cannot be sent alone: it needs the ack and the doorbell of its request.

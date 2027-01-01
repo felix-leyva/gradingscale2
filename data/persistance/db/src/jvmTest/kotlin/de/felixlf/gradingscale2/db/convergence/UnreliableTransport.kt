@@ -95,6 +95,8 @@ internal class UnreliableTransport(delegate: SyncTransport) : SyncTransport {
 
     override suspend fun removeOwnDevice(): Either<TransportError, Unit> = read { delegate.removeOwnDevice() }
 
+    override suspend fun acceptTerms(version: Int): Either<TransportError, Unit> = read { delegate.acceptTerms(version) }
+
     override fun doorbell(): Flow<DoorbellSignal> = flow {
         if (isOffline) emit(DoorbellSignal.Lost) else delegate.doorbell().collect { emit(it) }
     }

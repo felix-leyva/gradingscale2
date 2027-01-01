@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.features.account.status.PauseCard
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import kotlin.time.Duration
 
@@ -25,6 +26,7 @@ internal fun panelStateCardOf(
         isExpired || pause == PauseCard.SignInAgain -> PanelStateCard.Expired(sync.waitingChanges)
         pause == PauseCard.Update -> PanelStateCard.UpdateNeeded(sync.waitingChanges)
         sync.phase == SyncPhase.Paused(SyncPause.EMAIL_NOT_CONFIRMED) -> PanelStateCard.EmailNotConfirmed
+        setup.asksForTermsOnly() -> PanelStateCard.TermsNotAccepted
         setup != SyncSetupState.Done && setup !is SyncSetupState.SettingUp -> PanelStateCard.NotStarted
         else -> when (sync.phase) {
             SyncPhase.Off -> null
@@ -35,6 +37,10 @@ internal fun panelStateCardOf(
         }
     }
 }
+
+/** With data of another account to replace, closing the panel brings back that question and not the terms. */
+private fun SyncSetupState.asksForTermsOnly(): Boolean =
+    ((this as? SyncSetupState.Asks)?.question as? SyncSetupQuestion.AcceptTerms)?.let { it.after == null } == true
 
 /** While the first sync runs, an idle moment does not mean that everything is there. */
 private fun syncedCard(setup: SyncSetupState, lastSyncedAgo: Duration?, waiting: Int, thingsToLookAt: Int?): PanelStateCard? =

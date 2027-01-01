@@ -30,6 +30,9 @@ jobs:
       - name: Tests of the stop switch
         working-directory: firebase
         run: bash test/run.sh stop/test
+      - name: Tests of the report mail against the database emulator
+        working-directory: firebase
+        run: npx --yes firebase-tools@15.11.0 setup:emulators:database && bash test/run.sh report-mail/test
       - name: Install the review script
         working-directory: firebase/review
         run: npm ci

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db.oldcopy
 
+import de.felixlf.gradingscale2.db.AcceptedTerms.emptyAccount
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
@@ -122,7 +123,7 @@ class OldCopyNeverSyncedTest {
             phone.copiedTo("tablet", isMarkerCopied = false).use { tablet ->
                 val rounds = CopyRounds(tablet)
                 rounds.findOut()
-                tablet.server.write("users/uid-1", JsonNull)
+                tablet.server.emptyAccount()
                 val before = tablet.driver.dump()
 
                 assertEquals(RoundResult.FullResyncNeeded, rounds.run())

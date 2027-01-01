@@ -34,4 +34,10 @@ sealed interface SyncSetupQuestion {
         override fun toString(): String =
             "DataOfOtherAccount(ownerUid=$ownerUid, accountUid=$accountUid, unsentChanges=$unsentChanges)"
     }
+
+    /**
+     * Nothing of [accountUid] is taken over or sent before its teacher accepts the terms for students' data (#476). [after] is
+     * the question that was answered with "replace" just before: accepting carries that out.
+     */
+    data class AcceptTerms(val accountUid: String, val after: DataOfOtherAccount? = null) : SyncSetupQuestion
 }

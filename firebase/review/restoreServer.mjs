@@ -8,6 +8,7 @@ const TIME_LIMIT_MS = 120_000;
 export const RECORD = 'maintenance/restore';
 /** Of the last complete restore of an account. It outlives the record, so that the same backup is not restored twice. */
 export const notePath = (uid) => `maintenance/restored/${uid}`;
+export const termsPath = (uid) => `users/${uid}/meta/terms`;
 export const PUSH_ENABLED = 'config/sync/pushEnabled';
 
 const PHASES = ['writing', 'written', 'released'];
@@ -43,6 +44,9 @@ export async function readAccount(db, uid) {
   const meta = (await valueAt(db, `users/${uid}/meta`)) ?? {};
   return { rows, meta, minWriteSchema: await valueAt(db, 'config/sync/minWriteSchema') };
 }
+
+/** The accepted terms for students' data, or null. */
+export const readTerms = (db, uid) => valueAt(db, termsPath(uid));
 
 /** The switch as text, because the database cannot store "was not there". */
 export function switchName(value) {

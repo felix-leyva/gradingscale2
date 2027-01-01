@@ -6,6 +6,7 @@ import arrow.core.raise.either
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -20,6 +21,7 @@ object ServerAnswers {
             lastWrite = meta?.value("lastWrite")?.let(::number),
             ack = meta?.value("acks")?.jsonObject?.value(deviceId)?.jsonObject?.let(::ack),
             devices = AccountDeviceAnswers.of(meta),
+            acceptedTerms = acceptedTerms(meta),
         )
     }
 
@@ -42,6 +44,12 @@ object ServerAnswers {
         at = number(ack.getValue("at")),
         epoch = ack.value("epoch")?.let(::number),
     )
+
+    /** Never a [TransportError.BadAnswer]: a damaged record only means that the teacher is asked again. */
+    private fun acceptedTerms(meta: JsonObject?): Int? {
+        val version = (meta?.get("terms") as? JsonObject)?.get("v") as? JsonPrimitive
+        return version?.takeUnless { it.isString }?.intOrNull
+    }
 
     private fun number(value: JsonElement): Long = value.jsonPrimitive.long
 

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db.restore
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,13 +22,19 @@ internal class AccountRestore(private val admin: AccountAdmin, private val uid: 
         admin.update(mapOf(SWITCH to JsonPrimitive(false)))
         val parts = orderOf(plan.rows).chunked(rowsPerPart)
         parts.forEachIndexed { index, part ->
-            val epoch = if (index == parts.lastIndex) mapOf("users/$uid/meta/epoch" to JsonPrimitive(plan.epoch)) else emptyMap()
+            val meta = if (index == parts.lastIndex) metaOf(plan) else emptyMap()
             val rows = part.associate { (key, row) -> "users/$uid/rows/$key" to row }
-            admin.update(rows + epoch)
+            admin.update(rows + meta)
             afterPart(index + 1)
         }
         admin.update(mapOf(SWITCH to JsonNull, "users/$uid/meta/lastWrite" to RestorePlan.SERVER_TIME))
     }
+
+    /** An acceptance that is on the server is never replaced. */
+    private fun metaOf(plan: RestorePlan): Map<String, JsonElement> = listOfNotNull(
+        "users/$uid/meta/epoch" to JsonPrimitive(plan.epoch),
+        plan.terms?.let { "users/$uid/meta/terms" to it },
+    ).toMap()
 
     private companion object {
         const val SWITCH = "config/sync/pushEnabled"

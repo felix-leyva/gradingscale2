@@ -10,4 +10,6 @@ internal class AccountSnapshot(
     /** Server time of the last upload of any device. */
     val lastWrite: Long?,
     val devices: ImmutableList<AccountDevice>,
+    /** The version of the terms for students' data, null if none was accepted. */
+    val acceptedTerms: Int?,
 )

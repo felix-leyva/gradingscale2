@@ -6,6 +6,7 @@ import arrow.core.Option
 import arrow.core.getOrElse
 import arrow.core.some
 import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.db.AcceptedTerms.acceptTermsIfNew
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.entities.daos.GradeMapper
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
@@ -121,6 +122,7 @@ internal class SyncWorld private constructor(
     companion object {
         private fun installationOf(deviceId: String) = "installed-$deviceId"
 
+        /** The teacher of [uid] has accepted the terms for students' data. */
         suspend fun open(
             server: FakeSyncServer = FakeSyncServer(),
             uid: String = "uid-1",
@@ -134,6 +136,7 @@ internal class SyncWorld private constructor(
                 "UPDATE sync_state SET uid = '$uid', device_id = '$deviceId', capture = 1, " +
                     "installation_id = '${installationOf(deviceId)}'",
             )
+            server.acceptTermsIfNew(uid)
             return SyncWorld(failingDriver, daos, server, uid, deviceId, dispatcherProvider)
         }
 

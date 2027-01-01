@@ -30,6 +30,12 @@ internal sealed interface FirstSyncStep {
         override val isAskedAgain: Boolean,
     ) : Question
 
+    /** Accepted before the first synchronisation (#476). Not accepting leaves the teacher signed in, without sync. */
+    data class StudentDataTerms(
+        val question: SyncSetupQuestion.AcceptTerms,
+        override val isAskedAgain: Boolean,
+    ) : Question
+
     data class Progress(val direction: SetupDirection, val parts: ImmutableList<FirstSyncPart>) : FirstSyncStep
 
     /** An answer could not be carried out. */

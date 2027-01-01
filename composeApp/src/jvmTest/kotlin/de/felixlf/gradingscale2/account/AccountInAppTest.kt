@@ -2,15 +2,18 @@ package de.felixlf.gradingscale2.account
 
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import arrow.core.Either
@@ -104,6 +107,77 @@ class AccountInAppTest {
 
         assertEquals(1, firstSync.combined)
         assertEquals(AppNavState.Start.copy(tab = Destinations.RubricsAndClasses), app.controller.state)
+    }
+
+    private fun ComposeUiTest.tap(text: String) {
+        onNodeWithText(text).performScrollTo().performClick()
+        waitForIdle()
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.openAccountOnTheRubrics() {
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+        openAccount()
+    }
+
+    @Test
+    fun acceptingTheTermsForStudentsData_closesTheScreensAndTheWindow() = app.run {
+        with(app) {
+            navigate {
+                selectTab(Destinations.RubricsAndClasses)
+                open(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID))
+                selectPart(RubricPart.Evaluations)
+            }
+        }
+        firstSync.state.value = SyncSetupState.Asks(firstSync.terms)
+        waitForIdle()
+
+        tap("Accept and synchronise")
+
+        assertEquals(listOf(firstSync.terms), firstSync.accepted)
+        assertEquals(AppNavState.Start.copy(tab = Destinations.RubricsAndClasses), app.controller.state)
+        onNode(isDialog()).assertDoesNotExist()
+    }
+
+    /** Who does not accept stays signed in without sync, and finds the terms again in the account panel (#476). */
+    @Test
+    fun notNow_keepsTheTeacherSignedIn_andThePanelLeadsBackToTheTerms() = app.run {
+        firstSync.state.value = SyncSetupState.Asks(firstSync.terms)
+        waitForIdle()
+
+        tap("Not now")
+
+        onNode(isDialog()).assertDoesNotExist()
+        assertEquals(AccountSession.SignedIn(teacher, survivesRestart = true), service.session.value)
+        assertEquals(emptyList(), firstSync.accepted)
+
+        openAccountOnTheRubrics()
+        tap("Read the terms")
+        tap("Accept and synchronise")
+
+        assertEquals(listOf(firstSync.terms), firstSync.accepted)
+    }
+
+    /** Agreeing to lose the data of another account does not outlive "Not now", so the panel does not offer the terms. */
+    @Test
+    fun notNowAfterReplace_closingThePanelAsksAboutTheDataAgain() = app.run {
+        firstSync.state.value = SyncSetupState.Asks(firstSync.otherData)
+        waitForIdle()
+        tap("Replace it with my account")
+        tap("Continue")
+        tap("Not now")
+        openAccountOnTheRubrics()
+        onNodeWithText("Sync has not started yet").assertExists()
+        onNodeWithText("Read the terms").assertDoesNotExist()
+
+        onNode(isDialog()).performMouseInput { click(Offset(2f, 2f)) }
+        waitForIdle()
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+
+        onNodeWithText("This device has data of another account").assertExists()
+        assertEquals(emptyList(), firstSync.accepted)
     }
 
     @Test

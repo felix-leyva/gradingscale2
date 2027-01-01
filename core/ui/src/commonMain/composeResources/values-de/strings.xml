@@ -960,6 +960,7 @@
     <string name="account_same_way_body">Melden Sie sich hier auf dieselbe Weise an. Auf einem anderen Weg kann ein zweites Konto entstehen, ohne Ihre Daten.</string>
     <string name="account_privacy">Schülernamen und Noten werden in Ihrem Konto auf Servern in der EU gespeichert. Ihre Anmeldung (Ihre E-Mail-Adresse) wird von Google Firebase verarbeitet, das sie möglicherweise in den USA speichert.</string>
     <string name="account_age">Für ein Konto müssen Sie mindestens 18 Jahre alt sein.</string>
+    <string name="account_student_terms">Bedingungen für Schülerdaten</string>
     <string name="account_not_now">Nicht jetzt</string>
     <string name="account_email">E-Mail</string>
     <string name="account_password">Passwort</string>
@@ -1031,6 +1032,8 @@
     <string name="account_panel_email_body">Danach startet die Synchronisierung.</string>
     <string name="account_panel_not_started_title">Synchronisierung noch nicht gestartet</string>
     <string name="account_panel_not_started_body">Ihre Daten sind auf diesem Gerät sicher.</string>
+    <string name="account_panel_terms_body">Lesen und akzeptieren Sie zum Synchronisieren die Bedingungen für Schülerdaten. Ihre Daten sind auf diesem Gerät sicher.</string>
+    <string name="account_panel_terms_button">Bedingungen lesen</string>
     <string name="account_panel_forgets_sign_in">Dieses Gerät vergisst die Anmeldung, wenn die App geschlossen wird.</string>
     <plurals name="account_panel_look_synced_title">
         <item quantity="one">Synchronisiert, %1$d Punkt zum Ansehen</item>
@@ -1361,6 +1364,9 @@
     <string name="first_sync_go_back_body">Diese Daten auf dem Gerät behalten und nicht anmelden.</string>
     <string name="first_sync_replace_title">Durch mein Konto ersetzen</string>
     <string name="first_sync_replace_body">Diese Daten werden von diesem Gerät entfernt. Das andere Konto behält alles, was synchronisiert wurde. Der gewichtete Rechner wird nicht synchronisiert und wird gelöscht.</string>
+    <string name="first_sync_terms_title">Daten Ihrer Schüler</string>
+    <string name="first_sync_terms_body">Bevor Ihre Daten zum ersten Mal synchronisiert werden, lesen und akzeptieren Sie bitte die Bedingungen für Schülerdaten.</string>
+    <string name="first_sync_terms_accept">Akzeptieren und synchronisieren</string>
     <string name="first_sync_progress_title">Synchronisierung wird eingerichtet</string>
     <string name="first_sync_progress_items">%1$d von %2$d Einträgen · %3$s</string>
     <string name="first_sync_combining">dieses Gerät wird mit Ihrem Konto zusammengeführt</string>
@@ -1559,8 +1565,8 @@
     <string name="mine_stop">Beenden</string>
     <string name="mine_stop_cd">Teilen von „%1$s“ beenden</string>
     <string name="mine_stop_title">Teilen von „%1$s“ beenden?</string>
-    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
-    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Kolleginnen und Kollegen behalten die schon importierten Kopien. Ihr eigenes Raster bleibt, wie es ist.</string>
+    <string name="mine_stop_body_scale">Der Notenschlüssel verschwindet aus dem Import. Wer ihn schon importiert hat, behält seine Kopie. Ihr eigener Notenschlüssel bleibt, wie er ist.</string>
+    <string name="mine_stop_body_rubric">Das Raster verschwindet aus dem Import. Wer es schon importiert hat, behält seine Kopie. Ihr eigenes Raster bleibt, wie es ist.</string>
     <string name="mine_stop_confirm">Teilen beenden</string>
     <string name="mine_stopping">Wird beendet…</string>
     <string name="mine_stop_failed">Das Teilen konnte nicht beendet werden. Versuchen Sie es später erneut.</string>
@@ -1629,9 +1635,9 @@
     <string name="shared_search_scales_hint">Zum Beispiel: Punkte</string>
     <string name="shared_search_rubrics_hint">Zum Beispiel: mündlich</string>
     <string name="shared_section_official">Offiziell</string>
-    <string name="shared_section_teachers">Von Lehrkräften geteilt</string>
+    <string name="shared_section_teachers">Von Nutzern geteilt</string>
     <string name="shared_no_account">Kein Konto nötig.</string>
-    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was Lehrkräfte geteilt haben.</string>
+    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was andere geteilt haben.</string>
     <string name="shared_empty">Für dieses Land wurde noch nichts geteilt</string>
     <string name="shared_nothing_found">Nichts gefunden</string>
     <string name="shared_error_unreachable">Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.</string>
@@ -1652,7 +1658,7 @@
     <string name="shared_preview_hint">Wählen Sie einen Eintrag, um ihn hier zu sehen.</string>
     <string name="shared_back">Zurück</string>
     <string name="shared_find_title">Geteilte Raster finden</string>
-    <string name="shared_find_body">Sehen, was andere Lehrkräfte teilen</string>
+    <string name="shared_find_body">Sehen, was andere teilen</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d Note</item>
         <item quantity="other">%1$d Noten</item>

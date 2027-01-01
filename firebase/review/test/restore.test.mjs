@@ -524,6 +524,45 @@ describe('restore', () => {
     assert.ok(rows['students~p2'].rev === 8 && rows['students~p3'] === undefined);
   });
 
+  describe('the accepted terms for students\' data', () => {
+    const accepted = { v: 1, at: 7 };
+    const backup = (terms) => {
+      const { rows, meta } = fixture().backup;
+      return context.fileWith('terms.json', JSON.stringify({ users: { [context.uid]: { rows, meta: { ...meta, ...(terms ? { terms } : {}) } } } }));
+    };
+    const terms = async () => (await context.account()).meta.terms;
+
+    test('come back as they were, in the commit with the epoch', async () => {
+      const writes = [];
+      const { error } = await context.run({ file: backup(accepted) }, { hooks: { after: (_, values) => writes.push(Object.keys(values)) } });
+
+      assert.equal(error, undefined);
+      assert.deepEqual(await terms(), accepted);
+      const user = `users/${context.uid}/meta`;
+      const withTerms = writes.filter((paths) => paths.includes(`${user}/terms`));
+      assert.equal(withTerms.length, 1);
+      assert.ok(withTerms[0].includes(`${user}/epoch`));
+    });
+
+    test('are never replaced, also not when the teacher accepts during the run', async () => {
+      const newer = { v: 2, at: 9 };
+      const accept = () => context.client.seed(`/users/${context.uid}/meta/terms`, newer);
+      await accept();
+      assert.equal((await context.run({ file: backup(accepted) })).error, undefined);
+      assert.deepEqual(await terms(), newer);
+
+      await context.reset();
+      const hooks = { after: (number) => number === PARTS && accept() };
+      assert.equal((await context.run({ file: backup(accepted) }, { hooks })).error, undefined);
+      assert.deepEqual(await terms(), newer);
+    });
+
+    test('are not made up', async () => {
+      assert.equal((await context.run({ file: backup() })).error, undefined);
+      assert.equal(await terms(), undefined);
+    });
+  });
+
   /** Rubrics of 3 and 6 MB, each a part of its own. */
   const bigBackup = (count) => {
     const { rows, meta } = fixture().backup;

@@ -1,6 +1,6 @@
 // The ack, the device entry and what may stand beside a value (architecture 6.1 and 6.4).
 import { acceptance, refusal } from '../runner.mjs';
-import { NOW, batch, contents, family, push, pushed, rowKey, tombstone, upsert, userPath } from '../sync.mjs';
+import { NOW, acceptedTerms, batch, contents, family, push, pushed, rowKey, tombstone, upsert, userPath } from '../sync.mjs';
 
 const ack = (change = {}) => ({ seq: 1, batch: 'b', at: NOW, ...change });
 
@@ -64,6 +64,7 @@ async function wholeNodes(client) {
   return {
     'meta/lastWrite': NOW,
     'meta/epoch': 1,
+    ...acceptedTerms(),
     'meta/acks/d1': ack({ seq: meta['meta/acks/d1/seq'], epoch: 1 }),
     'meta/devices/d1': deviceEntry({ later: 1 }),
     ...Object.fromEntries(rows),
