@@ -1,10 +1,12 @@
 package de.felixlf.gradingscale2.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,6 +23,7 @@ import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalWindowTakeover
 import org.koin.compose.koinInject
 import kotlin.time.Duration
 
@@ -30,8 +33,7 @@ import kotlin.time.Duration
  * running call survives a change of tab or window size. [leaveScreens] (before the data is removed) and
  * [closeScreens] (before the first sync) return when no screen can write any more.
  * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed.
- * The settings lead to the account and close
- * first ([onCloseSettings]).
+ * The settings lead to the account and stay until the window that replaces them is on screen ([onCloseSettings]).
  * While [isSettingsOpen], no window opens by itself over them.
  */
 @Composable
@@ -77,6 +79,15 @@ private fun AccountHostSwitchedOn(
     val watchDeletedElsewhere = koinInject<WatchAccountDeletedElsewhereUseCase>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
     var isFirstSyncShowing by remember { mutableStateOf(false) }
+    // The settings stay open until the window that replaces them is on screen, or the screen behind flashes (#472).
+    var isReplacingSettings by rememberSaveable { mutableStateOf(false) }
+    val currentCloseSettings by rememberUpdatedState(onCloseSettings)
+    val closeReplacedSettings = {
+        if (isReplacingSettings) {
+            isReplacingSettings = false
+            currentCloseSettings()
+        }
+    }
     // The account was deleted on another device and nobody has been asked about the data here yet.
     var isQuestionWaiting by rememberSaveable { mutableStateOf(false) }
     val show = { window: AccountWindow? ->
@@ -101,19 +112,32 @@ private fun AccountHostSwitchedOn(
         if (isStillOpen) show(AccountWindow.DeleteAccount) else isQuestionWaiting = false
     }
 
+    // No window will say so: it ended before it drew anything, or the teacher closed the settings meanwhile.
+    LaunchedEffect(isReplacingSettings, openWindow, isSettingsOpen) {
+        if (openWindow == null || !isSettingsOpen) closeReplacedSettings()
+    }
+
     content(
         rememberAccountSlots(
-            // Both in one step: in between, a window that waits for the settings to close would open.
+            // The window is open before the settings close: in between, one that waits for that would open.
             onAccount = {
-                onCloseSettings()
-                open(AccountWindow.Account)
+                when {
+                    openWindow == null -> {
+                        isReplacingSettings = true
+                        show(AccountWindow.Account)
+                    }
+                    // A second tap while the window is on its way changes nothing.
+                    !isReplacingSettings -> onCloseSettings()
+                }
             },
             onSignIn = { open(AccountWindow.SignIn) },
             onFinishDeletion = { open(AccountWindow.DeleteAccount) },
         ),
     )
 
-    AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass)
+    CompositionLocalProvider(LocalWindowTakeover provides closeReplacedSettings.takeIf { isReplacingSettings }) {
+        AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass)
+    }
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
     firstSyncWindow(
         isAllowed = openWindow == null && !isSettingsOpen,

@@ -50,6 +50,8 @@ fun SidePanel(
     title: String,
     content: @Composable () -> Unit,
 ) {
+    // Where it replaces a window, that one may close now.
+    rememberTakesOver()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val insets = WindowInsets.safeDrawing

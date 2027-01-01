@@ -27,11 +27,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.StatusBarIcons
@@ -45,6 +47,9 @@ private const val HEIGHT_SETTLED_MILLIS = 100L
 
 /** Instead of the handle, so that the content does not touch the round corners. */
 private val SPACE_WITHOUT_HANDLE = 8.dp
+
+private val POSITIONAL_THRESHOLD = 56.dp
+private val VELOCITY_THRESHOLD = 125.dp
 
 /**
  * The one phone sheet window of the app. Exists so the §11 rule "max. height = screen − 24 dp, scroll inside" is
@@ -61,6 +66,8 @@ private val SPACE_WITHOUT_HANDLE = 8.dp
  * While the keyboard leaves no room ([KeyboardRoom]) the handle goes, [topInset] is the minimum again, and a tap beside
  * the fields closes the keyboard.
  *
+ * The sheet slides in, except where it replaces another window ([LocalWindowTakeover]).
+ *
  * [onDismissRequest] comes only after the sheet has slid out. A caller that must know earlier passes a [motion].
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,7 +81,8 @@ fun AppModalBottomSheet(
     motion: ModalMotion? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // One that replaces a window is open from the start: sliding in, it would show the screen behind.
+    val sheetState = if (rememberTakesOver()) rememberOpenSheetState() else rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var height by remember { mutableIntStateOf(0) }
     var isDismissed by remember { mutableStateOf(false) }
     KeepSheetAtItsHeight(sheetState = sheetState, height = height, openOffset = motion?.openOffset, isDismissed = { isDismissed })
@@ -110,6 +118,22 @@ fun AppModalBottomSheet(
                 content = content,
             )
         }
+    }
+}
+
+/** Material offers no sheet that starts open. The thresholds are its defaults, which it keeps to itself. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberOpenSheetState(): SheetState {
+    // No key: a new state after a change of density would open a closing sheet again. Material keeps its own state too.
+    val density by rememberUpdatedState(LocalDensity.current)
+    return remember {
+        SheetState(
+            skipPartiallyExpanded = true,
+            positionalThreshold = { with(density) { POSITIONAL_THRESHOLD.toPx() } },
+            velocityThreshold = { with(density) { VELOCITY_THRESHOLD.toPx() } },
+            initialValue = SheetValue.Expanded,
+        )
     }
 }
 
