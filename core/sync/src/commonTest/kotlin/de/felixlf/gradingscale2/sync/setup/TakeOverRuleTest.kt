@@ -2,8 +2,10 @@ package de.felixlf.gradingscale2.sync.setup
 
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.sync.StudentDataTerms
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.setup.DataCounts
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupAnswer
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.store.SyncState
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
@@ -32,11 +34,12 @@ class TakeOverRuleTest {
         content: AccountContent = account(schoolClass("other"), student("t")),
         owner: String? = null,
         unsent: Int = 0,
+        acceptedTerms: Int? = StudentDataTerms.VERSION,
     ) = TakeOverMoment(
         owner = SyncState(owner, owner?.let { "device" }, "a@school.test", null, 1, 0, owner != null, false, null, null),
         unsentChanges = unsent,
         local = local,
-        snapshot = AccountSnapshot("b", content, lastWrite = 7, devices = persistentListOf()),
+        snapshot = AccountSnapshot("b", content, lastWrite = 7, devices = persistentListOf(), acceptedTerms),
         shipped = ExampleFixtures.content,
         account = signedIn,
     )
@@ -167,6 +170,88 @@ class TakeOverRuleTest {
     }
 
     private fun asBoth(question: SyncSetupQuestion) = assertIs<SyncSetupQuestion.BothHaveData>(question)
+
+    private val terms = SyncSetupQuestion.AcceptTerms("b")
+    private val bothChoices = listOf(TakeOverChoice.Combine(shown()), TakeOverChoice.UseAccountData(shown()))
+
+    /** The gate of #476: no way to an owner leads past the terms, and nobody sees another question before them. */
+    @Test
+    fun without_accepted_terms_every_choice_that_could_go_on_asks_for_them() {
+        listOf(null, StudentDataTerms.VERSION - 1).forEach { accepted ->
+            val oneSide = moment(local = local(), acceptedTerms = accepted)
+            val bothSides = moment(acceptedTerms = accepted)
+            val replaced = otherData(unsent = 2)
+            val ofOther = moment(owner = "a", unsent = 2, acceptedTerms = accepted)
+
+            assertEquals<SyncSetupQuestion>(terms, assertAsks(TakeOverChoice.Automatic, oneSide))
+            assertEquals<SyncSetupQuestion>(terms, assertAsks(TakeOverChoice.AcceptTerms(terms), oneSide))
+            (bothChoices + TakeOverChoice.Automatic + TakeOverChoice.AcceptTerms(terms)).forEach {
+                assertEquals<SyncSetupQuestion>(terms, assertAsks(it, bothSides), "$it")
+            }
+            val afterReplace = terms.copy(after = replaced)
+            listOf(TakeOverChoice.ReplaceOtherData(replaced), TakeOverChoice.AcceptTerms(afterReplace)).forEach {
+                assertEquals<SyncSetupQuestion>(afterReplace, assertAsks(it, ofOther), "$it")
+            }
+        }
+    }
+
+    @Test
+    fun a_version_accepted_in_a_newer_app_is_enough() {
+        val newer = moment(local = local(), acceptedTerms = StudentDataTerms.VERSION + 1)
+
+        assertEquals(combines, judge(TakeOverChoice.Automatic, newer))
+    }
+
+    @Test
+    fun accepting_goes_on_with_what_waited_for_it() {
+        val replacing = TakeOverChoice.AcceptTerms(terms.copy(after = otherData(unsent = 2)))
+
+        assertEquals(combines, judge(TakeOverChoice.AcceptTerms(terms), moment(local = local())))
+        assertEquals(shown(), assertAsks(TakeOverChoice.AcceptTerms(terms), moment()))
+        assertEquals(replaces, judge(replacing, moment(owner = "a", unsent = 2)))
+    }
+
+    /** More to lose is told first, accepted or not: agreeing to the terms is no consent to that. */
+    @Test
+    fun more_unsent_changes_than_shown_are_asked_about_before_the_terms() {
+        val seen = otherData(unsent = 2)
+        val choices = listOf(TakeOverChoice.ReplaceOtherData(seen), TakeOverChoice.AcceptTerms(terms.copy(after = seen)))
+
+        choices.forEach { choice ->
+            listOf(null, StudentDataTerms.VERSION).forEach { accepted ->
+                val more = moment(owner = "a", unsent = 3, acceptedTerms = accepted)
+                assertEquals(otherData(unsent = 3), assertAsks(choice, more), "$choice")
+            }
+        }
+    }
+
+    @Test
+    fun a_stale_answer_asks_nothing_also_without_accepted_terms() {
+        val replacing = TakeOverChoice.AcceptTerms(terms.copy(after = otherData(unsent = 2)))
+        val ofThird = moment(owner = "c", acceptedTerms = null)
+        val choices = bothChoices + TakeOverChoice.Automatic + TakeOverChoice.AcceptTerms(terms) + replacing
+
+        choices.forEach { assertEquals(TakeOverVerdict.Stale, judge(it, ofThird), "$it") }
+        assertEquals(TakeOverVerdict.Stale, judge(replacing, moment(acceptedTerms = null)))
+        assertEquals(TakeOverVerdict.Stale, judge(TakeOverChoice.ReplaceOtherData(otherData(2)), ofThird))
+    }
+
+    @Test
+    fun only_a_step_forward_is_told_as_another_question() {
+        val other = otherData(unsent = 2)
+        val choices = bothChoices + TakeOverChoice.ReplaceOtherData(other) + TakeOverChoice.AcceptTerms(terms)
+        val forward = choices.flatMap { choice ->
+            listOf(shown(), other, terms).filter { answerAfter(choice, it) == SyncSetupAnswer.AnotherQuestion }.map { choice to it }
+        }
+
+        assertEquals(
+            listOf<Pair<TakeOverChoice, SyncSetupQuestion>>(
+                TakeOverChoice.ReplaceOtherData(other) to terms,
+                TakeOverChoice.AcceptTerms(terms) to shown(),
+            ),
+            forward,
+        )
+    }
 
     @Test
     fun replacing_never_removes_the_data_of_the_signed_in_account() {

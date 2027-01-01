@@ -12,8 +12,10 @@ import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
 import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
 import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
+import de.felixlf.gradingscale2.features.account.panel.previewPanel
 import de.felixlf.gradingscale2.features.account.panel.previewPanelExpired
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -49,6 +51,38 @@ class PanelRulesTest {
         assertEquals(PanelStateCard.EmailNotConfirmed, card(paused(SyncPause.EMAIL_NOT_CONFIRMED)))
         assertEquals(PanelStateCard.NotStarted, card(SyncPhase.Off, postponed))
         assertNull(card(SyncPhase.Off))
+    }
+
+    private val terms = SyncSetupState.Asks(SyncSetupQuestion.AcceptTerms("uid"))
+    private val termsAfterReplace = SyncSetupState.Asks(
+        SyncSetupQuestion.AcceptTerms(
+            accountUid = "uid",
+            after = SyncSetupQuestion.DataOfOtherAccount("owner", "uid", ownerEmail = null, signedInEmail = null, unsentChanges = 1),
+        ),
+    )
+
+    @Test
+    fun theTermsHaveACardOfTheirOwn_butNotAfterReplace_whenClosingThePanelLeadsToTheOtherQuestion() {
+        assertEquals(PanelStateCard.NotStarted, card(SyncPhase.Off, termsAfterReplace))
+        assertEquals(PanelStateCard.TermsNotAccepted, card(SyncPhase.Off, terms))
+        assertEquals(PanelStateCard.TermsNotAccepted, card(SyncPhase.Offline, terms))
+    }
+
+    @Test
+    fun whatIsWorseComesBeforeTheTerms() {
+        assertEquals(PanelStateCard.DeletionOpen, card(SyncPhase.Off, terms, isDeletionOpen = true))
+        assertEquals(PanelStateCard.Expired(5), card(SyncPhase.Off, terms, isExpired = true))
+        assertEquals(PanelStateCard.UpdateNeeded(5), card(paused(SyncPause.APP_TOO_OLD), terms))
+        assertEquals(PanelStateCard.EmailNotConfirmed, card(paused(SyncPause.EMAIL_NOT_CONFIRMED), terms))
+    }
+
+    @Test
+    fun syncNowIsNotOffered_whileOnlyTheTermsAreMissing() {
+        fun canSyncNow(card: PanelStateCard) = previewPanel(card).canSyncNow
+
+        assertEquals(true, canSyncNow(PanelStateCard.NotStarted))
+        assertEquals(false, canSyncNow(PanelStateCard.TermsNotAccepted))
+        assertEquals(false, canSyncNow(PanelStateCard.DeletionOpen))
     }
 
     @Test

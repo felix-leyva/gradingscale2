@@ -1,7 +1,7 @@
 // Account deletion (architecture 13.3).
 import { acceptance, refusal } from '../runner.mjs';
 import { SHARED, allowPublish, publication, published, removal, share } from '../sharing.mjs';
-import { NOW, batch, push, pushed, rowKey, upsert, userPath } from '../sync.mjs';
+import { NOW, acceptedTerms, batch, push, pushed, rowKey, seedTerms, upsert, userPath } from '../sync.mjs';
 
 const marker = (client, role) => `/accountState/${client.uid(role)}`;
 
@@ -32,17 +32,20 @@ export const deletion = [
     name: 'after the marker every write is refused',
     real: null,
     arrange: async (client) => {
+      await seedTerms(client, 'C');
       await client.seed(marker(client, 'C'), { deleting: Date.now() });
     },
     refused: async (client) => [
       refusal('a first batch', await push(client, 'C', await batch(client, 'C', [upsert(rowKey('classes'))]))),
       refusal('epoch', await push(client, 'C', { 'meta/epoch': 1 })),
+      refusal('terms', await push(client, 'C', acceptedTerms(2))),
       refusal('doorbell', await push(client, 'C', { 'meta/lastWrite': NOW })),
       refusal('ack', await push(client, 'C', { 'meta/acks/d1': { seq: 1, batch: 'b', at: NOW } })),
       refusal('device entry', await push(client, 'C', { 'meta/devices/d1': { lastSeen: NOW } })),
     ],
     control: async (client) => [
       acceptance('the same batch without a marker', await push(client, 'A', await batch(client, 'A', [upsert(rowKey('classes'))]))),
+      acceptance('terms without a marker', await push(client, 'A', acceptedTerms(2))),
     ],
   },
   {

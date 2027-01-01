@@ -335,10 +335,12 @@ class AccountHostTest {
         runOnIdle { account.panel.onDeleteAccount() }
         waitForIdle()
         assertEquals(false, account.isFirstSyncAllowed)
+        assertEquals(true, account.isAccountWindowKnownToFirstSync)
 
         runOnIdle { account.dismissWindow() }
         waitForIdle()
         assertEquals(true, account.isFirstSyncAllowed)
+        assertEquals(false, account.isAccountWindowKnownToFirstSync)
     }
 
     @Test
@@ -349,6 +351,8 @@ class AccountHostTest {
         isSettingsOpen = true
         waitForIdle()
         assertEquals(false, account.isFirstSyncAllowed)
+        // Closing them must not bring back a question that was put off.
+        assertEquals(false, account.isAccountWindowKnownToFirstSync)
 
         isSettingsOpen = false
         waitForIdle()

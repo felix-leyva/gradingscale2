@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db.convergence
 
+import de.felixlf.gradingscale2.db.AcceptedTerms.acceptTerms
 import de.felixlf.gradingscale2.db.OneDispatcher
 import de.felixlf.gradingscale2.db.SyncWorld
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
@@ -35,6 +36,7 @@ internal class DeviceGroup private constructor(val devices: List<ConvergenceDevi
             size: Int,
             lineOf: (SyncWorld) -> SyncTransport = server::transport,
         ): DeviceGroup {
+            server.admin.acceptTerms(uid)
             // Everything on the thread of the run, so that a seed repeats it.
             val dispatchers = OneDispatcher(Dispatchers.Unconfined)
             val devices = (1..size).map { number ->

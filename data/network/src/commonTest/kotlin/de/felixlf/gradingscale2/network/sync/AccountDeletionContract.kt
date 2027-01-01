@@ -23,7 +23,7 @@ abstract class AccountDeletionContract {
     private val student = SyncContractItems.student
     private val epochAlone = FrozenBatch(id = "epoch", seq = 1, body = """{"meta/epoch":1}""")
 
-    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test)
+    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test = test)
 
     private fun SyncContractSession.deletion(accounts: FakeAccountService = FakeAccountService.signedIn(UID)): AccountDeletionServer =
         server.deletion(accounts)
@@ -64,12 +64,14 @@ abstract class AccountDeletionContract {
         assertEquals(Unit.right(), deletion().deleteData(UID))
 
         assertEquals(JsonNull, tree())
+        // Else an epoch would be refused because the acceptance went with the data, not because of the marker.
+        storeAcceptance()
         listOf(phone, laptop).forEach { device ->
             assertNoWrite(device.batch(upsert(student), createsEpoch = true), from = device)
             assertNoWrite(device.burn(epoch = null), from = device)
             assertNoWrite(epochAlone, from = device)
         }
-        assertEquals(JsonNull, tree())
+        assertEquals(setOf("meta"), tree().jsonObject.keys)
     }
 
     @Test
@@ -186,6 +188,7 @@ abstract class AccountDeletionContract {
     fun aSecondTeacherIsUntouched() = contract {
         phone.commit(upsert(student), createsEpoch = true)
         val other = SyncTestDevice(server.transport("teacher-2", "tablet", FakeAccountService.signedIn("teacher-2")), "tablet")
+        storeAcceptance("teacher-2")
         other.commit(upsert(student), createsEpoch = true)
         val before = server.read("users/teacher-2")
 

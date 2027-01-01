@@ -26,6 +26,7 @@ class AccountWebResourcesTest {
         "page-texts.js",
         "delete-account.html",
         "sharing-terms.html",
+        "student-data-terms.html",
     )
 
     private fun has(page: String, folder: File) = folder.resolve(page).isFile
@@ -86,6 +87,17 @@ class AccountWebResourcesTest {
         }
     }
 
+    /** As above, for the window of the first sync and the account panel (#476). */
+    @Test
+    fun `the link to the terms for students' data leads to parts which their page has`() {
+        val link = File("../$ACCOUNT_SOURCES/StudentDataTermsLink.kt").readText()
+        val address = link.valueOf("""STUDENT_DATA_TERMS_URL = "([^"]*)"""")
+        val page = File("src/accountWebResources", address.substringAfterLast('/')).readText()
+
+        assertEquals("https://gradingscale2.web.app/student-data-terms.html", address)
+        listOf("en", "de", "es").forEach { language -> assertTrue("id=\"$language\"" in page, language) }
+    }
+
     private fun String.valueOf(pattern: String): String = assertNotNull(Regex(pattern).find(this), pattern).groupValues[1]
 
     @Test
@@ -94,6 +106,7 @@ class AccountWebResourcesTest {
     }
 
     private companion object {
+        const val ACCOUNT_SOURCES = "feature/account/impl/src/commonMain/kotlin/de/felixlf/gradingscale2/features/account/common"
         const val SHARING_SOURCES = "feature/sharing/impl/src/commonMain/kotlin/de/felixlf/gradingscale2/features/sharing"
     }
 }

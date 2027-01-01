@@ -3,10 +3,12 @@ package de.felixlf.gradingscale2.features.account
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -22,13 +24,17 @@ import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
 import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.common.setAsideGrade
 import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
+import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModelImpl
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesViewModel
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesWindow
@@ -112,6 +118,27 @@ class AccountWindowsScreenReaderTest {
 
         tap("Forgot password?")
         onNodeWithText("Reset your password").assertIsFocused()
+    }
+
+    @Test
+    fun theTermsForStudentsData_startAtTheirTitle_andSayWhatTheLinkAndTheButtonsAre() = onPhoneAndDesktop {
+        val viewModel = firstSyncViewModel(
+            FakeSyncSetup().apply { state.value = SyncSetupState.Asks(SyncSetupQuestion.AcceptTerms("uid-1")) },
+        )
+        show {
+            FirstSyncWindow(
+                isAllowed = true,
+                isAccountWindowOpen = false,
+                leaveScreens = {},
+                onShowingChange = {},
+                viewModel = viewModel,
+            )
+        }
+
+        onNode(hasText("Students’ data") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertIsFocused()
+        listOf("Terms for students’ data", "Accept and synchronise", "Not now").forEach { text ->
+            onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assertHasClickAction()
+        }
     }
 
     /** Only the sheet: beside a rail the list is a panel, which moves no focus of a screen reader. */

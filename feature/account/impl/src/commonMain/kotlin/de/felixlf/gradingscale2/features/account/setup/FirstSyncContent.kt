@@ -14,6 +14,7 @@ internal fun FirstSyncContent(uiState: FirstSyncUIState, onCommand: (FirstSyncCo
     when (val step = uiState.step) {
         is FirstSyncStep.BothHaveData -> BothHaveDataStep(step, uiState, onCommand)
         is FirstSyncStep.OtherAccount -> OtherAccountStep(step, uiState, onCommand)
+        is FirstSyncStep.StudentDataTerms -> StudentDataTermsStep(step, uiState, onCommand)
         is FirstSyncStep.Progress -> FirstSyncProgressStep(step, onCommand)
         is FirstSyncStep.NothingChanged -> NothingChangedStep(step.obstacle, uiState.isBusy, onCommand)
         FirstSyncStep.Hidden -> Unit

@@ -98,8 +98,8 @@ val accountFeatureModule = module {
     viewModel<FirstSyncViewModel>()
     viewModel<FirstSyncNoticeViewModel>()
     single<FirstSyncWindowEntry> {
-        FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
-            FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens, onShowingChange = onShowingChange)
+        FirstSyncWindowEntry { isAllowed, isAccountWindowOpen, leaveScreens, onShowingChange ->
+            FirstSyncWindow(isAllowed, isAccountWindowOpen, leaveScreens, onShowingChange)
         }
     }
     single<FirstSyncNoticeEntry> {

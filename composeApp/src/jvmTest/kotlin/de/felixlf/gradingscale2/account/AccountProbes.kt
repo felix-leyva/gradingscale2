@@ -90,6 +90,10 @@ internal class AccountProbes {
             firstSyncAllowedEver += value == true
         }
 
+    /** What the window of the first sync was told about the other account windows. */
+    var isAccountWindowKnownToFirstSync: Boolean? = null
+        private set
+
     /** Every value of [isFirstSyncAllowed], as one that is allowed for a moment only would open its window. */
     val firstSyncAllowedEver = mutableListOf<Boolean>()
 
@@ -204,8 +208,9 @@ internal class AccountProbes {
         }
         factory { SharingAvailability(isSharingAvailable) }
         single {
-            FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
+            FirstSyncWindowEntry { isAllowed, isAccountWindowOpen, leaveScreens, onShowingChange ->
                 isFirstSyncAllowed = isAllowed
+                isAccountWindowKnownToFirstSync = isAccountWindowOpen
                 leaveScreensOfFirstSync = leaveScreens
                 LaunchedEffect(isFirstSyncShowing) { onShowingChange(isFirstSyncShowing) }
             }

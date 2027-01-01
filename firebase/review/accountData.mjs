@@ -64,6 +64,7 @@ export function summary({ sync, state, shares, sharerCode, acceptedRules }) {
   return [
     `Synchronised: ${rows.length > 0 ? rows.join(', ') : 'nothing'}`,
     `Devices: ${Object.keys(sync?.meta?.devices ?? {}).length}`,
+    `Accepted terms for students' data: ${sync?.meta?.terms === undefined ? 'no' : 'yes'}`,
     `Shared items: ${shares.length}`,
     `Sharer code: ${sharerCode === null ? 'no' : 'yes'}`,
     `Accepted sharing rules: ${acceptedRules === null ? 'no' : 'yes'}`,

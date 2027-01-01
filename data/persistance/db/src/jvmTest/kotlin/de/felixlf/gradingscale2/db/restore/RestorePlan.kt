@@ -14,8 +14,9 @@ import kotlinx.serialization.json.long
 /**
  * What `firebase/review/restorePlan.mjs` writes, a second time in Kotlin, so that the engine is tested against it.
  * [RestorePlanTest] holds both to the same files. [rows] are in the order of writing.
+ * [terms] is what the script writes at `meta/terms`, if anything.
  */
-internal class RestorePlan(val rows: List<Pair<String, JsonObject>>, val epoch: Long) {
+internal class RestorePlan(val rows: List<Pair<String, JsonObject>>, val epoch: Long, val terms: JsonElement?) {
     companion object {
         val SERVER_TIME = JsonObject(mapOf(".sv" to JsonPrimitive("timestamp")))
         private val collections = SyncCollectionType.entries.map { it.wireName }
@@ -35,6 +36,7 @@ internal class RestorePlan(val rows: List<Pair<String, JsonObject>>, val epoch: 
             return RestorePlan(
                 rows = grades + living.sortedWith(compareBy({ rank(it.first) }, { it.first })) + others,
                 epoch = maxOf(epochOf(backup), epochOf(current), minEpoch - 1) + 1,
+                terms = termsOf(backup).takeIf { termsOf(current) == null },
             )
         }
 
@@ -97,6 +99,8 @@ internal class RestorePlan(val rows: List<Pair<String, JsonObject>>, val epoch: 
             val acks = (meta["acks"] as? JsonObject).orEmpty().values.map { it.jsonObject }
             return (acks + meta).mapNotNull { (it["epoch"] as? JsonPrimitive)?.long }.maxOrNull() ?: 0
         }
+
+        private fun termsOf(account: JsonObject): JsonElement? = (account["meta"] as? JsonObject)?.get("terms")
 
         private fun collectionOf(key: String): String = key.substringBefore('~')
 

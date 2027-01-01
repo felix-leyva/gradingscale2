@@ -237,10 +237,15 @@ class ReleaseSwitchTest {
         val setup = koin.get<SyncSetup>()
         setup.start()
         setup.retry()
-        val answers = listOf(setup.combine(both), setup.useAccountData(both), setup.replaceOtherData(other))
+        val answers = listOf(
+            setup.combine(both),
+            setup.useAccountData(both),
+            setup.replaceOtherData(other),
+            setup.acceptTerms(SyncSetupQuestion.AcceptTerms("uid")),
+        )
 
         assertSame<SyncSetup>(SyncSetupOff, setup)
-        assertEquals(List(3) { SyncSetupAnswer.NotNow }, answers)
+        assertEquals(List(4) { SyncSetupAnswer.NotNow }, answers)
         assertEquals<SyncSetupState>(SyncSetupState.Off, setup.state.value)
         assertEquals(emptySet(), tripwires.touched)
     }

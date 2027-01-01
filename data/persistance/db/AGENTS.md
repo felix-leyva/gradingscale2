@@ -117,6 +117,10 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `./gradlew :data:persistance:db:compileTestKotlinWasmJs` — CI compiles no Wasm; the Wasm test task is disabled, so a test under `src/wasmJsTest` would never run.
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
 
+## Accepted terms in tests (#476)
+- The fake server refuses the first push of an account without them. `SyncWorld.open` and `DeviceGroup.open` store them for their uid; for another account call `AcceptedTerms.acceptTerms`.
+- To empty an account use `AcceptedTerms.emptyAccount`, which keeps them: else the rules refuse the new epoch that the test says no device may make.
+
 ## Old copy tests (`src/jvmTest/…/db/oldcopy`, #117)
 - `copiedTo` copies the database of a `SyncWorld` as a file (`VACUUM INTO`), with or without its installation id. `CopyRounds` runs real rounds under whatever device id is stored then; `findOut` does what the start check does, and `OldCopyStartTest` runs the real one with the service.
 - **Every new database in a test needs a device id of its own** (`SyncWorld.open`): one under an id that the server has an ack of is an old copy.

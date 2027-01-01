@@ -24,4 +24,6 @@ internal data object SyncSetupOff : SyncSetup {
     override suspend fun useAccountData(question: SyncSetupQuestion.BothHaveData) = SyncSetupAnswer.NotNow
 
     override suspend fun replaceOtherData(question: SyncSetupQuestion.DataOfOtherAccount) = SyncSetupAnswer.NotNow
+
+    override suspend fun acceptTerms(question: SyncSetupQuestion.AcceptTerms) = SyncSetupAnswer.NotNow
 }

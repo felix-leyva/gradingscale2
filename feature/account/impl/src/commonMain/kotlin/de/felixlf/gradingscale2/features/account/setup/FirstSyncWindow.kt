@@ -21,12 +21,15 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun FirstSyncWindow(
     isAllowed: Boolean,
+    isAccountWindowOpen: Boolean,
     leaveScreens: suspend () -> Unit,
     onShowingChange: (isShowing: Boolean) -> Unit,
     viewModel: FirstSyncViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, isAllowed) { viewModel.sendCommand(FirstSyncCommand.Allow(isAllowed)) }
+    LaunchedEffect(viewModel, isAccountWindowOpen) {
+        viewModel.sendCommand(FirstSyncCommand.AccountWindowOpen(isAccountWindowOpen))
+    }
     val isShowing = isAllowed && uiState.step != FirstSyncStep.Hidden
     val currentOnShowingChange by rememberUpdatedState(onShowingChange)
     LaunchedEffect(isShowing) { currentOnShowingChange(isShowing) }

@@ -4,6 +4,7 @@ import arrow.core.None
 import arrow.core.Some
 import arrow.core.left
 import arrow.core.right
+import de.felixlf.gradingscale2.db.AcceptedTerms.emptyAccount
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.sql
@@ -230,7 +231,7 @@ class SignOutTest {
         world.server.write("users/uid-1/meta/epoch", JsonPrimitive(0))
         assertRefused(SignOutProblem.NotOnServer, yesToAll)
 
-        world.server.write("users/uid-1", JsonNull)
+        world.server.emptyAccount()
         assertRefused(SignOutProblem.NotOnServer, yesToAll)
     }
 
@@ -276,7 +277,7 @@ class SignOutTest {
         val problem = useSignOut(SignOutData.Remove()).leftOrNull()
         assertTrue(assertIs<SignOutProblem.MayLose>(problem).loss.isServerUnchecked)
 
-        world.server.write("users/uid-1", JsonNull)
+        world.server.emptyAccount()
         assertRefused(SignOutProblem.NotOnServer, yesToAll)
     }
 

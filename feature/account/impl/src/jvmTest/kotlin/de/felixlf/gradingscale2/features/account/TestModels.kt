@@ -13,15 +13,18 @@ import de.felixlf.gradingscale2.entities.features.account.panel.FakeAccountDevic
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelLookups
 import de.felixlf.gradingscale2.entities.features.account.panel.SignOutOffer
 import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
-import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.network.LoginState
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.panel.AccountPanelViewModel
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +45,7 @@ internal fun panelViewModel(
     service: FakeAccountService,
     deletion: DeletionFakes = DeletionFakes(service, calls = mutableListOf()),
     sync: FakeSyncService = FakeSyncService(),
+    setup: SyncSetupState = SyncSetupState.Done,
     signOut: SignOutOfDeviceUseCase = SignOutOfDeviceUseCase {
         service.signOut().map { SignOutResult.Done }.mapLeft(SignOutProblem::NotSignedOut)
     },
@@ -53,7 +57,7 @@ internal fun panelViewModel(
         deletionDao = FakeAccountDeletionDao(),
         localData = FakeLocalDataDao(),
         sync = sync,
-        setup = FakeSyncSetup().apply { state.value = SyncSetupState.Done },
+        setup = FakeSyncSetup().apply { state.value = setup },
         notices = FakeSyncNotices(),
         devices = FakeAccountDevices(),
         lookups = PanelLookups(service, deletion.accountShares, deletion.check),
@@ -70,3 +74,8 @@ internal fun panelViewModel(
 
 internal fun deleteAccountViewModel(service: FakeAccountService, deletion: DeletionFakes) =
     DeleteAccountViewModel(deletionModel(uiScope(), service, deletion))
+
+/** Signing out fails: what it shows must not end the session. */
+internal fun firstSyncViewModel(setup: FakeSyncSetup) = FirstSyncViewModel(
+    FirstSyncUIModelImpl(uiScope(), setup, FakeSyncService(), SignOutUseCase { error("Stays in") }, Clock.System),
+)

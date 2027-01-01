@@ -204,7 +204,7 @@ class FirstSyncStayOutTest {
         run.reach(SyncSetupState.Looking, asksBoth)
         assertEquals(FirstSyncStep.Hidden, run.step)
 
-        run.send(FirstSyncCommand.Allow(false), FirstSyncCommand.Allow(true))
+        run.send(FirstSyncCommand.AccountWindowOpen(true), FirstSyncCommand.AccountWindowOpen(false))
         assertIs<FirstSyncStep.BothHaveData>(run.step)
     }
 

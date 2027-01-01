@@ -53,7 +53,7 @@ class RunningResyncTest {
 
         assertEquals(PushResult.FullResyncNeeded, worker(deviceId = "device-1-new").push())
 
-        assertEquals(JsonNull, server.read("users/$uid/meta"))
+        assertEquals(AcceptedTerms.emptied, server.read("users/$uid"))
     }
 
     @Test

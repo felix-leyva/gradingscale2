@@ -7,5 +7,7 @@ internal data class PanelLinks(
     val onShowSyncChanges: () -> Unit = {},
     val onSignInMethods: () -> Unit = {},
     val onMySharedItems: (() -> Unit)? = null,
+    /** The window with the terms for students' data comes once the panel is closed. */
+    val onReadTerms: () -> Unit = {},
     val onUpdate: (() -> Unit)? = null,
 )
