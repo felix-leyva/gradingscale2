@@ -17,8 +17,9 @@ This list describes the `main` branch, which can be ahead of the published apps.
 - **Languages**: English, German and Spanish, following the device.
 - **Adaptive UI**: Material 3 layouts for phones, tablets and desktop windows.
 - **Data on the device**: everything a teacher enters is stored locally; on Android and iOS it is excluded from system backups. Importing needs a connection.
+- **Accounts and synchronisation** (optional, Android and web): sign in with Google or email to keep grade scales, rubrics, classes and grades the same on several devices. The weighted calculator and the settings are not synchronised.
 
-Accounts, synchronisation between devices and public sharing are in development. They are off in release builds.
+Desktop and iOS are built without accounts. Public sharing is built and not switched on yet.
 
 ## Architecture
 
@@ -297,7 +298,7 @@ GradingScale2/
 │
 ├── core/                       # Technical & Domain Core
 │   ├── domain/                 # Pure Kotlin domain models & outbound ports (DAOs, APIs, platform ports)
-│   ├── sync/                   # Pure Kotlin sync engine (in development)
+│   ├── sync/                   # Pure Kotlin sync engine (account sync)
 │   ├── usecases/
 │   │   ├── api/                # Pure Kotlin use case & export service interfaces
 │   │   └── impl/               # Internal use case, export service, and repository implementations + Koin module
@@ -313,8 +314,8 @@ GradingScale2/
 │   ├── classes/                # :api & :impl (Classes and students)
 │   ├── export/                 # :api & :impl (Grades as Excel file or copied table)
 │   ├── settings/               # :api & :impl (Settings window)
-│   ├── account/                # :api & :impl (Sign-in and account, in development)
-│   └── sharing/                # :api & :impl (Public sharing, in development)
+│   ├── account/                # :api & :impl (Sign-in and account)
+│   └── sharing/                # :api & :impl (Public sharing, not switched on yet)
 │
 └── data/                       # Driven Adapters (Data / Infrastructure Layer)
     ├── network/                # Ktor HTTP client
@@ -372,7 +373,7 @@ Also: `build-logic/` (convention plugins), `firebase/` (database rules and scrip
 |----------|--------|-------------|-------|
 | Android  | On Google Play | API 29 (10) | `compileSdk` 37, `targetSdk` 36 |
 | iOS      | Not published | iOS 15.3 | Native SwiftUI integration (`iosArm64`, `iosSimulatorArm64`) |
-| Desktop  | Download page | JVM 17 | Windows, macOS, Linux (packaged via Conveyor) |
+| Desktop  | Download page (1.0) | JVM 17 | Windows, macOS, Linux (packaged via Conveyor) |
 | Web      | Online | Modern browsers | WasmJS target; needs HTTPS or `localhost`, one tab at a time |
 
 ## 🚀 Getting Started
@@ -536,7 +537,7 @@ Traditional code coverage verifies which lines were executed, but does not guara
 - **Guide for teachers**: [English](https://felix-leyva.github.io/gradingscale2/guide/) · [Deutsch](https://felix-leyva.github.io/gradingscale2/guide/de.html) · [Español](https://felix-leyva.github.io/gradingscale2/guide/es.html)
 - **Android**: [Grading Scale on Google Play](https://play.google.com/store/apps/details?id=de.felixlf.gradingscale)
 - **Web App**: Available online at [https://gradingscale2.web.app](https://gradingscale2.web.app)
-- **Desktop Application**: Available for download on the [Download Section](https://felix-leyva.github.io/gradingscale2/download)
+- **Desktop Application**: the [Download Section](https://felix-leyva.github.io/gradingscale2/download) still offers version 1.0, without rubrics, classes or accounts
 
 ## Contributing
 
