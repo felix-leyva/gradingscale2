@@ -1,7 +1,7 @@
 // The steps of a restore that write. A record on the server, made with the pause and removed last, says how far a run
 // came, so that a stop at any moment can be told from an owner who switched writes off on purpose.
 import { digestOf, planOf, SERVER_TIME } from './restorePlan.mjs';
-import { commit, isBeingDeleted, notePath, PUSH_ENABLED, readAccount, readSwitch, RECORD, switchAsBefore, switchName } from './restoreServer.mjs';
+import { commit, isBeingDeleted, notePath, PUSH_ENABLED, readAccount, readSwitch, readTerms, RECORD, switchAsBefore, switchName, termsPath } from './restoreServer.mjs';
 import { Stop } from './review.mjs';
 
 /** Why: a device that asked for the switch before the pause may still be in its round. */
@@ -50,7 +50,17 @@ async function planAgain(session, record, backup, isOurPause) {
   }
 }
 
-async function writeParts(session, record, plan) {
+/**
+ * Without the acceptance the teacher would be asked again, or an emptied account could not sync. As it was, and read right
+ * before the write: the pause does not keep the teacher from accepting a newer version meanwhile, and that one stays.
+ */
+async function missingTerms(db, uid, backup) {
+  const { terms } = backup.meta;
+  if (terms === undefined || (await readTerms(db, uid)) !== null) return {};
+  return { [termsPath(uid)]: terms };
+}
+
+async function writeParts(session, record, backup, plan) {
   const { db, say, wait } = session;
   let readyAt = 0;
   for (const [index, part] of plan.parts.entries()) {
@@ -60,8 +70,9 @@ async function writeParts(session, record, plan) {
     const isLast = index === plan.parts.length - 1;
     // With the last rows, so that no device sees the new epoch before all of them.
     const end = { [`users/${record.uid}/meta/epoch`]: plan.epoch, [`${RECORD}/phase`]: 'written', [`${RECORD}/digest`]: plan.digest };
+    const terms = isLast ? await missingTerms(db, record.uid, backup) : {};
     await stopIfDeleted(session, record);
-    await commit(db, { ...part.values, ...(isLast ? end : {}) });
+    await commit(db, { ...part.values, ...(isLast ? { ...end, ...terms } : {}) });
     await stopIfDeleted(session, record);
     say(`Part ${index + 1} of ${plan.parts.length} written.`);
   }
@@ -73,7 +84,7 @@ export async function restore(session, record, backup, isOurPause) {
   session.say('Writes are off for all teachers. Waiting for devices that are still sending.');
   await session.wait(PAUSE_MS);
   const plan = await planAgain(session, record, backup, isOurPause);
-  await writeParts(session, record, plan);
+  await writeParts(session, record, backup, plan);
   return finish(session, { ...record, phase: 'written', digest: plan.digest });
 }
 

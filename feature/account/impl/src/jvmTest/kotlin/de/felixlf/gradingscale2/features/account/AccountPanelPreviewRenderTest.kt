@@ -40,6 +40,7 @@ class AccountPanelPreviewRenderTest {
         "syncing" to previewPanel(PanelStateCard.Syncing(waitingChanges = 12)).copy(isSyncing = true),
         "paused" to previewPanel(PanelStateCard.Paused),
         "not-started" to previewPanel(PanelStateCard.NotStarted),
+        "terms" to previewPanel(PanelStateCard.TermsNotAccepted),
         "email" to previewPanel(PanelStateCard.EmailNotConfirmed),
         "update" to previewPanel(PanelStateCard.UpdateNeeded(waitingChanges = 4)),
         "deletion" to previewPanel(PanelStateCard.DeletionOpen).copy(canDeleteAccount = false),
@@ -88,6 +89,22 @@ class AccountPanelPreviewRenderTest {
                 render(small) { Sheet(dark = false) { AccountPanelContent(state, it, PanelLinks(onMySharedItems = {})) } }
                 val large = PreviewRenderConfig("font200-$name.png", widthDp = 390, heightDp = 1800, fontScale = 2f, density = 1f)
                 render(large) { Sheet(dark = false) { AccountPanelContent(state, it, PanelLinks(onMySharedItems = {})) } }
+            }
+        }
+    }
+
+    @Test
+    fun renderTermsCardInTheOtherLanguages() {
+        ComposePreviewRenderer.renderIfEnabled(subdir = "panel") {
+            inGermanAndSpanish { language ->
+                val config = PreviewRenderConfig("phone-terms-$language-light.png", widthDp = 390, heightDp = 844, density = 2f)
+                listOf(config, config.copy(filename = "font200-terms-$language.png", heightDp = 1800, fontScale = 2f)).forEach {
+                    render(it) {
+                        Sheet(dark = false) { padding ->
+                            AccountPanelContent(states.getValue("terms"), padding, PanelLinks(onMySharedItems = {}))
+                        }
+                    }
+                }
             }
         }
     }

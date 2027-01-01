@@ -23,5 +23,8 @@ internal sealed interface PanelStateCard {
     /** The first sync has not been set up, for example while its question waits. */
     data object NotStarted : PanelStateCard
 
+    /** Nothing syncs before the teacher accepts the terms for students' data, and only the teacher can go on. */
+    data object TermsNotAccepted : PanelStateCard
+
     data object DeletionOpen : PanelStateCard
 }

@@ -38,7 +38,7 @@ abstract class SyncDeviceContract {
     private val serverTime = JsonObject(mapOf(".sv" to JsonPrimitive("timestamp")))
     private val refused = TransportError.Refused.left()
 
-    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test)
+    private fun contract(test: suspend SyncContractSession.() -> Unit) = syncContract(::newServer, test = test)
 
     private suspend fun SyncTestDevice.write(device: DeviceDescription) =
         assertEquals(Unit.right(), transport.writeOwnDevice(device))
@@ -231,17 +231,18 @@ abstract class SyncDeviceContract {
 
         sessions.forEach { assertEquals(refused, device("phone", it).transport.writeOwnDevice(pixel)) }
 
-        assertEquals(JsonNull, server.read(path("meta")))
+        assertEquals(JsonNull, server.read(path("meta/devices")))
         phone.write(pixel)
     }
 
     @Test
     fun aDeletedAccountIsNotMadeAgain() = contract {
         server.write("accountState/$UID/deleting", JsonPrimitive(1))
+        val before = server.read(path(""))
 
         assertEquals(refused, phone.transport.writeOwnDevice(pixel))
 
-        assertEquals(JsonNull, server.read(path("")))
+        assertEquals(before, server.read(path("")))
         server.write("accountState/$UID/deleting", JsonNull)
         phone.write(pixel)
     }

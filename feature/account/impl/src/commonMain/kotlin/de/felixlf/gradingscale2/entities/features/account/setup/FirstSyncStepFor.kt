@@ -19,17 +19,28 @@ internal fun firstSyncStep(state: SyncSetupState, memory: FirstSyncMemory, shown
     }
 }
 
-private fun questionStep(question: SyncSetupQuestion, memory: FirstSyncMemory, now: Long): FirstSyncStep = when {
-    memory.isPostponed -> FirstSyncStep.Hidden
-    question is SyncSetupQuestion.BothHaveData -> FirstSyncStep.BothHaveData(
-        question = question,
-        usesAccountOnly = memory.usesAccountOnly,
-        isAskedAgain = memory.isAskedAgain,
-        changedAgo = question.changedAgo(now),
-    )
-    question is SyncSetupQuestion.DataOfOtherAccount ->
-        FirstSyncStep.OtherAccount(question, replaces = memory.replaces, isAskedAgain = memory.isAskedAgain)
-    else -> FirstSyncStep.Hidden
+private fun questionStep(question: SyncSetupQuestion, memory: FirstSyncMemory, now: Long): FirstSyncStep {
+    if (memory.isPostponed) return FirstSyncStep.Hidden
+    return when (question) {
+        is SyncSetupQuestion.BothHaveData -> FirstSyncStep.BothHaveData(
+            question = question,
+            usesAccountOnly = memory.usesAccountOnly,
+            isAskedAgain = memory.isAskedAgain,
+            changedAgo = question.changedAgo(now),
+        )
+        is SyncSetupQuestion.DataOfOtherAccount -> otherAccountStep(question, memory)
+        is SyncSetupQuestion.AcceptTerms -> termsStep(question, memory)
+    }
+}
+
+private fun otherAccountStep(question: SyncSetupQuestion.DataOfOtherAccount, memory: FirstSyncMemory) =
+    FirstSyncStep.OtherAccount(question, replaces = memory.replaces, isAskedAgain = memory.isAskedAgain)
+
+/** Accepting removes the data of another account, so without a fresh "replace" that is the question again. */
+private fun termsStep(question: SyncSetupQuestion.AcceptTerms, memory: FirstSyncMemory): FirstSyncStep {
+    val unconfirmed = question.after.takeUnless { memory.isReplaceConfirmed }
+    return unconfirmed?.let { otherAccountStep(it, memory) }
+        ?: FirstSyncStep.StudentDataTerms(question, isAskedAgain = memory.isAskedAgain)
 }
 
 /** The clock of this device can be behind that of the server. */

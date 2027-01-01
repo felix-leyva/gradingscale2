@@ -37,6 +37,11 @@ internal val previewOtherAccount = FirstSyncStep.OtherAccount(
     isAskedAgain = false,
 )
 
+internal val previewStudentDataTerms = FirstSyncStep.StudentDataTerms(
+    question = SyncSetupQuestion.AcceptTerms(accountUid = "a"),
+    isAskedAgain = false,
+)
+
 internal val previewProgress = FirstSyncStep.Progress(
     direction = SetupDirection.Combine,
     parts = persistentListOf(

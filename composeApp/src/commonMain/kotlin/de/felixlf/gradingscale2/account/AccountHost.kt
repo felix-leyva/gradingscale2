@@ -141,6 +141,7 @@ private fun AccountHostSwitchedOn(
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
     firstSyncWindow(
         isAllowed = openWindow == null && !isSettingsOpen,
+        isAccountWindowOpen = openWindow != null,
         leaveScreens = closeScreens,
         onShowingChange = { isFirstSyncShowing = it },
     )

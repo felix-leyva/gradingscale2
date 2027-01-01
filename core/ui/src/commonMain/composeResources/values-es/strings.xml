@@ -960,6 +960,7 @@
     <string name="account_same_way_body">Elige aquí la misma forma de iniciar sesión. Con otra se puede abrir una segunda cuenta, sin tus datos.</string>
     <string name="account_privacy">Los nombres de los alumnos y las notas se guardan en tu cuenta, en servidores de la UE. Tu inicio de sesión (tu dirección de correo) lo gestiona Google Firebase, que puede guardarlo en EE. UU.</string>
     <string name="account_age">Para tener una cuenta debes tener al menos 18 años.</string>
+    <string name="account_student_terms">Condiciones sobre los datos del alumnado</string>
     <string name="account_not_now">Ahora no</string>
     <string name="account_email">Correo electrónico</string>
     <string name="account_password">Contraseña</string>
@@ -1031,6 +1032,8 @@
     <string name="account_panel_email_body">Después empieza la sincronización.</string>
     <string name="account_panel_not_started_title">La sincronización aún no ha empezado</string>
     <string name="account_panel_not_started_body">Tus datos están seguros en este dispositivo.</string>
+    <string name="account_panel_terms_body">Para sincronizar, lee y acepta las condiciones sobre los datos del alumnado. Tus datos están seguros en este dispositivo.</string>
+    <string name="account_panel_terms_button">Leer las condiciones</string>
     <string name="account_panel_forgets_sign_in">Este dispositivo olvida la sesión cuando se cierra la app.</string>
     <plurals name="account_panel_look_synced_title">
         <item quantity="one">Sincronizado, %1$d cosa que revisar</item>
@@ -1361,6 +1364,9 @@
     <string name="first_sync_go_back_body">Conservar esos datos en este dispositivo y no iniciar sesión.</string>
     <string name="first_sync_replace_title">Reemplazar por mi cuenta</string>
     <string name="first_sync_replace_body">Esos datos se quitan de este dispositivo. La otra cuenta conserva todo lo que se sincronizó. La calculadora ponderada no se sincroniza y se elimina.</string>
+    <string name="first_sync_terms_title">Datos del alumnado</string>
+    <string name="first_sync_terms_body">Antes de que tus datos se sincronicen por primera vez, lee y acepta las condiciones sobre los datos del alumnado.</string>
+    <string name="first_sync_terms_accept">Aceptar y sincronizar</string>
     <string name="first_sync_progress_title">Configurando la sincronización</string>
     <string name="first_sync_progress_items">%1$d de %2$d elementos · %3$s</string>
     <string name="first_sync_combining">combinando este dispositivo con tu cuenta</string>

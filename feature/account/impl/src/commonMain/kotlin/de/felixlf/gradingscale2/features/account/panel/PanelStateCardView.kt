@@ -29,6 +29,8 @@ import de.felixlf.gradingscale2.core.ui.resources.account_panel_synced_body
 import de.felixlf.gradingscale2.core.ui.resources.account_panel_synced_body_unknown
 import de.felixlf.gradingscale2.core.ui.resources.account_panel_synced_title
 import de.felixlf.gradingscale2.core.ui.resources.account_panel_syncing
+import de.felixlf.gradingscale2.core.ui.resources.account_panel_terms_body
+import de.felixlf.gradingscale2.core.ui.resources.account_panel_terms_button
 import de.felixlf.gradingscale2.core.ui.resources.account_sign_in_again
 import de.felixlf.gradingscale2.core.ui.resources.account_sync_update_body
 import de.felixlf.gradingscale2.core.ui.resources.account_sync_update_body_waiting
@@ -72,6 +74,14 @@ internal fun PanelStateCardView(card: PanelStateCard, links: PanelLinks = PanelL
         icon = Icons.Outlined.PauseCircle,
         title = stringResource(Res.string.account_panel_not_started_title),
         body = stringResource(Res.string.account_panel_not_started_body),
+    )
+    PanelStateCard.TermsNotAccepted -> PanelCard(
+        icon = Icons.Outlined.PauseCircle,
+        title = stringResource(Res.string.account_panel_not_started_title),
+        body = stringResource(Res.string.account_panel_terms_body),
+        tone = PanelCardTone.Attention,
+        action = stringResource(Res.string.account_panel_terms_button),
+        onAction = links.onReadTerms,
     )
     PanelStateCard.EmailNotConfirmed -> PanelCard(
         icon = Icons.Outlined.ErrorOutline,
@@ -122,6 +132,10 @@ private fun PanelSyncedCardPreview() = PanelStateCardPreview(darkTheme = false, 
 @Preview(widthDp = 390)
 @Composable
 private fun PanelOfflineCardDarkPreview() = PanelStateCardPreview(darkTheme = true, PanelStateCard.Offline(5))
+
+@Preview(widthDp = 390)
+@Composable
+private fun PanelTermsCardPreview() = PanelStateCardPreview(darkTheme = false, PanelStateCard.TermsNotAccepted)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable

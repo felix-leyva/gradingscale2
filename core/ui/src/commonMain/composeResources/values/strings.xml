@@ -995,6 +995,7 @@
     <string name="account_same_way_body">Choose the same way to sign in here. Another way can open a second account, without your data.</string>
     <string name="account_privacy">Student names and grades are stored in your account, on servers in the EU. Your sign-in (your email address) is handled by Google Firebase, which may store it in the US.</string>
     <string name="account_age">An account needs you to be at least 18.</string>
+    <string name="account_student_terms">Terms for students’ data</string>
     <string name="account_not_now">Not now</string>
     <string name="account_email">Email</string>
     <string name="account_password">Password</string>
@@ -1067,6 +1068,8 @@
     <string name="account_panel_email_body">Sync starts after that.</string>
     <string name="account_panel_not_started_title">Sync has not started yet</string>
     <string name="account_panel_not_started_body">Your data is safe on this device.</string>
+    <string name="account_panel_terms_body">To synchronise, read and accept the terms for students’ data. Your data is safe on this device.</string>
+    <string name="account_panel_terms_button">Read the terms</string>
     <string name="account_panel_forgets_sign_in">This device forgets the sign-in when the app closes.</string>
     <plurals name="account_panel_look_synced_title">
         <item quantity="one">Synced, %1$d thing to look at</item>
@@ -1592,6 +1595,9 @@
     <string name="first_sync_go_back_body">Keep that data on this device and do not sign in.</string>
     <string name="first_sync_replace_title">Replace it with my account</string>
     <string name="first_sync_replace_body">That data is removed from this device. The other account keeps everything that was synced. The weighted calculator is not synced and is deleted.</string>
+    <string name="first_sync_terms_title">Students’ data</string>
+    <string name="first_sync_terms_body">Before your data is synchronised for the first time, please read and accept the terms for students’ data.</string>
+    <string name="first_sync_terms_accept">Accept and synchronise</string>
     <string name="first_sync_progress_title">Setting up sync</string>
     <string name="first_sync_progress_items">%1$d of %2$d items · %3$s</string>
     <string name="first_sync_combining">combining this device with your account</string>

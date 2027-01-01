@@ -28,7 +28,8 @@ internal data class AccountPanelUIState(
 ) : CallState {
     /** By the session, or because sync found the sign-in expired. */
     val isExpired: Boolean = account?.isExpired == true || card is PanelStateCard.Expired
-    val canSyncNow: Boolean = account != null && !isExpired && card != PanelStateCard.DeletionOpen
+    val canSyncNow: Boolean =
+        account != null && !isExpired && card !in setOf(PanelStateCard.DeletionOpen, PanelStateCard.TermsNotAccepted)
     val isShown: Boolean = account != null || signOut != null
     override val isBusy: Boolean = signOut?.isRunning == true
     override val browserCode: String? = null

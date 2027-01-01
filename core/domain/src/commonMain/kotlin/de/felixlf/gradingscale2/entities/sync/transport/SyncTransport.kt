@@ -36,6 +36,13 @@ interface SyncTransport {
      */
     suspend fun removeOwnDevice(): Either<TransportError, Unit>
 
+    /**
+     * Stores at [ServerMeta.acceptedTerms] that the teacher accepted [version] of the terms for students' data, with the
+     * server's time. It wakes no other device and changes no row. Without it the server refuses the first push of an account.
+     * An accepted version is never written again or lowered: that is [TransportError.Refused].
+     */
+    suspend fun acceptTerms(version: Int): Either<TransportError, Unit>
+
     /** Cold. Reconnects with backoff until the collector is cancelled. */
     fun doorbell(): Flow<DoorbellSignal>
 }

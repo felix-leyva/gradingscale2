@@ -14,9 +14,14 @@ internal fun FirstSyncMemory.afterAnswer(answer: SyncSetupAnswer, reached: SyncS
         // Consent to what was shown before is none to what is shown now.
         usesAccountOnly = usesAccountOnly && !isAskedAgain,
         replaces = replaces && !isAskedAgain,
+        isReplaceConfirmed = isReplaceConfirmedAfter(answer),
         nothingChanged = obstacleAfter(answer, reached),
     )
 }
+
+/** Only the answer tells: the engine can ask for the terms before and after the teacher has agreed to replace. */
+private fun FirstSyncMemory.isReplaceConfirmedAfter(answer: SyncSetupAnswer): Boolean =
+    if (answer == SyncSetupAnswer.AnotherQuestion) answering is FirstSyncStep.OtherAccount else isReplaceConfirmed
 
 /** The engine may already be looking again, on its own or on a late "retry": the failed answer is still told. */
 private fun obstacleAfter(answer: SyncSetupAnswer, reached: SyncSetupState): SetupObstacle? {

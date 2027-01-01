@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { appString } from './app-strings.mjs';
-import { all, sectionsOf, staticPage, tagsOf } from './static-page.mjs';
+import { all, sectionsOf, staticPage, tagsOf, textOf } from './static-page.mjs';
 
 const page = staticPage('delete-account.html');
 const sections = sectionsOf(page);
@@ -40,6 +40,14 @@ test('each language has its own subject of the mail', () => {
         'Mein Grading-Scale-Konto löschen',
         'Eliminar mi cuenta de Grading Scale',
     ]);
+});
+
+test('what is deleted includes the record of the accepted terms, by the name the app gives them', () => {
+    for (const { lang, body } of sections) {
+        const [deleted] = all(body, /<h2>[^<]*<\/h2>\s*<p>([\s\S]*?)<\/p>/g);
+        const terms = appString(lang, 'account_student_terms');
+        assert.ok(textOf(deleted).toLowerCase().includes(terms.toLowerCase()), lang);
+    }
 });
 
 test('the menu entry of the app which the page names is the exact app string', () => {

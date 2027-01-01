@@ -26,7 +26,7 @@ const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const row = (c, name) => ({ c, v: { id: name, name } });
 /** Rows as the server holds them, one of them a tombstone. */
 const tree = (name) => ({
-  meta: { epoch: 1, devices: { phone: { name: 'Demo phone', kind: 'phone', lastSeen: 1 } } },
+  meta: { epoch: 1, devices: { phone: { name: 'Demo phone', kind: 'phone', lastSeen: 1 } }, terms: { v: 1, at: 4 } },
   rows: {
     'classes~k': row('classes', 'Class 9b'),
     'students~s1': row('students', name),
@@ -143,6 +143,7 @@ describe('account copy and deletion', () => {
     assert.deepEqual([copy.uid, copy.signIn.email, copy.signIn.displayName], [uid, email, null]);
     assert.deepEqual(copy.signIn.providers.map((provider) => provider.providerId).sort(), ['google.com', 'password']);
     assert.equal(copy.sync.rows['students~s1'].v.name, 'Ada Example');
+    assert.deepEqual(copy.sync.meta.terms, { v: 1, at: 4 });
     assert.deepEqual(Object.keys(copy.sharing.items).sort(), [...own].sort());
     assert.equal(copy.sharing.sharerCode, codeOf(client, 'A'));
     assert.deepEqual([copy.sharing.ban, copy.restored.epoch, typeof copy.sharing.lastPublication.at], [true, 2, 'number']);
@@ -150,8 +151,14 @@ describe('account copy and deletion', () => {
     assert.deepEqual(copy.signIn.providers.find((provider) => provider.providerId === 'google.com'), { ...google, photoURL: null });
     assert.doesNotMatch(readFileSync(file, 'utf8'), new RegExp(`Colleague|${theirs}`));
     assert.equal(statSync(file).mode & 0o777, 0o600);
-    assert.match(said, /classes 1, students 2\. Devices: 1\. Shared items: 3/);
+    assert.match(said, /classes 1, students 2\. Devices: 1\. Accepted terms for students' data: yes\. Shared items: 3/);
     assert.doesNotMatch(said, NAMES);
+  });
+
+  test('tells when the terms for students\' data were not accepted', async () => {
+    await client.seed(`/users/${uid}/meta/terms`, null);
+
+    assert.match(await run('copy', { who: uid, file: join(files, 'no-terms.json') }), /Accepted terms for students' data: no\./);
   });
 
   test('a copy never replaces a file, never lands in the repository and needs an account', async () => {

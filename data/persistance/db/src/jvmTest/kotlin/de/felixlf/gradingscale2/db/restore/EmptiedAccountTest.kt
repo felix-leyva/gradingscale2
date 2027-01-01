@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.db.restore
 
 import arrow.core.left
+import de.felixlf.gradingscale2.db.AcceptedTerms
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.saveStudent
@@ -78,6 +79,8 @@ class EmptiedAccountTest {
 
             assertTrue("Unsent" in names("student"), "case $index")
             assertInSync("uid-1", "case $index")
+            val terms = AcceptedTerms.path("uid-1")
+            assertEquals((backup.getValue("meta") as JsonObject)["terms"], world.server.read(terms), "case $index")
             val laptop = otherDevice()
             laptop.catchUp()
             assertTrue(laptop.driver.rows("SELECT name FROM student").any { it["name"] == "Unsent" }, "case $index")

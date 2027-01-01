@@ -28,13 +28,25 @@ private fun FirstSyncMemory.newQuestion(before: SyncSetupQuestion?, question: Sy
         isNewSignIn = true,
         usesAccountOnly = usesAccountOnly && !isUnchosen,
         replaces = replaces && !isUnchosen,
+        isReplaceConfirmed = isReplaceConfirmed && !isUnchosen && question is SyncSetupQuestion.AcceptTerms,
         nothingChanged = nothingChanged.takeUnless { isRetrying },
         isRetrying = false,
     )
 }
 
-private fun SyncSetupQuestion.isAboutTheSameAs(other: SyncSetupQuestion): Boolean = when (this) {
-    is SyncSetupQuestion.BothHaveData -> other is SyncSetupQuestion.BothHaveData && other.accountUid == accountUid
-    is SyncSetupQuestion.DataOfOtherAccount ->
-        other is SyncSetupQuestion.DataOfOtherAccount && other.accountUid == accountUid && other.ownerUid == ownerUid
+private fun SyncSetupQuestion.isAboutTheSameAs(other: SyncSetupQuestion): Boolean {
+    val otherData = dataOfOtherAccount()
+    val nextOtherData = other.dataOfOtherAccount()
+    return if (otherData != null && nextOtherData != null) {
+        otherData.accountUid == nextOtherData.accountUid && otherData.ownerUid == nextOtherData.ownerUid
+    } else {
+        this is SyncSetupQuestion.BothHaveData && other is SyncSetupQuestion.BothHaveData && other.accountUid == accountUid
+    }
+}
+
+/** The terms after "replace" are still about the data that is replaced. */
+private fun SyncSetupQuestion.dataOfOtherAccount(): SyncSetupQuestion.DataOfOtherAccount? = when (this) {
+    is SyncSetupQuestion.DataOfOtherAccount -> this
+    is SyncSetupQuestion.AcceptTerms -> after
+    is SyncSetupQuestion.BothHaveData -> null
 }
