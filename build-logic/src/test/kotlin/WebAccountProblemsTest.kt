@@ -51,6 +51,18 @@ class WebAccountProblemsTest {
     }
 
     @Test
+    fun `with the client id of another project`() {
+        listOf("987654321", "12345678").forEach { other ->
+            val mixed = config("""messagingSenderId: "$other", googleClientId: "$clientId"""")
+
+            assertEquals(noConfig, problems(firebaseConfig = mixed), other)
+        }
+        val matching = config("""messagingSenderId: "123456789", googleClientId: "$clientId"""")
+
+        assertEquals(emptyList(), problems(firebaseConfig = matching))
+    }
+
+    @Test
     fun `both are named at once`() {
         assertEquals(noShared + noConfig, problems(sharedUrl = "", firebaseConfig = null))
     }

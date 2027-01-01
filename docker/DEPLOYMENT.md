@@ -119,7 +119,7 @@ firebase deploy --only hosting --project gradingscale2
 
 The site belongs to the project `gradingscale2`, while the `firebase-config.js` in it must be that of `gradingscale-9380c` (step 1).
 
-Firebase Hosting does not read `nginx.conf`. If `firebase.json` sends every address to `/index.html`, the sign-in page of the desktop app needs a line before that one:
+Firebase Hosting does not read `nginx.conf`. The sign-in page of the desktop app is asked for as `/desktop-signin`, so `firebase.json` needs that line, before one which sends every address to `/index.html`:
 
 ```json
 "rewrites": [
@@ -134,6 +134,8 @@ After publishing, open each of these and check that it shows its own page and no
 - `/delete-account.html`
 
 Publish the web app before an Android or desktop build with accounts: both sign in through its pages.
+
+From the first release with accounts on, always build the public site with `-Pgradingscale.accountFeatures=true`. Without it nothing refuses the build, and publishing it would take away `/google-return.html`, through which the Android app signs in, and the deletion page that Play links to.
 
 ## Updating the Application
 
