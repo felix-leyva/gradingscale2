@@ -1,0 +1,78 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Schlüssel",
+ "other": "Rechner",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Meine Kollegin findet mein Raster toll. Muss ich es ihr diktieren?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Überhaupt nicht. Öffne dein Raster und tippe auf Kopie teilen.",
+   "steps": [],
+   "screen": "Open the rubric, tap share"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Es fragt nach Name, Land, Stadt und Fach.",
+   "steps": [],
+   "screen": "Fill in the share form"
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "So wird es gefunden. Schreib keine Namen aus der Klasse hinein: Was du teilst, kann jeder sehen.",
+   "steps": []
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Und wenn ich es später ändere?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Sie hat ihre Kopie und du deine. Tippe auf Für alle teilen. Mit Konto erscheint es sofort, ohne Konto wird es zuerst geprüft.",
+   "steps": [],
+   "screen": "Tap Share with everyone"
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und wie findet sie es?",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Unter Import, bei Raster: Land wählen, Namen suchen und auf Kopie importieren tippen.",
+   "steps": [],
+   "screen": "On the second device: Import > Rubrics, country, search, Import a copy"
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy",
+   "text": "Fertig, sie hat es! Wie einfach!",
+   "steps": []
+  }
+ ]
+}

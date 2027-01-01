@@ -1,0 +1,78 @@
+{
+ "language": "es-ES",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Escalas",
+ "other": "Calculadora",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "A mi compañera le encantó mi rúbrica. ¿Se la tengo que dictar?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Para nada. Abre tu rúbrica y toca Compartir una copia.",
+   "steps": [],
+   "screen": "Open the rubric, tap share"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Me pide nombre, país, ciudad y asignatura.",
+   "steps": [],
+   "screen": "Fill in the share form"
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Así la encuentran. No pongas nombres de alumnos: lo que compartes lo puede ver cualquiera.",
+   "steps": []
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "¿Y si luego la cambio?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Ella tiene su copia y tú la tuya. Toca Compartir con todos. Con cuenta aparece al momento; sin cuenta, primero se revisa.",
+   "steps": [],
+   "screen": "Tap Share with everyone"
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y cómo la encuentra ella?",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "En Importar, en Rúbricas: elige el país, busca el nombre y toca Importar una copia.",
+   "steps": [],
+   "screen": "On the second device: Import > Rubrics, country, search, Import a copy"
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy",
+   "text": "¡Listo, ya la tiene! ¡Qué fácil!",
+   "steps": []
+  }
+ ]
+}

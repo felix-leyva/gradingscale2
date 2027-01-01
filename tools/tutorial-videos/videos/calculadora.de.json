@@ -10,26 +10,47 @@
   {
    "id": "01",
    "who": "maestra",
-   "style": "frustrated",
-   "text": "Ich unterrichte mehrere Gruppen und jede hat einen anderen Notenschlüssel. Ich muss die richtige Tabelle suchen, die Punkte finden und dann die Note eintragen.",
+   "style": "stressed, tired",
+   "text": "Ach, Leo, ich habe so viel Arbeit. Ich kann heute nicht zu unserem Treffen kommen, weil ich korrigieren muss.",
    "steps": []
   },
   {
    "id": "02",
+   "who": "amigo",
+   "style": "surprised, concerned",
+   "text": "So viel ist es?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Meine Gruppen haben verschiedene Notenschlüssel. Ich muss für jede Gruppe die Tabelle suchen, die Punkte finden und die Note eintragen, Person für Person.",
+   "steps": []
+  },
+  {
+   "id": "04",
    "who": "amigo",
    "style": "understanding, sympathetic",
    "text": "Und wenn die Klausur heute eine andere Gesamtpunktzahl hat, fängst du wieder von vorne an, oder?",
    "steps": []
   },
   {
-   "id": "03",
+   "id": "05",
    "who": "maestra",
    "style": "tired, sighing",
    "text": "Genau. Das dauert ewig.",
    "steps": []
   },
   {
-   "id": "04",
+   "id": "06",
+   "who": "amigo",
+   "style": "reassuring, cheerful",
+   "text": "Sag noch nicht ab. Ich zeige dir etwas in zwei Minuten.",
+   "steps": []
+  },
+  {
+   "id": "07",
    "who": "amigo",
    "style": "cheerful, eager to help",
    "text": "Öffne den Rechner. Oben wählst du den Notenschlüssel, mit dem du arbeiten willst.",
@@ -49,14 +70,14 @@
    ]
   },
   {
-   "id": "05",
+   "id": "08",
    "who": "maestra",
    "style": "curious",
    "text": "Und die Punkte der Klausur?",
    "steps": []
   },
   {
-   "id": "06",
+   "id": "09",
    "who": "amigo",
    "style": "calm, explaining",
    "text": "Die gibst du bei Gesamtpunkte ein. Sagen wir, es sind 40.",
@@ -77,14 +98,14 @@
    ]
   },
   {
-   "id": "07",
+   "id": "10",
    "who": "maestra",
    "style": "attentive",
    "text": "Okay. Jemand hat 31 erreicht.",
    "steps": []
   },
   {
-   "id": "08",
+   "id": "11",
    "who": "amigo",
    "style": "cheerful",
    "text": "Gib 31 bei Punkte ein. Schau: Du bekommst den Prozentwert, 77,5, und die Note, eine 2.",
@@ -105,14 +126,14 @@
    ]
   },
   {
-   "id": "09",
+   "id": "12",
    "who": "maestra",
    "style": "curious",
    "text": "Und andersherum? Manchmal will ich wissen, wie viele Punkte man für eine 1 braucht.",
    "steps": []
   },
   {
-   "id": "10",
+   "id": "13",
    "who": "amigo",
    "style": "explaining",
    "text": "Wähle die Note 1. Dann siehst du den Mindestprozentwert und die Punkte: 34 von 40.",
@@ -129,28 +150,51 @@
    ]
   },
   {
-   "id": "11",
+   "id": "14",
    "who": "maestra",
    "style": "doubtful",
    "text": "Moment. Eine 1 sind also nur 34? Und wer 40 hat?",
    "steps": []
   },
   {
-   "id": "12",
+   "id": "15",
    "who": "amigo",
    "style": "calm, explaining",
-   "text": "Das ist auch eine 1. Wenn du die Note wählst, trägt die App die Untergrenze ein: das Minimum, das man dafür braucht. Die 1 reicht von dort, 85 %, bis 100.",
+   "text": "Das ist auch eine 1. Die 1 geht von 85 bis 100 %, und die App trägt das Minimum ein, das man dafür braucht. Und das kannst du ändern.",
    "steps": []
   },
   {
-   "id": "13",
+   "id": "16",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Tippe auf das Zahnrad. In den Einstellungen wählst du niedrigster Prozentwert, Mitte oder höchster Prozentwert.",
+   "steps": [],
+   "screen": "Open Settings, show the three options of 'When I choose a grade'"
+  },
+  {
+   "id": "17",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und wenn ich nicht so viele Dezimalstellen will?",
+   "steps": []
+  },
+  {
+   "id": "18",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Gleich dort, unter Rundung: Ganzzahlig, 1 Dezimale oder 2 Dezimalen.",
+   "steps": [],
+   "screen": "Show the Rounding section, then close Settings"
+  },
+  {
+   "id": "19",
    "who": "maestra",
    "style": "curious",
    "text": "Und wenn ich nur den Prozentwert habe?",
    "steps": []
   },
   {
-   "id": "14",
+   "id": "20",
    "who": "amigo",
    "style": "lively",
    "text": "Genauso. Gib 50 ein, und es erscheinen 20 Punkte und eine 3. Du kannst mit jeder der drei Angaben anfangen.",
@@ -171,17 +215,17 @@
    ]
   },
   {
-   "id": "15",
+   "id": "21",
    "who": "maestra",
    "style": "doubtful",
    "text": "Und bei meiner anderen Gruppe?",
    "steps": []
   },
   {
-   "id": "16",
+   "id": "22",
    "who": "amigo",
    "style": "cheerful",
-   "text": "Du wechselst den Notenschlüssel, und die Note wird neu berechnet. Du musst in keiner Tabelle mehr suchen.",
+   "text": "Du wechselst den Notenschlüssel, und die Note wird neu berechnet.",
    "steps": [
     {
      "cue": 0.05,
@@ -194,14 +238,14 @@
    ]
   },
   {
-   "id": "17",
+   "id": "23",
    "who": "maestra",
    "style": "very happy and grateful",
-   "text": "Das rettet mir den ganzen Nachmittag! Vielen, vielen Dank, Leo!",
+   "text": "Ach, tausend Dank, Leo! So schaffe ich es rechtzeitig und muss nicht absagen. Bis später!",
    "steps": []
   },
   {
-   "id": "18",
+   "id": "24",
    "who": "amigo",
    "style": "cheerful",
    "text": "Dafür sind wir ja da.",

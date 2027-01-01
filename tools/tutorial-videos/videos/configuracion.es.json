@@ -1,0 +1,94 @@
+{
+ "language": "es-ES",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Escalas",
+ "other": "Calculadora",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Leo, en mi escuela, cuando pongo una B, registro el punto medio, no el mínimo.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Eso se lo puedes decir a la app. Toca el engranaje y abre Configuración.",
+   "steps": [],
+   "screen": "Open Settings"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "«Cuando elijo una nota»... ¿Es esto?",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Ese. Tienes porcentaje más bajo, punto medio y porcentaje más alto. Elige Punto medio.",
+   "steps": [],
+   "screen": "Tap Middle"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "A ver en la Calculadora. Con 40 puntos, elijo la A y salen 37. Antes eran 34.",
+   "steps": [],
+   "screen": "Close Settings, Calculator, 40 total points, choose grade A"
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Claro: la A va de 85 a 100, y su punto medio es 92,5. Vale para las dos calculadoras.",
+   "steps": []
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Otra cosa. Me salen porcentajes como 68,89 y en el boletín solo pongo enteros.",
+   "steps": [],
+   "screen": "45 total points, 31 points"
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "En la misma ventana, en Redondeo, elige Enteros, 1 decimal o 2 decimales.",
+   "steps": [],
+   "screen": "Open Settings, show Rounding"
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "pleased",
+   "text": "Pongo Enteros... y 31 de 45 puntos ahora es 69 %.",
+   "steps": [],
+   "screen": "Tap Whole, close, show 69 %"
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Y tranquila: la nota siempre sale del valor exacto. El redondeo no le regala ni le quita una nota a nadie.",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Justo como lo hacemos en mi escuela! ¡Gracias!",
+   "steps": []
+  }
+ ]
+}

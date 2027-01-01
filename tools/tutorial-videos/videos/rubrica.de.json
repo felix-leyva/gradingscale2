@@ -1,0 +1,117 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Schlüssel",
+ "other": "Rechner",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "worried",
+   "text": "Morgen halten meine Klassen Präsentationen. Ich will alle gleich bewerten und die Note erklären können.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Nimm ein Bewertungsraster. Ein Beispiel ist schon da, Mündliche Präsentation, und mehr findest du unter Import, bei Raster.",
+   "steps": [],
+   "screen": "Show the preinstalled rubric and the example rubrics in Import > Rubrics"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Kann ich es ändern? Mir ist Blickkontakt sehr wichtig.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Es gehört dir: Ändere Kriterien, Gewichtungen und Texte.",
+   "steps": [],
+   "screen": "Open the rubric editor, show criteria and weights"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und meine Klasse?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Unter Klassen legst du eine neue Klasse an und tippst die Namen ein oder fügst die Liste ein. Wenn du willst, nur die Initialen.",
+   "steps": [],
+   "screen": "Create class 3.º B (en: 9B, de: 9b) with a few invented students, first one Ana"
+  },
+  {
+   "id": "07",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Jetzt tippst du unter Bewertungen auf Neue Bewertung und wählst das Raster und die Klasse.",
+   "steps": [],
+   "screen": "New evaluation, choose rubric and class"
+  },
+  {
+   "id": "08",
+   "who": "maestra",
+   "style": "focused",
+   "text": "Ich fange mit Ana an. Bei jedem Kriterium tippe ich eine Stufe an...",
+   "steps": [],
+   "screen": "Grade Ana, one level per criterion"
+  },
+  {
+   "id": "09",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Unten siehst du schon den Prozentwert und die Note. Mit Berechnung ansehen kannst du erklären, wie sie entsteht.",
+   "steps": [],
+   "screen": "Open See calculation"
+  },
+  {
+   "id": "10",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Geht das auch ohne Dezimalstellen?",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Ja. In den Einstellungen, unter Rundung, wählst du Ganzzahlig, 1 Dezimale oder 2 Dezimalen.",
+   "steps": [],
+   "screen": "Show Rounding"
+  },
+  {
+   "id": "12",
+   "who": "maestra",
+   "style": "worried",
+   "text": "Und am Ende muss ich die Noten von Hand abschreiben?",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Nein. Mit Noten exportieren bekommst du eine Excel-Datei oder eine Tabelle für Word.",
+   "steps": [],
+   "screen": "Open Export grades"
+  },
+  {
+   "id": "14",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "So mache ich es morgen! Danke, Leo!",
+   "steps": []
+  }
+ ]
+}

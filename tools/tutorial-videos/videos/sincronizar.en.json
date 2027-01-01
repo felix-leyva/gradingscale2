@@ -1,0 +1,78 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "I grade on my phone, but at home I prepare everything on my computer. Do I have to do it twice?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "No. On your phone, tap the gear, open Account and sync and continue with Google or with your email.",
+   "steps": [],
+   "screen": "Settings > Account and sync, sign in with email (test account)"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "It shows me terms about students' data.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Read them and accept them. Without that, nothing is synced.",
+   "steps": [],
+   "screen": "Accept the terms"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And on the computer?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Open the web app and sign in the same way. If you already had things there, choose Combine both.",
+   "steps": [],
+   "screen": "Second device: sign in, Combine both"
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "amazed",
+   "text": "There are my classes and my rubrics! And without internet in the classroom?",
+   "steps": [],
+   "screen": "Show the same classes and rubrics"
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "You keep working and it syncs when you're back online. Only the weighted calculator stays on each device.",
+   "steps": []
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "No more copying things back and forth! Thank you, Leo!",
+   "steps": []
+  }
+ ]
+}

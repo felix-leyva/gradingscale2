@@ -1,0 +1,78 @@
+{
+ "language": "es-ES",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Escalas",
+ "other": "Calculadora",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Califico en el móvil, pero en casa preparo todo en la computadora. ¿Tengo que hacerlo dos veces?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "No. En el móvil, toca el engranaje, abre Cuenta y sincronización y continúa con Google o con tu correo.",
+   "steps": [],
+   "screen": "Settings > Account and sync, sign in with email (test account)"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Me muestra unas condiciones sobre los datos del alumnado.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Léelas y acéptalas. Sin eso no se sincroniza nada.",
+   "steps": [],
+   "screen": "Accept the terms"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y en la computadora?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Abre la app web e inicia sesión de la misma forma. Si ya tenías cosas ahí, elige Combinar ambos.",
+   "steps": [],
+   "screen": "Second device: sign in, Combine both"
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "amazed",
+   "text": "¡Ahí están mis clases y mis rúbricas! ¿Y sin internet en el aula?",
+   "steps": [],
+   "screen": "Show the same classes and rubrics"
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Sigues trabajando y se sincroniza cuando vuelvas a tener conexión. Solo la calculadora ponderada se queda en cada dispositivo.",
+   "steps": []
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Se acabó copiar cosas de un lado a otro! ¡Gracias, Leo!",
+   "steps": []
+  }
+ ]
+}

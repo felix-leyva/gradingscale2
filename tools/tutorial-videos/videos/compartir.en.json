@@ -1,0 +1,78 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "My colleague loved my rubric. Do I have to dictate it to her?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Not at all. Open your rubric and tap Share a copy.",
+   "steps": [],
+   "screen": "Open the rubric, tap share"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "It asks for a name, country, city and subject.",
+   "steps": [],
+   "screen": "Fill in the share form"
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "That's how people find it. Don't put in student names: anyone can see what you share.",
+   "steps": []
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "And if I change it later?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "She has her copy and you have yours. Tap Share with everyone. With an account it appears right away; without one, it's reviewed first.",
+   "steps": [],
+   "screen": "Tap Share with everyone"
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And how does she find it?",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "In Import, under Rubrics: choose the country, search for the name and tap Import a copy.",
+   "steps": [],
+   "screen": "On the second device: Import > Rubrics, country, search, Import a copy"
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy",
+   "text": "Done, she has it! That was easy!",
+   "steps": []
+  }
+ ]
+}

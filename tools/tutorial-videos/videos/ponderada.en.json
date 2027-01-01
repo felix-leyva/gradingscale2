@@ -54,7 +54,7 @@
    "id": "06",
    "who": "amigo",
    "style": "explaining",
-   "text": "How much that part counts. For homework put 30. For the grade, choose what the student got: an A.",
+   "text": "How much that part counts. For homework put 30. For the grade, choose what the student got: an A. Below you see from which percentage to which it goes.",
    "steps": [
     {
      "cue": 0.3,
@@ -193,54 +193,38 @@
    "id": "13",
    "who": "maestra",
    "style": "curious",
-   "text": "And what if the homework was above the minimum for that letter?",
+   "text": "At my school I record the middle of each letter, with just one decimal.",
    "steps": []
   },
   {
    "id": "14",
    "who": "amigo",
-   "style": "calm",
-   "text": "Edit that part and type the exact score or percentage.",
-   "steps": [
-    {
-     "cue": 0.05,
-     "tap": "Edit grade"
-    },
-    {
-     "cue": 0.3,
-     "tap": "Percentage",
-     "dy": 75
-    },
-    {
-     "cue": 0.3,
-     "select": true
-    },
-    {
-     "cue": 0.3,
-     "type": "92"
-    },
-    {
-     "cue": 0.85,
-     "tap": "SAVE"
-    }
-   ]
+   "style": "helpful",
+   "text": "Tap the gear. In Settings, choose Middle instead of the lowest or the highest, and under Rounding, 1 decimal. It's used the next time you choose a grade.",
+   "steps": [],
+   "screen": "Open Settings, choose Middle and 1 decimal, close"
   },
   {
    "id": "15",
-   "who": "amigo",
-   "style": "cheerful",
-   "text": "This is a quick example. For more detailed assessments there are rubrics, but that's for another video.",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "But in the homework the student did everything perfectly.",
    "steps": []
   },
   {
    "id": "16",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Then edit that part and tap 100 %. If nothing was handed in, tap 0 %. And if it was something else, type the exact percentage.",
+   "steps": [],
+   "screen": "Edit the homework part, tap the 100 % button, save"
+  },
+  {
+   "id": "17",
    "who": "maestra",
    "style": "very happy and grateful",
    "text": "At last I'm sure about my grades! Thank you so much, Leo!",
    "steps": []
   }
- ],
- "expect": [
-  "58.6 %"
  ]
 }

@@ -10,26 +10,47 @@
   {
    "id": "01",
    "who": "maestra",
-   "style": "frustrated",
-   "text": "I teach several groups and each one uses a different scale. I have to find the right table, look up the score and then write the grade.",
+   "style": "stressed, tired",
+   "text": "Oh, Leo, I have so much work. I can't come to our meeting today because I have to grade.",
    "steps": []
   },
   {
    "id": "02",
+   "who": "amigo",
+   "style": "surprised, concerned",
+   "text": "Is it that much?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "The thing is, my groups use different scales. I have to find each group's table, look up the score and write down the grade, student by student.",
+   "steps": []
+  },
+  {
+   "id": "04",
    "who": "amigo",
    "style": "understanding, sympathetic",
    "text": "And if today's exam is worth a different number of points, you start all over again, right?",
    "steps": []
   },
   {
-   "id": "03",
+   "id": "05",
    "who": "maestra",
    "style": "tired, sighing",
    "text": "Exactly. It's so slow.",
    "steps": []
   },
   {
-   "id": "04",
+   "id": "06",
+   "who": "amigo",
+   "style": "reassuring, cheerful",
+   "text": "Don't cancel yet. Let me show you something in two minutes.",
+   "steps": []
+  },
+  {
+   "id": "07",
    "who": "amigo",
    "style": "cheerful, eager to help",
    "text": "Open the Calculator. At the top you choose the scale you're working with.",
@@ -49,14 +70,14 @@
    ]
   },
   {
-   "id": "05",
+   "id": "08",
    "who": "maestra",
    "style": "curious",
    "text": "And the points of the exam?",
    "steps": []
   },
   {
-   "id": "06",
+   "id": "09",
    "who": "amigo",
    "style": "calm, explaining",
    "text": "You type them in Total points. Let's say it's 40.",
@@ -77,14 +98,14 @@
    ]
   },
   {
-   "id": "07",
+   "id": "10",
    "who": "maestra",
    "style": "attentive",
    "text": "Okay. A student got 31.",
    "steps": []
   },
   {
-   "id": "08",
+   "id": "11",
    "who": "amigo",
    "style": "cheerful",
    "text": "Type 31 in Points. Look: you get the percentage, 77.5, and the grade, B.",
@@ -105,14 +126,14 @@
    ]
   },
   {
-   "id": "09",
+   "id": "12",
    "who": "maestra",
    "style": "curious",
    "text": "And the other way round? Sometimes I want to know how many points are needed for an A.",
    "steps": []
   },
   {
-   "id": "10",
+   "id": "13",
    "who": "amigo",
    "style": "explaining",
    "text": "Choose grade A. You see the minimum percentage and the points: 34 out of 40.",
@@ -129,28 +150,51 @@
    ]
   },
   {
-   "id": "11",
+   "id": "14",
    "who": "maestra",
    "style": "doubtful",
    "text": "Wait. So an A is only 34? What about a student who gets 40?",
    "steps": []
   },
   {
-   "id": "12",
+   "id": "15",
    "who": "amigo",
    "style": "calm, explaining",
-   "text": "That's an A too. When you pick the letter, the app fills in the lower limit: the minimum needed to get it. An A goes from there, 85 %, up to 100.",
+   "text": "That's an A too. An A goes from 85 to 100 %, and the app fills in the minimum needed to get it. And you can change that.",
    "steps": []
   },
   {
-   "id": "13",
+   "id": "16",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Tap the gear. In Settings you choose lowest percentage, middle or highest percentage.",
+   "steps": [],
+   "screen": "Open Settings, show the three options of 'When I choose a grade'"
+  },
+  {
+   "id": "17",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And if I don't want so many decimals?",
+   "steps": []
+  },
+  {
+   "id": "18",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Right there, under Rounding: Whole, 1 decimal or 2 decimals.",
+   "steps": [],
+   "screen": "Show the Rounding section, then close Settings"
+  },
+  {
+   "id": "19",
    "who": "maestra",
    "style": "curious",
    "text": "And if I only have the percentage?",
    "steps": []
   },
   {
-   "id": "14",
+   "id": "20",
    "who": "amigo",
    "style": "lively",
    "text": "Same thing. Type 50 and you get 20 points and a C. You can start with any of the three.",
@@ -171,17 +215,17 @@
    ]
   },
   {
-   "id": "15",
+   "id": "21",
    "who": "maestra",
    "style": "doubtful",
    "text": "And with my other group?",
    "steps": []
   },
   {
-   "id": "16",
+   "id": "22",
    "who": "amigo",
    "style": "cheerful",
-   "text": "Change the scale and the grade is worked out again. No more looking things up in tables.",
+   "text": "Change the scale and the grade is worked out again.",
    "steps": [
     {
      "cue": 0.05,
@@ -194,14 +238,14 @@
    ]
   },
   {
-   "id": "17",
+   "id": "23",
    "who": "maestra",
    "style": "very happy and grateful",
-   "text": "This saves me the whole afternoon! Thank you so much, Leo!",
+   "text": "Oh, thank you so much, Leo! Now I'll make it in time and I won't have to cancel. See you all later!",
    "steps": []
   },
   {
-   "id": "18",
+   "id": "24",
    "who": "amigo",
    "style": "cheerful",
    "text": "That's what friends are for.",

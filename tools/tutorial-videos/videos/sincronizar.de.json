@@ -1,0 +1,78 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Schlüssel",
+ "other": "Rechner",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Ich benote am Handy, aber zu Hause bereite ich alles am Computer vor. Muss ich das zweimal machen?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Nein. Tippe am Handy auf das Zahnrad, öffne Konto und Synchronisierung und mach mit Google oder deiner E-Mail weiter.",
+   "steps": [],
+   "screen": "Settings > Account and sync, sign in with email (test account)"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Da stehen Bedingungen zu den Schülerdaten.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Lies sie und stimme zu. Ohne das wird nichts synchronisiert.",
+   "steps": [],
+   "screen": "Accept the terms"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und am Computer?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Öffne die Web-App und melde dich auf dieselbe Weise an. Hattest du dort schon Daten, wähle Beides zusammenführen.",
+   "steps": [],
+   "screen": "Second device: sign in, Combine both"
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "amazed",
+   "text": "Da sind meine Klassen und Raster! Und ohne Internet im Klassenraum?",
+   "steps": [],
+   "screen": "Show the same classes and rubrics"
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Du arbeitest weiter, und synchronisiert wird, sobald du wieder online bist. Nur der gewichtete Rechner bleibt auf jedem Gerät.",
+   "steps": []
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Nie wieder alles hin und her kopieren! Danke, Leo!",
+   "steps": []
+  }
+ ]
+}

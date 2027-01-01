@@ -1,0 +1,94 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Leo, at my school, when I give a B, I record the middle, not the minimum.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "You can tell the app that. Tap the gear and open Settings.",
+   "steps": [],
+   "screen": "Open Settings"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "\"When I choose a grade\"... Is it this one?",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "That's it. You have lowest percentage, middle and highest percentage. Choose Middle.",
+   "steps": [],
+   "screen": "Tap Middle"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "Let me see in the Calculator. With 40 points I choose A and I get 37. Before it was 34.",
+   "steps": [],
+   "screen": "Close Settings, Calculator, 40 total points, choose grade A"
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Of course: A goes from 85 to 100, and its middle is 92.5. It applies to both calculators.",
+   "steps": []
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Another thing. I get percentages like 68.89, and on report cards I only write whole numbers.",
+   "steps": [],
+   "screen": "45 total points, 31 points"
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "In the same window, under Rounding, choose Whole, 1 decimal or 2 decimals.",
+   "steps": [],
+   "screen": "Open Settings, show Rounding"
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "pleased",
+   "text": "I choose Whole... and 31 out of 45 points is now 69 %.",
+   "steps": [],
+   "screen": "Tap Whole, close, show 69 %"
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "And don't worry: the grade always comes from the exact value. Rounding never gives or takes away a grade.",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Just the way we do it at my school! Thank you!",
+   "steps": []
+  }
+ ]
+}

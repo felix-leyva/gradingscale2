@@ -54,7 +54,7 @@
    "id": "06",
    "who": "amigo",
    "style": "explaining",
-   "text": "Cuánto cuenta esa parte. Para las tareas pon 30. En la nota, elige la que sacó el alumno: una A.",
+   "text": "Cuánto cuenta esa parte. Para las tareas pon 30. En la nota, elige la que sacó el alumno: una A. Debajo ves de qué porcentaje a qué porcentaje va.",
    "steps": [
     {
      "cue": 0.3,
@@ -193,54 +193,38 @@
    "id": "13",
    "who": "maestra",
    "style": "curious",
-   "text": "¿Y si en una tarea sacó más que el mínimo de la letra?",
+   "text": "En mi escuela registro el punto medio de cada letra y con un solo decimal.",
    "steps": []
   },
   {
    "id": "14",
    "who": "amigo",
-   "style": "calm",
-   "text": "Edita esa parte y escribe la puntuación o el porcentaje exacto.",
-   "steps": [
-    {
-     "cue": 0.05,
-     "tap": "Editar nota"
-    },
-    {
-     "cue": 0.3,
-     "tap": "Porcentaje",
-     "dy": 75
-    },
-    {
-     "cue": 0.3,
-     "select": true
-    },
-    {
-     "cue": 0.3,
-     "type": "92"
-    },
-    {
-     "cue": 0.85,
-     "tap": "GUARDAR"
-    }
-   ]
+   "style": "helpful",
+   "text": "Toca el engranaje. En Configuración, elige Punto medio en vez del más bajo o el más alto, y en Redondeo, 1 decimal. Se usa la próxima vez que elijas una nota.",
+   "steps": [],
+   "screen": "Open Settings, choose Middle and 1 decimal, close"
   },
   {
    "id": "15",
-   "who": "amigo",
-   "style": "cheerful",
-   "text": "Este es un ejemplo rápido. Para evaluaciones más detalladas están las rúbricas, pero eso es para otro video.",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Es que en las tareas lo hizo todo perfecto.",
    "steps": []
   },
   {
    "id": "16",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Entonces edita esa parte y toca 100 %. Si no entregó nada, toca 0 %. Y si fue otra cosa, escribe el porcentaje exacto.",
+   "steps": [],
+   "screen": "Edit the homework part, tap the 100 % button, save"
+  },
+  {
+   "id": "17",
    "who": "maestra",
    "style": "very happy and grateful",
    "text": "¡Por fin estoy segura de mis notas! ¡Muchas gracias, Leo!",
    "steps": []
   }
- ],
- "expect": [
-  "58,6 %"
  ]
 }

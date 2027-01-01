@@ -1,0 +1,117 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "worried",
+   "text": "My students give their presentations tomorrow. I want to grade them all the same way and be able to explain the grade.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Use a rubric. There's already an example, Oral presentation, and there are more in Import, under Rubrics.",
+   "steps": [],
+   "screen": "Show the preinstalled rubric and the example rubrics in Import > Rubrics"
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Can I change it? Eye contact matters a lot to me.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "It's yours: change criteria, weights and texts.",
+   "steps": [],
+   "screen": "Open the rubric editor, show criteria and weights"
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And my students?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "In Classes, create a class and type the names or paste the list. If you prefer, just use initials.",
+   "steps": [],
+   "screen": "Create class 3.º B (en: 9B, de: 9b) with a few invented students, first one Ana"
+  },
+  {
+   "id": "07",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Now, in Evaluations, tap New evaluation and choose the rubric and the class.",
+   "steps": [],
+   "screen": "New evaluation, choose rubric and class"
+  },
+  {
+   "id": "08",
+   "who": "maestra",
+   "style": "focused",
+   "text": "I start with Ana. I tap a level for each criterion...",
+   "steps": [],
+   "screen": "Grade Ana, one level per criterion"
+  },
+  {
+   "id": "09",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "And below you already see the percentage and the grade. With See calculation you can explain where it comes from.",
+   "steps": [],
+   "screen": "Open See calculation"
+  },
+  {
+   "id": "10",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Can I see it without decimals?",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Yes. In Settings, under Rounding, choose Whole, 1 decimal or 2 decimals.",
+   "steps": [],
+   "screen": "Show Rounding"
+  },
+  {
+   "id": "12",
+   "who": "maestra",
+   "style": "worried",
+   "text": "And in the end do I have to copy the grades by hand?",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "No. Export grades gives you an Excel file or a table to paste into Word.",
+   "steps": [],
+   "screen": "Open Export grades"
+  },
+  {
+   "id": "14",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "That's how I'll do it tomorrow! Thank you, Leo!",
+   "steps": []
+  }
+ ]
+}
