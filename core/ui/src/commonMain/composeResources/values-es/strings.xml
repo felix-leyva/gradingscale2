@@ -975,9 +975,9 @@
     <string name="account_create_button">Crear cuenta</string>
     <string name="account_have_account">Ya tengo una cuenta</string>
     <string name="account_inbox_title">Revisa tu correo</string>
-    <string name="account_inbox_sent">Hemos enviado un enlace a %1$s. Ábrelo en cualquier dispositivo y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección.</string>
+    <string name="account_inbox_sent">Hemos enviado un enlace a %1$s. Si el mensaje no está en la bandeja de entrada, mira en la carpeta de correo no deseado o spam. Abre el enlace en cualquier dispositivo y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección.</string>
     <string name="account_inbox_not_sent">No hemos podido enviar el enlace a %1$s.</string>
-    <string name="account_inbox_earlier">Abre el enlace del mensaje enviado a %1$s y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección. ¿No hay mensaje? Envíalo de nuevo.</string>
+    <string name="account_inbox_earlier">Abre el enlace del mensaje enviado a %1$s y vuelve aquí. La sincronización empieza en cuanto se confirme la dirección. ¿No hay mensaje? Mira en la carpeta de correo no deseado o spam, o envíalo de nuevo.</string>
     <string name="account_inbox_local">Hasta entonces todo se queda en este dispositivo, como antes.</string>
     <string name="account_inbox_local_not_sent">Hasta que se confirme la dirección, todo se queda en este dispositivo.</string>
     <string name="account_inbox_opened">Ya abrí el enlace</string>
@@ -989,7 +989,7 @@
     <string name="account_reset_body">Te enviamos un enlace para elegir una contraseña nueva.</string>
     <string name="account_reset_button">Enviar enlace</string>
     <string name="account_back_to_sign_in">Volver al inicio de sesión</string>
-    <string name="account_reset_sent">Si hay una cuenta para %1$s, le hemos enviado un enlace para elegir una contraseña nueva.</string>
+    <string name="account_reset_sent">Si hay una cuenta para %1$s, le hemos enviado un enlace para elegir una contraseña nueva. Si el mensaje no está en la bandeja de entrada, mira en la carpeta de correo no deseado o spam.</string>
     <string name="account_working">Espera, por favor</string>
     <string name="account_browser_title">Termina de iniciar sesión en el navegador</string>
     <string name="account_browser_body">Hemos abierto tu navegador. Si no ves la página, cambia tú al navegador. Comprueba que muestra el mismo código y entonces inicia sesión allí. Esta ventana continúa sola.</string>
