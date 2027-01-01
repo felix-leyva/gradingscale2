@@ -75,6 +75,7 @@ Below, `--env …` stands for one of the two. Set the two variables (the databas
 | `node review.mjs reports --env …` | Walks the reported shares and people, those naming a person first: take down, dismiss, skip, quit. Then the reports about earlier shares: dismiss, skip, quit |
 | `node review.mjs takedown <shareId> --env …` | Removes one share, or whatever is left under its id. Asks first |
 | `node review.mjs ban <code> --env …` | Bans who is behind a sharer code. Asks for each uid |
+| `node review.mjs find <text> --env …` | Finds the id of a share by its name, "Shared by", city or subject, for a notice by email: a notice names no id. Put a text with spaces in quotes. Writes nothing |
 
 - Each run prints its target first. Before the first write it asks you to type the database name.
 - **Reject and take down are the same**: the share, its entries and its reports are removed for good. A report
@@ -167,6 +168,49 @@ run `ban <code>`, then `takedown` again.
 - To lift a ban, delete `banned/<uid>` in the console. Any value there bans, also `false`.
 - A new anonymous session or a new account has a new uid and a new code.
 
+## Notices and statements of reasons
+
+EU law (Digital Services Act) asks us to answer who sends a notice, and to tell the person whose share we remove, or
+whom we ban, what we did and why. Nothing is sent by the script: you send the emails yourself, from
+gradingscaleapp@gmail.com. The texts are in `templates/`, in `en`, `de` and `es`.
+
+| When | Text | To whom |
+|---|---|---|
+| A notice by email arrives | `receipt.txt` | Who sent it, for every notice |
+| You decided about it, also when the share stays | `decision.txt` | Who sent it. It never names who shared |
+| You took a share down | `removal.txt`, filled in by the script | Who shared it, if there is an address |
+| You banned somebody | `ban.txt`, filled in by the script | The banned person, if there is an address |
+
+1. **Act on a notice by email soon**, not at the next routine check. Send the receipt first.
+2. `find` the share. It ignores case, accents and spacing, and looks for the whole text within one field, so try a
+   short part. Several shares can match: compare the country and the date. "Nothing found." can also mean that the
+   share is already gone, for example because its owner stopped sharing it. If you need more, ask with the receipt.
+3. `takedown <id>` shows the share, then the address and the statement of reasons, then asks. `review`, `reports` and
+   `ban` print them in the same place. **Answer `n` first if you still need to copy anything**: after a takedown the
+   statement cannot be printed again.
+4. Replace or delete every `[…]`. Send only after the script said "Done." (or "Banned:"). After "Take all down" remove
+   the lines of the shares which it lists as "Not removed". After "Failed:" or "Changed meanwhile" run again: the
+   statement is printed again.
+5. Send the decision to who sent the notice.
+
+- "We decided this …": check that this sentence is true before you send. Any report on file sets it to "after a report
+  we received about your sharing", also when you decided for another reason.
+- `[ADDRESS OF THE RULES PAGE]`: the page with the sharing rules comes with #467. Until then delete that line.
+- The language follows the country of the share. For another language take the text from `templates/` and fill in the
+  `{…}` yourself.
+- "no address": an anonymous sign-in or a deleted account. There is nobody to write to.
+- "NOT CONFIRMED": the address may be a stranger's. Send it all the same: the text says what to do if it was not them.
+- "address NOT looked up": note the uid. Look it up in the Firebase console under Authentication, Users.
+- "probably planted, do not send": somebody else wrote this uid into the share. The statement is for the other one.
+- "It cannot be proven that this uid shared it": compare the uid with what you know before you send.
+- **The output holds personal data.** Do not paste it into issues, chats or logs.
+- **A development run shows real sign-ins**, because both environments share them. Send nothing from it.
+
+**If someone's life or safety may be in danger** (Art. 18): if anything makes you suspect that a crime which threatens it has
+happened, is happening or is likely to happen, tell the police of the country concerned at once, with everything you
+have. If the country is not clear, tell Europol or the police where you live. Copy what the script shows **before** the
+takedown, and keep it outside the repository.
+
 ## Copy or delete one account, on a request by email
 
 `account.mjs` answers a person who writes to ask for their data or for its deletion, and a school which asks for a
@@ -194,6 +238,10 @@ holds the catalogue alone, and deleting a sign-in there would leave the data beh
   if the teacher filled it in, the name under "Shared by".
 - What was stored under the anonymous ID of an installation is not found by address. Take such a share down with
   `review.mjs takedown`.
+- `account.mjs delete` prints no address. If you ever delete an account because of illegal use, note the address and write
+  the statement of reasons **before** you run it. `review.mjs takedown <shareId>` or `ban <code>` prints the address
+  (answer `n`); without a share, look the uid up in the Firebase console under Authentication, Users. Start from the text
+  that `takedown` prints.
 - The copy holds names and grades of pupils. It may not lie inside the repository. Send it over a secure channel,
   not by ordinary email, and delete it afterwards.
 
@@ -276,7 +324,7 @@ Use your own Google login (`RESTORE.md`, "Sign in"): the key of the Admin SDK ma
 
 No key and no real project; Java 21 is needed. In `firebase/`:
 
-    npx --yes firebase-tools@15.11.0 emulators:start --only database --project demo-gradingscale
+    npx --yes firebase-tools@15.11.0 emulators:start --only database,auth --project demo-gradingscale
 
 In a second terminal, in `firebase/review/`, add a waiting share and look at it:
 
@@ -286,10 +334,11 @@ In a second terminal, in `firebase/review/`, add a waiting share and look at it:
       "pending": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "country": "DE", "name": "Essay", "by": "BBBBBBBBBBBBBBBBBBBBBB", "createdAt": 1}},
       "owners": {"AAAAAAAAAAAAAAAAAAAAAA": "someone"}}'
     export FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000
+    export FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
     export REVIEW_DATABASE_URL='http://127.0.0.1:9000?ns=demo-gradingscale'
     node review.mjs review
 
-Unset `FIREBASE_DATABASE_EMULATOR_HOST` before you work on the real database again.
+Unset both `…_EMULATOR_HOST` variables before you work on the real database again.
 
 The tests run like the rules tests, from `firebase/`:
 

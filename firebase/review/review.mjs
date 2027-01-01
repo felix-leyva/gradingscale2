@@ -2,16 +2,21 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
+import { getAuth } from 'firebase-admin/auth';
+import {
+  approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, requireSameEmulators, takeDown, targetFrom,
+} from './database.mjs';
 import { reportedEarlier } from './earlierWalk.mjs';
 import { environmentFrom, shownDatabase } from './environment.mjs';
+import { find, isSearchable } from './find.mjs';
+import { noteRemoval } from './notice.mjs';
 import { readPeople } from './people.mjs';
 import { banCode, noteRemovedReports, offerBans, reportedPerson } from './peopleWalk.mjs';
 import { choose, decide, dismissShown, isYes } from './prompts.mjs';
 import { date, described, earlierShare, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
 import { Stop } from './stop.mjs';
 
-const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code>, and --env development|production';
+const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code> | find <text>, and --env development|production';
 
 export { Stop };
 
@@ -52,6 +57,7 @@ async function releaseHeld({ db, say, confirm }) {
 
 async function reject(session, id, item) {
   await noteRemovedReports(session, id, item?.meta?.by);
+  await noteRemoval(session, item?.meta?.by, [{ id, item }]);
   if (await isYes(session.ask, `Take down ${summary(id, item)}?`)) await decide(session, takeDown, id, createdAtOf(item));
 }
 
@@ -76,8 +82,9 @@ async function review(session) {
 /** As `reject`, with the bans offered first: a takedown removes owners/{id}, which names whom to ban. */
 async function rejectReported(session, id, item) {
   await noteRemovedReports(session, id, item?.meta?.by);
+  await noteRemoval(session, item?.meta?.by, [{ id, item }]);
   if (!(await isYes(session.ask, `Take down ${summary(id, item)}?`))) return;
-  await offerBans(session, item?.meta?.by, [id]);
+  await offerBans(session, item?.meta?.by, [{ id, item }]);
   await decide(session, takeDown, id, createdAtOf(item));
 }
 
@@ -146,7 +153,7 @@ async function takedown(session, id) {
   await reject(session, id, item);
 }
 
-export const commands = { list, review, reports, takedown, ban: banCode };
+export const commands = { list, review, reports, takedown, ban: banCode, find };
 
 export function terminal() {
   let lines = null;
@@ -190,20 +197,24 @@ function targetOrUsage(env, environment) {
   }
 }
 
+/** A share id and a sharer code have the same form. */
+function takes(command, argument) {
+  if (command === 'takedown' || command === 'ban') return SHARE_ID.test(argument ?? '');
+  return command === 'find' ? isSearchable(argument ?? '') : argument === undefined;
+}
+
 async function main(args, env) {
-  const { environment, rest: [command, id, ...rest] } = environmentFrom(args);
-  // A share id and a sharer code have the same form.
-  const takesId = command === 'takedown' || command === 'ban';
-  if (!Object.hasOwn(commands, command ?? '') || rest.length > 0 || (takesId ? !SHARE_ID.test(id ?? '') : id !== undefined)) {
-    throw new Stop(USAGE);
-  }
+  const { environment, rest: [command, argument, ...rest] } = environmentFrom(args);
+  if (!Object.hasOwn(commands, command ?? '') || rest.length > 0 || !takes(command, argument)) throw new Stop(USAGE);
   const target = targetOrUsage(env, environment);
+  requireSameEmulators(env, target);
   const key = target.emulator ? null : keyIn(target.keyPath);
   const io = terminal();
-  io.say(`Target: ${shownDatabase(target.url)} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(key.project_id)}`})`);
-  const { db, close } = connect(target, key);
+  const projectId = key?.project_id ?? env.GCLOUD_PROJECT ?? 'demo-gradingscale';
+  io.say(`Target: ${shownDatabase(target.url)} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(projectId)}`})`);
+  const { app, db, close } = connect(target, key, { projectId });
   try {
-    await commands[command]({ db, ...io, confirm: confirmation(target.name, io.ask) }, id);
+    await commands[command]({ db, auth: getAuth(app), ...io, confirm: confirmation(target.name, io.ask) }, argument);
   } finally {
     io.close();
     await close();

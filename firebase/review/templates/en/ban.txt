@@ -1,0 +1,23 @@
+Subject: You can no longer share in GradingScale
+
+Hello,
+
+On {date} we stopped your account from sharing in GradingScale. This applies everywhere and has no end date. A ban removes nothing: what is already shared stays online unless we told you we removed it. The rest of the app, including synchronisation, is not affected.
+
+What led to this:
+{items}
+
+Why: [what in it broke the rule]
+We decided this {source}. A person made the decision. No automated tool was used to find it or to decide.
+
+What this rests on, our sharing rules, which you accepted before sharing [keep what applies]:
+- Share only what you wrote yourself or are allowed to pass on.
+- No names or details of students or other people.
+- No insults, hate, threats or harassment. Nothing sexual, violent or illegal. No advertising.
+- Sharing needs you to be at least 18.
+The rules: [ADDRESS OF THE RULES PAGE]
+[Only if it is illegal: which law, and why.]
+
+If you think we are wrong, reply to this email and say why. We will look again and answer, and lift the ban if we were wrong. You can also go to a court.
+{unconfirmed}
+GradingScale, gradingscaleapp@gmail.com
