@@ -570,7 +570,7 @@ class ImporterScreenEntryTest {
 
         back()
         onNodeWithText("2 of 6 written").assertDoesNotExist()
-        onNodeWithText("Shared by teachers").assertExists()
+        onNodeWithText("Shared by users").assertExists()
         assertEquals(0, host.leftAppCount)
 
         back()

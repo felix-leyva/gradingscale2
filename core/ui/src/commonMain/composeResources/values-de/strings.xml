@@ -1629,9 +1629,9 @@
     <string name="shared_search_scales_hint">Zum Beispiel: Punkte</string>
     <string name="shared_search_rubrics_hint">Zum Beispiel: mündlich</string>
     <string name="shared_section_official">Offiziell</string>
-    <string name="shared_section_teachers">Von Lehrkräften geteilt</string>
+    <string name="shared_section_teachers">Von Nutzern geteilt</string>
     <string name="shared_no_account">Kein Konto nötig.</string>
-    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was Lehrkräfte geteilt haben.</string>
+    <string name="shared_choose_country">Wählen Sie ein Land, um zu sehen, was andere geteilt haben.</string>
     <string name="shared_empty">Für dieses Land wurde noch nichts geteilt</string>
     <string name="shared_nothing_found">Nichts gefunden</string>
     <string name="shared_error_unreachable">Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.</string>
@@ -1652,7 +1652,7 @@
     <string name="shared_preview_hint">Wählen Sie einen Eintrag, um ihn hier zu sehen.</string>
     <string name="shared_back">Zurück</string>
     <string name="shared_find_title">Geteilte Raster finden</string>
-    <string name="shared_find_body">Sehen, was andere Lehrkräfte teilen</string>
+    <string name="shared_find_body">Sehen, was andere teilen</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d Note</item>
         <item quantity="other">%1$d Noten</item>

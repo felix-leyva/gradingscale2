@@ -1629,9 +1629,9 @@
     <string name="shared_search_scales_hint">Por ejemplo: puntos</string>
     <string name="shared_search_rubrics_hint">Por ejemplo: oral</string>
     <string name="shared_section_official">Oficiales</string>
-    <string name="shared_section_teachers">Compartido por profesores</string>
+    <string name="shared_section_teachers">Compartido por usuarios</string>
     <string name="shared_no_account">No hace falta cuenta.</string>
-    <string name="shared_choose_country">Elige un país para ver lo que han compartido los profesores.</string>
+    <string name="shared_choose_country">Elige un país para ver lo que han compartido otras personas.</string>
     <string name="shared_empty">Aún no se ha compartido nada para este país</string>
     <string name="shared_nothing_found">No se ha encontrado nada</string>
     <string name="shared_error_unreachable">No se pudo contactar con el servidor. Comprueba tu conexión.</string>
@@ -1652,7 +1652,7 @@
     <string name="shared_preview_hint">Elige un elemento para verlo aquí.</string>
     <string name="shared_back">Atrás</string>
     <string name="shared_find_title">Buscar rúbricas compartidas</string>
-    <string name="shared_find_body">Mira lo que comparten otros profesores</string>
+    <string name="shared_find_body">Mira lo que comparten otras personas</string>
     <plurals name="shared_grade_count">
         <item quantity="one">%1$d nota</item>
         <item quantity="other">%1$d notas</item>

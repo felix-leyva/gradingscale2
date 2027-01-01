@@ -94,7 +94,7 @@ class SharedImportContentTest {
     /** The entry is named with its size and month, and a tap opens it. */
     @Test
     fun aSharedRubric_isListedAndOpens() = screen(state()) {
-        onNodeWithText("Shared by teachers").assertExists()
+        onNodeWithText("Shared by users").assertExists()
         onNodeWithText("Spanish · Berlin · 4 criteria · 6 levels · Dec 2026").assertExists()
 
         onNodeWithText(entry.name).performClick()
@@ -110,7 +110,7 @@ class SharedImportContentTest {
             official = OfficialListState(SharedPreviewData.officialScales),
         ),
     ) {
-        onNodeWithText("Shared by teachers").assertExists()
+        onNodeWithText("Shared by users").assertExists()
 
         onNodeWithText("German grades 1–6").performClick()
 
@@ -153,7 +153,7 @@ class SharedImportContentTest {
         onNodeWithText("Germany · Berlin").assertExists()
         onNodeWithText("Shared by R. Klein").assertExists()
         onNodeWithText("Grade scale: German grades 1–6").assertExists()
-        onNodeWithText("Shared by teachers").assertDoesNotExist()
+        onNodeWithText("Shared by users").assertDoesNotExist()
         onNodeWithText("Import", substring = true).assertDoesNotExist()
         onNodeWithContentDescription("Report").assertDoesNotExist()
 
@@ -200,7 +200,7 @@ class SharedImportContentTest {
     @Test
     fun hiddenItemsAreCounted_overTheRest() {
         screen(state(list = SharedListState.Results(SharedPreviewData.rubricEntries, hiddenCount = 1))) {
-            onNodeWithText("Shared by teachers").assertExists()
+            onNodeWithText("Shared by users").assertExists()
             onNodeWithText("1 item is hidden.").assertExists()
         }
         screen(state(list = SharedListState.Results(SharedPreviewData.rubricEntries, hiddenCount = 3))) {
@@ -241,7 +241,7 @@ class SharedImportContentTest {
         state(preview = SharedPreviewData.shownRubric),
         layout = AdaptiveLayout.Desktop,
     ) {
-        onNodeWithText("Shared by teachers").assertExists()
+        onNodeWithText("Shared by users").assertExists()
         onNodeWithText("Shared by R. Klein").assertExists()
         onNode(hasText(entry.name) and hasText("Spanish", substring = true)).assertIsSelected()
     }
@@ -314,7 +314,7 @@ class SharedImportContentTest {
                 "Example rubrics",
                 "Oral presentation",
                 "Argumentative text",
-                "Shared by teachers",
+                "Shared by users",
                 entry.name,
             ).map { topOf(it) }
             assertEquals(tops.sorted(), tops)
@@ -345,7 +345,7 @@ class SharedImportContentTest {
     @Test
     fun withoutExamples_thereIsNoHeading() = screen(state()) {
         onNodeWithText("Example rubrics").assertDoesNotExist()
-        onNodeWithText("Shared by teachers").assertExists()
+        onNodeWithText("Shared by users").assertExists()
     }
 
     @Test
