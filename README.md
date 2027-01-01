@@ -1,22 +1,25 @@
 # GradingScale2
 
-A multi-platform grading scale calculator built with Kotlin Multiplatform and Compose Multiplatform. GradingScale2 handles non-linear grading systems with precision, allowing educators and students to define custom grading scales and perform exact calculations across all major platforms.
+A grading app for teachers, built with Kotlin Multiplatform and Compose Multiplatform. It turns points into grades on non-linear grade scales, grades work with rubrics and keeps the results of classes, on Android, desktop and web (the iOS app builds from source and is not published).
+
+**Guide for teachers:** [English](https://felix-leyva.github.io/gradingscale2/guide/) · [Deutsch](https://felix-leyva.github.io/gradingscale2/guide/de.html) · [Español](https://felix-leyva.github.io/gradingscale2/guide/es.html)
 
 ## Features
 
-### Core Functionality
-- **Non-Linear Grade Calculations**: Support for complex, non-linear grading scales that accurately reflect various educational systems
-- **Custom Grade Scale Management**: Create, edit, and manage multiple grading scales with different point systems and grade boundaries
-- **Weighted Grade Calculator**: Calculate weighted averages for courses with different component weights (assignments, exams, projects)
-- **Import Grade Scales**: Import pre-defined grading scales from various educational systems
-- **Exam Table Export**: Export exam point/grade lookup tables as formatted HTML/Word or TSV to the clipboard with configurable columns, point/percentage ranges, and sorting
-- **Real-time Calculations**: Instant grade calculations as you input scores
-- **Multi-Scale Support**: Switch between different grading scales seamlessly
+This list describes the `main` branch, which can be ahead of the published apps.
 
-### Platform-Specific Features
-- **Adaptive UI**: Responsive design that adapts to phones, tablets, and desktop screens
-- **Offline-First**: All data stored locally for fast, reliable access
-- **Material 3 Design**: Modern UI following the latest Material Design guidelines
+- **Grade scales**: non-linear scales with freely named grades; several are included, and more can be imported by country. A scale's table of points and grades can be copied for Word, Docs or a spreadsheet.
+- **Calculators**: convert between points, percentage and grade, and combine weighted partial grades into a final grade.
+- **Rubrics**: a step-by-step editor for criteria, sub-criteria, weights, levels and level descriptors, with example rubrics to start from.
+- **Classes**: classes and students; each student is stored once, however many classes they are in. Classes are archived, not deleted.
+- **Evaluations**: grade a class with a rubric, per criterion or by exact percentage, and export the results as an Excel file (`.xlsx`) or a copied table.
+- **Settings and help**: rounding of percentages, the percentage a chosen grade stands for, and help marks that point at the real buttons.
+- **Languages**: English, German and Spanish, following the device.
+- **Adaptive UI**: Material 3 layouts for phones, tablets and desktop windows.
+- **Data on the device**: everything a teacher enters is stored locally; on Android and iOS it is excluded from system backups. Importing needs a connection.
+- **Accounts and synchronisation** (optional, Android and web): sign in with Google or email to keep grade scales, rubrics, classes and grades the same on several devices. The weighted calculator and the settings are not synchronised.
+
+Desktop and iOS are built without accounts. Public sharing is built and not switched on yet.
 
 ## Architecture
 
@@ -25,8 +28,9 @@ A multi-platform grading scale calculator built with Kotlin Multiplatform and Co
 The project follows **Hexagonal Architecture (Ports & Adapters)** combined with **feature-slice modularization** and strict **`:api` / `:impl` separation** across both features and use cases:
 
 - **Hexagon Core (`:core:domain`, `:core:usecases:api`, `:core:usecases:impl`)**: `:core:domain` holds pure Kotlin domain models and outbound port interfaces (DAOs, network API, auth, diagnostics, clipboard, seed generator) with zero Compose or Koin dependencies. `:core:usecases:api` exposes pure Kotlin use case and export service interfaces, while `:core:usecases:impl` keeps all implementations and repository classes `internal`.
-- **Driving Adapters — Feature Modules (`:feature:<name>:{api,impl}`)**: Four domain-aligned features (`gradescales`, `calculator`, `weightedcalculator`, `importer`). Each `:api` exposes its composable `*ScreenEntry` contract; each `:impl` encapsulates its Screens, ViewModels, Molecule UIModels/UIStates, dialogs, and Koin module as `internal`. Feature `:impl` modules depend only on `:api` modules and never on sibling `:impl` or `:data:*` modules.
-- **Technical Core (`:core:presentation`, `:core:ui`)**: `:core:presentation` provides Molecule `UIModel` / `StateProducer` infrastructure; `:core:ui` hosts the shared Material 3 theme, adaptive components, snackbar feedback port/impl, and Compose Multiplatform string/seed resources.
+- **Driving Adapters — Feature Modules (`:feature:<name>:{api,impl}`)**: Ten features (`gradescales`, `calculator`, `weightedcalculator`, `importer`, `rubric` (with evaluations), `classes`, `export`, `settings`, `account`, `sharing`). Each `:api` exposes its `*ScreenEntry` or `*WindowEntry` contract; each `:impl` encapsulates its Screens, ViewModels, UIModels/UIStates, dialogs, and Koin module as `internal`. Feature `:impl` modules depend only on `:api` modules and never on sibling `:impl` or `:data:*` modules.
+- **Sync engine (`:core:sync`)**: pure Kotlin, depends on `:core:domain` only, and is created only in builds with accounts.
+- **Technical Core (`:core:presentation`, `:core:ui`)**: `:core:presentation` provides the `UIModel` contracts and the Molecule `StateProducer` infrastructure; `:core:ui` hosts the shared Material 3 theme, adaptive components, snackbar feedback port/impl, and Compose Multiplatform string/seed resources.
 - **Driven Adapters (`:data:*`)**: `:data:network`, `:data:authFirebase`, `:data:diagnostics`, and `:data:persistance:{db,sharedprefs,wasmjs-storage}` implement the outbound port interfaces from `:core:domain` without any transitive Compose or Molecule dependency.
 - **Composition Roots (`:composeApp`, `:androidApp`)**: `:composeApp` is a thin app shell that assembles all Koin modules into `mainModule`, hosts Navigation 3 (`Destinations` + `MainNavHost`), and provides platform entry points (`Main`, `MainViewController`, `main`). `:androidApp` is the thin AGP 9 Android application wrapper.
 
@@ -37,6 +41,8 @@ flowchart TD
     composeApp --> featureApi[":feature:*:api (*ScreenEntry)"]
     composeApp --> featureImpl[":feature:*:impl (Screens, VMs, UIModels)"]
     composeApp --> usecasesImpl[":core:usecases:impl (UseCase & Repo Impls)"]
+    composeApp --> sync[":core:sync (Sync engine)"]
+    sync --> coreDomain
     composeApp --> dataAdapters[":data:* (DB, Network, Auth, Diagnostics)"]
 
     featureImpl --> featureApi
@@ -55,35 +61,21 @@ flowchart TD
 
 ### Key Architectural Decisions
 
-#### Molecule for Reactive State Management
-The project uses [CashApp's Molecule](https://github.com/cashapp/molecule) for state management, revolutionizing how UI state is handled by treating it as a Composable function:
+#### State Management
+
+A screen is driven by a `UIModel`: a `StateFlow` of state and a function that takes commands.
 
 ```kotlin
-interface UIModel<UIState, UICommand> {
-    val stateProducer: StateProducer
-
-    val uiState: StateFlow<UIState>
-
+interface UIModel<out UIState, in UICommand> {
     val scope: CoroutineScope
-        get() = stateProducer.scope
-
+    val uiState: StateFlow<UIState>
     fun sendCommand(command: UICommand)
 }
-
-interface UIModelWithEvents<UIState, UICommand, UIEvent> :
-    UIModel<UIState, UICommand>,
-    UIEventDispatcher<UIEvent>
 ```
-**Benefits of Molecule:**
-- **Reactive by Design**: UI state recomposes automatically when dependencies change
-- **Testable**: State logic can be tested without Android framework dependencies
-- **Composable Logic**: Leverage Compose's powerful state management primitives
-- **Clear Data Flow**: Unidirectional data flow with commands, state, and optional one-off `UIEvent` channels (`UIModelWithEvents`)
 
+New models build their state with plain Kotlin flows. The older ones (calculators, grade scales and the import of scales) use [CashApp's Molecule](https://github.com/cashapp/molecule) through `MoleculeUIModel`. One-off events go through `UIModelWithEvents`.
 
-It also separates the UIModel, from the Android Framework Specific UIModel, allowing easier testing and use in different platforms even without the Navigation/Jetpack ComposeUI. 
-
-In case you require to link your UIModels to the Android or Jetpack ComposeUI Navigation/Lifecycle, you can then use a ViewModel and tie its scope into the ViewModel. The functionallity can be easily added via interface implementation with the `by` class delegation.
+The `UIModel` is free of Android types, so it is tested without a platform. A `ViewModel` only ties its scope to the screen's lifecycle and delegates:
 
 ```kotlin
 internal class CalculatorViewModel(
@@ -91,7 +83,6 @@ internal class CalculatorViewModel(
 ) : ViewModel(calculatorUIModel.scope),
     UIModel<GradeScaleCalculatorUIState, CalculatorUIEvent> by calculatorUIModel
 ```
-This keeps presentation state logic decoupled inside `:core:presentation` and encapsulated within each `:feature:*:impl` module while keeping `:composeApp` focused on app shell wiring.
 
 
 #### Adaptive Layout, Navigation 3 & Persistent Scaffolds
@@ -179,27 +170,14 @@ The architecture is fully reactive using Kotlin Coroutines Flow:
 
 ```kotlin
 internal interface GradeScaleRepository {
-    fun getGradeScaleById(id: String): SharedFlow<GradeScale?>
-    fun getGradeScales(): SharedFlow<ImmutableList<GradeScale>>
-}
-
-internal class GradeScaleRepositoryImpl(
-    private val gradeScaleDao: GradeScaleDao,
-    private val scope: CoroutineScope = CoroutineScope(CoroutineName("GradeScaleRepositoryImpl")),
-) : GradeScaleRepository {
-    override fun getGradeScales(): SharedFlow<ImmutableList<GradeScale>> =
-        gradeScaleDao.getGradeScales()
-            .shareIn(
-                scope = scope,
-                started = SharingStarted.Lazily,
-                replay = 1,
-            )
+    fun getGradeScaleById(id: String): Flow<GradeScale?>
+    val gradeScales: SharedFlow<ImmutableList<GradeScale>>
 }
 ```
 
 **Reactive Benefits:**
 - **Real-time Updates**: UI automatically updates when data changes
-- **Efficient Resource Usage**: `SharingStarted.Lazily` only activates flows when collected
+- **Efficient Resource Usage**: shared streams are only activated when collected
 - **Backpressure Handling**: Flow operators handle data stream pressure automatically
 - **Cancellation Support**: Proper lifecycle management with structured concurrency
 
@@ -208,14 +186,11 @@ internal class GradeScaleRepositoryImpl(
 The project uses [Arrow](https://arrow-kt.io/) for functional error handling, avoiding exceptions in favor of explicit error types:
 
 ```kotlin
-// Using Option for nullable results (:core:usecases:impl)
-internal class InsertGradeScaleUseCaseImpl(
-    val gradeScaleRepository: GradeScaleRepository,
-) : InsertGradeScaleUseCase {
-    override suspend operator fun invoke(...): Option<String> = option {
-        val currentScales = gradeScaleRepository.getGradeScales().firstOrNull() ?: persistentListOf()
-        // Arrow's bind() for monadic composition
-        gradeScaleRepository.upsertGradeScale(initialGradeScale).bind()
+// Using Option where there may be no result (:core:usecases:impl)
+internal class InsertGradeScaleUseCaseImpl(private val gradeScaleRepository: GradeScaleRepository) : InsertGradeScaleUseCase {
+    override suspend operator fun invoke(gradeScaleName: String, defaultGradeName: String): Option<String> = option {
+        val newScale = /* a scale with one grade and random ids */
+        gradeScaleRepository.upsertGradeScale(newScale).bind()
     }
 }
 
@@ -241,11 +216,12 @@ when (val result = getRemoteGradeScales()) {
 
 The build system uses focused role-based convention plugins in `build-logic/src/main/kotlin/`:
 
-- **`kmp-library-pure`**: Pure Kotlin KMP modules (`:core:domain`, `:core:usecases:api`) with no Compose or Koin dependencies
+- **`kmp-library-pure`**: Pure Kotlin KMP modules (`:core:domain`, `:core:sync`, `:core:usecases:api`) with no Compose or Koin dependencies
 - **`kmp-library-di`**: `kmp-library-pure` + Koin Core & Koin Compiler Plugin (`:core:usecases:impl`)
 - **`kmp-compose-runtime`**: `kmp-library-di` + Compose Runtime, Molecule, and Lifecycle ViewModel (`:core:presentation`)
 - **`kmp-compose-feature-api`**: `kmp-library-pure` + Kotlinx Serialization, Compose UI, and Navigation 3 (`:feature:*:api`)
 - **`kmp-compose-feature-impl`**: `kmp-compose-runtime` + Material 3, Compose Resources, and Koin Compose ViewModel (`:feature:*:impl`, `:core:ui`)
+- **`multiplatform-plugin`**: the `:data:*` modules except `wasmjs-storage`
 
 ```kotlin
 // feature/calculator/impl/build.gradle.kts
@@ -280,8 +256,8 @@ val calculatorFeatureModule = module {
     factory<CalculatorUIModel>()
     viewModel<CalculatorViewModel>()
     single<CalculatorScreenEntry> {
-        CalculatorScreenEntry { modifier ->
-            GradeScaleCalculatorScreen(modifier = modifier)
+        CalculatorScreenEntry { modifier, onOpenSettings ->
+            GradeScaleCalculatorScreen(onOpenSettings = onOpenSettings, modifier = modifier)
         }
     }
 }
@@ -300,6 +276,13 @@ val mainModule = module {
         importerFeatureModule,
         weightedCalculatorFeatureModule,
         gradeScalesFeatureModule,
+        rubricFeatureModule,
+        classesFeatureModule,
+        accountFeatureModule,
+        sharingFeatureModule,
+        exportFeatureModule,
+        settingsFeatureModule,
+        syncModule,
         preferencesModule,
         diagnosticsModule,
     )
@@ -315,7 +298,7 @@ GradingScale2/
 │
 ├── core/                       # Technical & Domain Core
 │   ├── domain/                 # Pure Kotlin domain models & outbound ports (DAOs, APIs, platform ports)
-│   ├── sync/                   # Pure Kotlin sync engine (account sync, in development)
+│   ├── sync/                   # Pure Kotlin sync engine (account sync)
 │   ├── usecases/
 │   │   ├── api/                # Pure Kotlin use case & export service interfaces
 │   │   └── impl/               # Internal use case, export service, and repository implementations + Koin module
@@ -326,7 +309,13 @@ GradingScale2/
 │   ├── gradescales/            # :api (*ScreenEntry) & :impl (List, CRUD & Export dialogs, VMs, UIModels)
 │   ├── calculator/             # :api & :impl (Grade Scale Calculator)
 │   ├── weightedcalculator/     # :api & :impl (Weighted Grade Calculator & dialog)
-│   └── importer/               # :api & :impl (Remote Grade Scale Importer)
+│   ├── importer/               # :api & :impl (Import of grade scales, example rubrics and shared items)
+│   ├── rubric/                 # :api & :impl (Rubrics, evaluations and grading)
+│   ├── classes/                # :api & :impl (Classes and students)
+│   ├── export/                 # :api & :impl (Grades as Excel file or copied table)
+│   ├── settings/               # :api & :impl (Settings window)
+│   ├── account/                # :api & :impl (Sign-in and account)
+│   └── sharing/                # :api & :impl (Public sharing, not switched on yet)
 │
 └── data/                       # Driven Adapters (Data / Infrastructure Layer)
     ├── network/                # Ktor HTTP client
@@ -337,6 +326,8 @@ GradingScale2/
         ├── sharedprefs/        # KStore preferences
         └── wasmjs-storage/     # Web localStorage KStore backend
 ```
+
+Also: `build-logic/` (convention plugins), `firebase/` (database rules and scripts), `tools/` (preview renderer, fake sync server, tutorial videos), `design-web/` (web copy of the design system), `guide/` (the teacher guide on GitHub Pages) and `iosApp/` (Xcode wrapper). Each module describes itself in its `AGENTS.md`.
 
 ## Tech Stack
 
@@ -353,7 +344,7 @@ GradingScale2/
 
 ### Networking & Data
 - **[Ktor](https://ktor.io/)** (3.6.1) - Multiplatform HTTP client
-- **[SQLDelight](https://github.com/cashapp/sqldelight)** (2.4.1) - Type-safe SQL database (Android, iOS, JVM Desktop)
+- **[SQLDelight](https://github.com/cashapp/sqldelight)** (2.4.1) - Type-safe SQL database (all platforms; SQLite on OPFS on the web)
 - **[Kotlinx Serialization](https://github.com/Kotlin/kotlinx.serialization)** (1.12.0) - JSON & polymorphic `NavKey` serialization
 - **[KStore](https://github.com/xxfast/KStore)** (1.1.0) - Multiplatform file and web `localStorage` persistence
 
@@ -380,10 +371,10 @@ GradingScale2/
 
 | Platform | Status | Min Version | Notes |
 |----------|--------|-------------|-------|
-| Android  | ✅ | API 29 (10) | `compileSdk` 37, `targetSdk` 36 |
-| iOS      | ✅ | iOS 15.3 | Native SwiftUI integration (`iosArm64`, `iosSimulatorArm64`) |
-| Desktop  | ✅ | JVM 17 | Windows, macOS, Linux (packaged via Conveyor) |
-| Web      | ✅ | Modern browsers | WasmJS target |
+| Android  | On Google Play | API 29 (10) | `compileSdk` 37, `targetSdk` 36 |
+| iOS      | Not published | iOS 15.3 | Native SwiftUI integration (`iosArm64`, `iosSimulatorArm64`) |
+| Desktop  | Download page (1.0) | JVM 17 | Windows, macOS, Linux (packaged via Conveyor) |
+| Web      | Online | Modern browsers | WasmJS target; needs HTTPS or `localhost`, one tab at a time |
 
 ## 🚀 Getting Started
 
@@ -519,25 +510,9 @@ The project employs a robust multi-tiered testing and quality assurance pipeline
 ### 1. Multiplatform Unit Tests
 Comprehensive test suites live in `commonTest` across modules, targeting:
 - **Use Cases**: Validation of grading boundaries, point thresholds, and error handling with Arrow `Option`/`Either`.
-- **UIModels & Molecule**: State emission testing with CashApp Turbine and test dispatchers.
+- **UIModels**: State emission testing with CashApp Turbine and test dispatchers.
 - **Repositories & DAOs**: In-memory and fake DAO validation for persistence and network synchronization.
-
-Example UIModel test structure:
-```kotlin
-@Test
-fun `should update UI state when grade scale is selected`() = runTest {
-    val sut = GradeListUIModel(...)
-
-    sut.uiState.test {
-        awaitItem() // initial state
-        sut.sendCommand(GradeScaleListUIEvent.SelectGradeScale("Standard Scale"))
-        
-        val state = awaitItem()
-        assertEquals("scale-1", state.selectedGradeScale?.id)
-        cancelAndIgnoreRemainingEvents()
-    }
-}
-```
+- **App and UI**: `composeApp`'s `jvmTest` drives the real app UI.
 
 ### 2. Code Coverage with Kotlinx Kover
 We track line, branch, and instruction coverage across all shared Kotlin Multiplatform code using **Kotlinx Kover**:
@@ -559,8 +534,10 @@ Traditional code coverage verifies which lines were executed, but does not guara
 
 ## Download & Web App
 
+- **Guide for teachers**: [English](https://felix-leyva.github.io/gradingscale2/guide/) · [Deutsch](https://felix-leyva.github.io/gradingscale2/guide/de.html) · [Español](https://felix-leyva.github.io/gradingscale2/guide/es.html)
+- **Android**: [Grading Scale on Google Play](https://play.google.com/store/apps/details?id=de.felixlf.gradingscale)
 - **Web App**: Available online at [https://gradingscale2.web.app](https://gradingscale2.web.app)
-- **Desktop Application**: Available for download on the [Download Section](https://felix-leyva.github.io/gradingscale2/download)
+- **Desktop Application**: the [Download Section](https://felix-leyva.github.io/gradingscale2/download) still offers version 1.0, without rubrics, classes or accounts
 
 ## Contributing
 

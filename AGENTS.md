@@ -18,6 +18,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `scripts/` — render and publish PR previews; see `scripts/README.md`.
 - `design-web/` — separate npm package with a web copy of the design system; see `design-web/README.md`.
 - `docker/` — web deployment; see `docker/DEPLOYMENT.md`.
+- `guide/` — the teacher guide on GitHub Pages (en, de, es), linked from `download.html`. A UI change that renames, moves or removes something it names updates all three pages.
 
 ## Dependency direction
 - `composeApp` → `feature/*/{api,impl}`, `core/*`, `data/*`.
