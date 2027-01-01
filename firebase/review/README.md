@@ -4,10 +4,17 @@ Shares made without an account are not in search until somebody
 approves them. This script is how the owner does that, how a reported or unwanted share is taken down, and how a
 person is banned. It uses the Admin SDK, so it runs on your own computer with a key only you have.
 
-## Twice a week
+## Every two weeks
 
-Reports reach nobody by themselves. Run `node review.mjs list --env production` **twice a week** (set a calendar reminder), then
+Reports reach nobody by themselves. Run `node review.mjs list --env production` **every two weeks** (set a calendar reminder), then
 `review` for what waits and `reports` for what was reported.
+
+A notice by email does **not** wait for this routine: confirm its receipt and decide **without undue delay**
+("Notices and statements of reasons" below). A suspected threat to someone's life or safety goes to the police **at
+once** (same section).
+
+Turn on notifications for this mailbox: notices and orders from authorities don't wait for the routine and are answered
+without undue delay.
 
 ## Set up, once
 
@@ -181,7 +188,7 @@ gradingscaleapp@gmail.com. The texts are in `templates/`, in `en`, `de` and `es`
 | You took a share down | `removal.txt`, filled in by the script | Who shared it, if there is an address |
 | You banned somebody | `ban.txt`, filled in by the script | The banned person, if there is an address |
 
-1. **Act on a notice by email soon**, not at the next routine check. Send the receipt first.
+1. **Act on a notice by email without undue delay**, not at the next routine check. Send the receipt first, then decide.
 2. `find` the share. It ignores case, accents and spacing, and looks for the whole text within one field, so try a
    short part. Several shares can match: compare the country and the date. "Nothing found." can also mean that the
    share is already gone, for example because its owner stopped sharing it. If you need more, ask with the receipt.
