@@ -54,7 +54,7 @@
    "id": "06",
    "who": "amigo",
    "style": "explaining",
-   "text": "Wie viel dieser Teil zählt. Für die Hausaufgaben gib 30 ein. Bei der Note wählst du, was erreicht wurde: eine 1.",
+   "text": "Wie viel dieser Teil zählt. Für die Hausaufgaben gib 30 ein. Bei der Note wählst du, was erreicht wurde: eine 1. Darunter siehst du, von wie viel bis wie viel Prozent sie geht.",
    "steps": [
     {
      "cue": 0.3,
@@ -193,14 +193,47 @@
    "id": "13",
    "who": "maestra",
    "style": "curious",
-   "text": "Und wenn die Hausaufgaben über dem Minimum für die Note lagen?",
+   "text": "An meiner Schule trage ich bei jeder Note die Mitte ein, mit nur einer Dezimalstelle.",
    "steps": []
   },
   {
    "id": "14",
    "who": "amigo",
+   "style": "helpful",
+   "text": "Tippe auf das Zahnrad. Wähle in den Einstellungen Mitte statt den niedrigsten oder höchsten Wert, und unter Rundung 1 Dezimale. Das gilt, wenn du das nächste Mal eine Note wählst.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Einstellungen"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Mitte"
+    },
+    {
+     "cue": 0.75,
+     "tap": "1 Dezimale"
+    },
+    {
+     "cue": 0.97,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Bei den Hausaufgaben war aber alles perfekt.",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
    "style": "calm",
-   "text": "Bearbeite diesen Teil und gib die genaue Punktzahl oder den Prozentwert ein.",
+   "text": "Dann bearbeite diesen Teil und tippe auf 100 %. Wurde nichts abgegeben, tippe auf 0 %. Und sonst gib den genauen Prozentwert ein.",
    "steps": [
     {
      "cue": 0.05,
@@ -208,39 +241,28 @@
     },
     {
      "cue": 0.3,
-     "tap": "Prozent",
-     "dy": 75
+     "tap": "Auf 100% setzen"
     },
     {
-     "cue": 0.3,
-     "select": true
+     "cue": 0.5,
+     "tap": "Auf 0% setzen"
     },
     {
-     "cue": 0.3,
-     "type": "92"
+     "cue": 0.65,
+     "tap": "Auf 100% setzen"
     },
     {
-     "cue": 0.85,
+     "cue": 0.9,
      "tap": "SPEICHERN"
     }
    ]
   },
   {
-   "id": "15",
-   "who": "amigo",
-   "style": "cheerful",
-   "text": "Das ist nur ein kurzes Beispiel. Für genauere Bewertungen gibt es die Bewertungsraster, aber das ist ein anderes Video.",
-   "steps": []
-  },
-  {
-   "id": "16",
+   "id": "17",
    "who": "maestra",
    "style": "very happy and grateful",
    "text": "Endlich bin ich mir bei meinen Noten sicher! Vielen Dank, Leo!",
    "steps": []
   }
- ],
- "expect": [
-  "58,6 %"
  ]
 }

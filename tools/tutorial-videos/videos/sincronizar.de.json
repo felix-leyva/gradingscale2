@@ -1,0 +1,231 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Rechner",
+ "other": "Schlüssel",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Ich benote am Handy, aber zu Hause bereite ich alles am Computer vor. Muss ich das zweimal machen?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Nein. Tippe am Handy auf das Zahnrad, öffne Konto und Synchronisierung und mach mit Google oder deiner E-Mail weiter.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Einstellungen"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Konto und Synchronisierung"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Weiter mit E-Mail"
+    },
+    {
+     "cue": 0.75,
+     "tap": "E-Mail",
+     "dy": 75
+    },
+    {
+     "cue": 0.76,
+     "paste": "demo.teacher@example.com"
+    },
+    {
+     "cue": 0.85,
+     "tap": "Passwort",
+     "dy": 75
+    },
+    {
+     "cue": 0.86,
+     "paste": "only-for-the-video-1"
+    },
+    {
+     "cue": 0.95,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.97,
+     "tap": "Anmelden"
+    },
+    {
+     "cue": 0.99,
+     "wait": "Akzeptieren und synchronisieren"
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Da stehen Bedingungen zu den Schülerdaten.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Lies sie und stimme zu. Ohne das wird nichts synchronisiert.",
+   "steps": [
+    {
+     "cue": 0.4,
+     "tap": "Akzeptieren und synchronisieren"
+    },
+    {
+     "cue": 0.9,
+     "sleep": 8000
+    },
+    {
+     "cue": 0.95,
+     "wait": "Berechnungswerte"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und am Computer?",
+   "steps": [
+    {
+     "cue": 0.0,
+     "on": "computer",
+     "click": [
+      40,
+      767
+     ]
+    },
+    {
+     "cue": 0.5,
+     "on": "computer",
+     "click": [
+      360,
+      657
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Öffne die Web-App und melde dich auf dieselbe Weise an. Hattest du dort schon Daten, wähle Beides zusammenführen.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "on": "computer",
+     "click": [
+      360,
+      425
+     ]
+    },
+    {
+     "cue": 0.08,
+     "on": "computer",
+     "click": [
+      360,
+      420
+     ]
+    },
+    {
+     "cue": 0.1,
+     "on": "computer",
+     "text": "demo.teacher@example.com"
+    },
+    {
+     "cue": 0.25,
+     "on": "computer",
+     "click": [
+      360,
+      508
+     ]
+    },
+    {
+     "cue": 0.27,
+     "on": "computer",
+     "text": "only-for-the-video-1"
+    },
+    {
+     "cue": 0.4,
+     "on": "computer",
+     "click": [
+      360,
+      632
+     ]
+    },
+    {
+     "cue": 0.6,
+     "on": "computer",
+     "sleep": 3000
+    },
+    {
+     "cue": 0.95,
+     "on": "computer",
+     "sleep": 9000
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "amazed",
+   "text": "Da sind meine Klassen und Raster! Und ohne Internet im Klassenraum?",
+   "steps": [
+    {
+     "cue": 0.5,
+     "on": "computer",
+     "click": [
+      40,
+      393
+     ]
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Du arbeitest weiter, und synchronisiert wird, sobald du wieder online bist. Nur der gewichtete Rechner bleibt auf jedem Gerät.",
+   "steps": [
+    {
+     "cue": 0.75,
+     "tap": "Gewichteter Rechner"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Nie wieder alles hin und her kopieren! Danke, Leo!",
+   "steps": []
+  }
+ ],
+ "classes": true,
+ "computer": [
+  {
+   "click": [
+    40,
+    230
+   ]
+  },
+  {
+   "click": [
+    40,
+    457
+   ]
+  }
+ ]
+}

@@ -1,0 +1,358 @@
+{
+ "language": "es-ES",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Escalas",
+ "other": "Calculadora",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "worried",
+   "text": "Mañana mis alumnos exponen. Quiero calificar a todos igual y poder explicarles la nota.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Usa una rúbrica. Ya viene una de ejemplo, Presentación oral, y hay más en Importar, en Rúbricas.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Rúbricas y clases"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Rúbricas"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Importar"
+    },
+    {
+     "cue": 0.85,
+     "tap": "Rúbricas"
+    },
+    {
+     "cue": 0.9,
+     "wait": "Texto argumentativo"
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿La puedo cambiar? Yo valoro mucho el contacto visual.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Es tuya: cambia criterios, pesos y textos.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Rúbricas y clases"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Presentación oral"
+    },
+    {
+     "cue": 0.2,
+     "wait": "Contenido y exactitud"
+    },
+    {
+     "cue": 0.6,
+     "swipe": [
+      540,
+      1700,
+      540,
+      700
+     ]
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y mis alumnos?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "En Clases, crea una clase y escribe los nombres o pega la lista. Si lo prefieres, pon solo las iniciales.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Clases"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Nueva clase"
+    },
+    {
+     "cue": 0.25,
+     "tap": "p. ej. 3.º B o club de inglés"
+    },
+    {
+     "cue": 0.25,
+     "type": "3B"
+    },
+    {
+     "cue": 0.35,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.4,
+     "tap": "Crear clase"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Añadir un alumno"
+    },
+    {
+     "cue": 0.7,
+     "type": "Ana"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Bruno"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Carla"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Diego"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.95,
+     "tap": "Volver a las clases"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Ahora, en Evaluaciones, toca Nueva evaluación y elige la rúbrica y la clase.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Evaluaciones"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Nueva evaluación"
+    },
+    {
+     "cue": 0.25,
+     "tap": "p. ej. Examen oral de inglés"
+    },
+    {
+     "cue": 0.25,
+     "type": "Exposiciones"
+    },
+    {
+     "cue": 0.35,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.45,
+     "tap": "Elige una rúbrica"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Presentación oral"
+    },
+    {
+     "cue": 0.75,
+     "tap": "3B"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Empezar a calificar"
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "maestra",
+   "style": "focused",
+   "text": "Empiezo con Ana. Toco un nivel en cada criterio...",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Calificar Contenido y exactitud: sin calificar"
+    },
+    {
+     "cue": 0.2,
+     "tap": "Excelente · 85–100%"
+    },
+    {
+     "cue": 0.32,
+     "tap": "Bien · 65–84%"
+    },
+    {
+     "cue": 0.44,
+     "tap": "Excelente · 85–100%"
+    },
+    {
+     "cue": 0.56,
+     "tap": "Bien · 65–84%"
+    },
+    {
+     "cue": 0.6799999999999999,
+     "tap": "Excelente · 85–100%"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Bien · 65–84%"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Y abajo ya ves el porcentaje y la nota. Con Ver cálculo le puedes explicar de dónde sale.",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Ver cálculo"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Puedo verlo sin decimales?",
+   "steps": [
+    {
+     "cue": 0.0,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.3,
+     "tap": "Volver a Exposiciones"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Volver a las evaluaciones"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Sí. En Configuración, en Redondeo, elige Enteros, 1 decimal o 2 decimales.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Configuración"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Enteros"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "who": "maestra",
+   "style": "worried",
+   "text": "¿Y al final tengo que copiar las notas a mano?",
+   "steps": [
+    {
+     "cue": 0.3,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "No. Exportar notas te da un archivo de Excel o una tabla para pegar en Word.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Clases"
+    },
+    {
+     "cue": 0.15,
+     "tap": "3B"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Más acciones para 3B"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Exportar notas"
+    },
+    {
+     "cue": 0.65,
+     "tap": "Continuar"
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Mañana lo hago así! ¡Gracias, Leo!",
+   "steps": []
+  }
+ ]
+}

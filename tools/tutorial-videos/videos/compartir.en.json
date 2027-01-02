@@ -1,0 +1,274 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "My colleague loved my rubric. Do I have to dictate it to her?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Not at all. Open your rubric and tap Share a copy.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Rubrics & Classes"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Rubrics"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Oral presentation"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Share a copy"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Accept and continue"
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "It asks for a name, country, city and subject.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Name",
+     "dy": 108
+    },
+    {
+     "cue": 0.05,
+     "type": " 9B"
+    },
+    {
+     "cue": 0.4,
+     "tap": "City (optional)",
+     "dy": 108
+    },
+    {
+     "cue": 0.45,
+     "type": "Boston"
+    },
+    {
+     "cue": 0.6,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "tap": "Subject (optional)",
+     "dy": 108
+    },
+    {
+     "cue": 0.75,
+     "type": "English"
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "That's how people find it. Don't put in student names: anyone can see what you share.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "And if I change it later?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "She has her copy and you have yours. Tap Share with everyone. With an account it appears right away; without one, it's reviewed first.",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Share with everyone"
+    },
+    {
+     "cue": 0.6,
+     "wait": "Done"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And how does she find it?",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Done"
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "In Import, under Rubrics: choose the country, search for the name and tap Import a copy.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Import"
+    },
+    {
+     "cue": 0.12,
+     "tap": "Rubrics"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Search by name, subject or city",
+     "dy": 108
+    },
+    {
+     "cue": 0.5,
+     "type": "9B"
+    },
+    {
+     "cue": 0.65,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.72,
+     "tap": "Oral presentation 9B"
+    },
+    {
+     "cue": 0.76,
+     "wait": "Accept and continue"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Accept and continue"
+    },
+    {
+     "cue": 0.85,
+     "wait": "Import a copy"
+    },
+    {
+     "cue": 0.92,
+     "tap": "Import a copy"
+    }
+   ],
+   "device": "colleague"
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "very happy",
+   "text": "Done, she has it! That was easy!",
+   "steps": [
+    {
+     "cue": 0.0,
+     "wait": "Open"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Open"
+    }
+   ]
+  }
+ ],
+ "setup": [
+  {
+   "cue": 0,
+   "tap": "Import"
+  },
+  {
+   "cue": 0,
+   "tap": "Settings"
+  },
+  {
+   "cue": 0,
+   "tap": "Account and sync"
+  },
+  {
+   "cue": 0,
+   "tap": "Continue with email"
+  },
+  {
+   "cue": 0,
+   "tap": "Email",
+   "dy": 75
+  },
+  {
+   "cue": 0,
+   "type": "demo.teacher@example.com"
+  },
+  {
+   "cue": 0,
+   "tap": "Password",
+   "dy": 75
+  },
+  {
+   "cue": 0,
+   "type": "only-for-the-video-1"
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "tap": "Sign in"
+  },
+  {
+   "cue": 0,
+   "wait": "Accept and synchronise"
+  },
+  {
+   "cue": 0,
+   "tap": "Accept and synchronise"
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "keys": [
+    "KEYCODE_BACK"
+   ]
+  },
+  {
+   "cue": 0,
+   "tap": "Grades List"
+  }
+ ]
+}

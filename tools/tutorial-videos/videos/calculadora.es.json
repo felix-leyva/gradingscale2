@@ -10,26 +10,47 @@
   {
    "id": "01",
    "who": "maestra",
-   "style": "frustrated",
-   "text": "Doy clase a varios grupos y cada uno usa una escala distinta. Tengo que buscar la tabla correcta, encontrar el puntaje y luego poner la nota.",
+   "style": "stressed, tired",
+   "text": "Ay, Leo, tengo muchísimo trabajo. Hoy no puedo ir a nuestra reunión porque tengo que calificar.",
    "steps": []
   },
   {
    "id": "02",
+   "who": "amigo",
+   "style": "surprised, concerned",
+   "text": "¿Tanto es?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Es que mis grupos usan escalas distintas. Tengo que buscar la tabla de cada grupo, encontrar el puntaje y anotar la nota, alumno por alumno.",
+   "steps": []
+  },
+  {
+   "id": "04",
    "who": "amigo",
    "style": "understanding, sympathetic",
    "text": "Y si el examen de hoy vale otros puntos, vuelves a empezar, ¿no?",
    "steps": []
   },
   {
-   "id": "03",
+   "id": "05",
    "who": "maestra",
    "style": "tired, sighing",
    "text": "Exacto. Es lentísimo.",
    "steps": []
   },
   {
-   "id": "04",
+   "id": "06",
+   "who": "amigo",
+   "style": "reassuring, cheerful",
+   "text": "No canceles todavía. Te enseño algo en dos minutos.",
+   "steps": []
+  },
+  {
+   "id": "07",
    "who": "amigo",
    "style": "cheerful, eager to help",
    "text": "Abre la Calculadora. Arriba eliges la escala con la que vas a trabajar.",
@@ -49,14 +70,14 @@
    ]
   },
   {
-   "id": "05",
+   "id": "08",
    "who": "maestra",
    "style": "curious",
    "text": "¿Y los puntos del examen?",
    "steps": []
   },
   {
-   "id": "06",
+   "id": "09",
    "who": "amigo",
    "style": "calm, explaining",
    "text": "Los escribes en Puntos totales. Digamos que son 40.",
@@ -77,14 +98,14 @@
    ]
   },
   {
-   "id": "07",
+   "id": "10",
    "who": "maestra",
    "style": "attentive",
    "text": "Vale. Un alumno sacó 31.",
    "steps": []
   },
   {
-   "id": "08",
+   "id": "11",
    "who": "amigo",
    "style": "cheerful",
    "text": "Escribe 31 en Puntos. Mira: te da el porcentaje, 77,5, y la nota, B.",
@@ -105,14 +126,14 @@
    ]
   },
   {
-   "id": "09",
+   "id": "12",
    "who": "maestra",
    "style": "curious",
    "text": "¿Y al revés? A veces quiero saber cuántos puntos hacen falta para una A.",
    "steps": []
   },
   {
-   "id": "10",
+   "id": "13",
    "who": "amigo",
    "style": "explaining",
    "text": "Elige la nota A. Te salen el porcentaje mínimo y los puntos: 34 de 40.",
@@ -129,28 +150,61 @@
    ]
   },
   {
-   "id": "11",
+   "id": "14",
    "who": "maestra",
    "style": "doubtful",
    "text": "Espera. ¿Entonces una A es solo 34? ¿Y el que saca 40?",
    "steps": []
   },
   {
-   "id": "12",
+   "id": "15",
    "who": "amigo",
    "style": "calm, explaining",
-   "text": "También es A. Al elegir la letra, la app pone el límite inferior: lo mínimo que se necesita para sacarla. La A va desde ahí, 85 %, hasta 100.",
+   "text": "También es A. La A va de 85 a 100 %, y la app pone lo mínimo para sacarla. Y eso lo puedes cambiar.",
    "steps": []
   },
   {
-   "id": "13",
+   "id": "16",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Toca el engranaje. En Configuración eliges porcentaje más bajo, punto medio o más alto.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Configuración"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y si no quiero tantos decimales?",
+   "steps": []
+  },
+  {
+   "id": "18",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Ahí mismo, en Redondeo: Enteros, 1 decimal o 2 decimales.",
+   "steps": [
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "19",
    "who": "maestra",
    "style": "curious",
    "text": "¿Y si solo tengo el porcentaje?",
    "steps": []
   },
   {
-   "id": "14",
+   "id": "20",
    "who": "amigo",
    "style": "lively",
    "text": "Igual. Escribes 50 y aparecen 20 puntos y una C. Puedes empezar por cualquiera de los tres datos.",
@@ -171,17 +225,17 @@
    ]
   },
   {
-   "id": "15",
+   "id": "21",
    "who": "maestra",
    "style": "doubtful",
    "text": "¿Y con mi otro grupo?",
    "steps": []
   },
   {
-   "id": "16",
+   "id": "22",
    "who": "amigo",
    "style": "cheerful",
-   "text": "Cambias la escala y la nota se vuelve a calcular. Ya no buscas en ninguna tabla.",
+   "text": "Cambias la escala y la nota se vuelve a calcular.",
    "steps": [
     {
      "cue": 0.05,
@@ -194,14 +248,14 @@
    ]
   },
   {
-   "id": "17",
+   "id": "23",
    "who": "maestra",
    "style": "very happy and grateful",
-   "text": "¡Esto me ahorra toda la tarde! ¡Muchísimas gracias, Leo!",
+   "text": "¡Ahh, mil gracias, Leo! Así sí me va a dar tiempo y no tendré que cancelar. ¡Me alegro de verlos más tarde!",
    "steps": []
   },
   {
-   "id": "18",
+   "id": "24",
    "who": "amigo",
    "style": "cheerful",
    "text": "Para eso estamos.",

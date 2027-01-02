@@ -11,7 +11,8 @@ Regenerates the two-voice tutorial videos from a JSON script. Not a Gradle modul
   subtitled), `text`, `subtitle` (optional, where the written form differs from the spoken one), `steps`.
 - A step has `cue` (fraction of the line at which it runs) and one of `tap` (exact visible text or content description,
   `dy` pixels below it, `again` to reuse where the same label was last found), `select` (select all the text of the
-  field, so the next `type` replaces it), `type`, or `keys` (adb key names).
+  field, so the next `type` replaces it), `type`, `paste`, `sleep`, `swipe` (x1, y1, x2, y2, to scroll), `wait` (a text that has to show before going on), or `keys` (adb key names). A step `on: computer` drives the web app (`click`, `text`).
+- The account videos also use the script keys `computer` and `classes`: see `README.md`.
 
 ## How it works
 `tts.py` speaks the lines (cached by text and voice) → `record.py` records while running each step at its cue, looking
@@ -34,4 +35,6 @@ No tests. Run the video that a change affects and watch it: `python3 -m py_compi
 - A new language needs its voices in `tts.PAIRS`, its scale names in `seed_demo.SCALE_NAMES` and its own video files.
 - Every video needs at least one `tap` step.
 - A renamed button or label fails the recording with `element not found`: update the video's JSON.
-- Keep accounts, sync, sharing and report screens out until that version is finished.
+- Only `compartir` and `sincronizar` show accounts, sync or sharing; the other videos are made without them.
+- A script may have `setup` (steps run before the recording) and a line `"device": "colleague"` (clean phone without
+  rubrics, cut out of the video). Account videos run against local emulators only: `accounts/seed.py`, see README.md.

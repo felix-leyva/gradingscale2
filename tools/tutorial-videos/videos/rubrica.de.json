@@ -1,0 +1,358 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Schlüssel",
+ "other": "Rechner",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "worried",
+   "text": "Morgen halten meine Klassen Präsentationen. Ich will alle gleich bewerten und die Note erklären können.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Nimm ein Bewertungsraster. Ein Beispiel ist schon da, Mündliche Präsentation, und mehr findest du unter Import, bei Raster.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Raster & Klassen"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Raster"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Import"
+    },
+    {
+     "cue": 0.85,
+     "tap": "Raster"
+    },
+    {
+     "cue": 0.9,
+     "wait": "Argumentierender Text"
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Kann ich es ändern? Mir ist Blickkontakt sehr wichtig.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Es gehört dir: Ändere Kriterien, Gewichtungen und Texte.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Raster & Klassen"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Mündliche Präsentation"
+    },
+    {
+     "cue": 0.2,
+     "wait": "Inhalt und Richtigkeit"
+    },
+    {
+     "cue": 0.6,
+     "swipe": [
+      540,
+      1700,
+      540,
+      700
+     ]
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und meine Klasse?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Unter Klassen legst du eine neue Klasse an und tippst die Namen ein oder fügst die Liste ein. Wenn du willst, nur die Initialen.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Klassen"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Neue Klasse"
+    },
+    {
+     "cue": 0.25,
+     "tap": "z. B. 10b oder Spanisch-AG"
+    },
+    {
+     "cue": 0.25,
+     "type": "9b"
+    },
+    {
+     "cue": 0.35,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.4,
+     "tap": "Klasse erstellen"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Schüler hinzufügen"
+    },
+    {
+     "cue": 0.7,
+     "type": "Ana"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Ben"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "Clara"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.7,
+     "type": "David"
+    },
+    {
+     "cue": 0.7,
+     "keys": [
+      "KEYCODE_ENTER"
+     ]
+    },
+    {
+     "cue": 0.9,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.95,
+     "tap": "Zurück zu den Klassen"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Jetzt tippst du unter Bewertungen auf Neue Bewertung und wählst das Raster und die Klasse.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Bewertungen"
+    },
+    {
+     "cue": 0.15,
+     "tap": "Neue Bewertung"
+    },
+    {
+     "cue": 0.25,
+     "tap": "z. B. Mündliche Prüfung Spanisch"
+    },
+    {
+     "cue": 0.25,
+     "type": "Referate"
+    },
+    {
+     "cue": 0.35,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.45,
+     "tap": "Raster wählen"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Mündliche Präsentation"
+    },
+    {
+     "cue": 0.75,
+     "tap": "9b"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Benotung starten"
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "maestra",
+   "style": "focused",
+   "text": "Ich fange mit Ana an. Bei jedem Kriterium tippe ich eine Stufe an...",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Inhalt und Richtigkeit benoten: noch nicht benotet"
+    },
+    {
+     "cue": 0.2,
+     "tap": "Ausgezeichnet · 85–100%"
+    },
+    {
+     "cue": 0.32,
+     "tap": "Gut · 65–84%"
+    },
+    {
+     "cue": 0.44,
+     "tap": "Ausgezeichnet · 85–100%"
+    },
+    {
+     "cue": 0.56,
+     "tap": "Gut · 65–84%"
+    },
+    {
+     "cue": 0.6799999999999999,
+     "tap": "Ausgezeichnet · 85–100%"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Gut · 65–84%"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Unten siehst du schon den Prozentwert und die Note. Mit Berechnung ansehen kannst du erklären, wie sie entsteht.",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Berechnung ansehen"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Geht das auch ohne Dezimalstellen?",
+   "steps": [
+    {
+     "cue": 0.0,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.3,
+     "tap": "Zurück zu Referate"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Zurück zu den Bewertungen"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "Ja. In den Einstellungen, unter Rundung, wählst du Ganzzahlig, 1 Dezimale oder 2 Dezimalen.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Einstellungen"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Ganzzahlig"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "who": "maestra",
+   "style": "worried",
+   "text": "Und am Ende muss ich die Noten von Hand abschreiben?",
+   "steps": [
+    {
+     "cue": 0.3,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Nein. Mit Noten exportieren bekommst du eine Excel-Datei oder eine Tabelle für Word.",
+   "steps": [
+    {
+     "cue": 0.0,
+     "tap": "Klassen"
+    },
+    {
+     "cue": 0.15,
+     "tap": "9b"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Weitere Aktionen für 9b"
+    },
+    {
+     "cue": 0.45,
+     "tap": "Noten exportieren"
+    },
+    {
+     "cue": 0.65,
+     "tap": "Weiter"
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "So mache ich es morgen! Danke, Leo!",
+   "steps": []
+  }
+ ]
+}

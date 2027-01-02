@@ -9,7 +9,7 @@ import ui
 
 PACKAGE = os.environ.get("APP_PACKAGE", "de.felixlf.gradingscale")
 REPOSITORY = pathlib.Path(__file__).resolve().parents[2]
-APK = REPOSITORY / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"
+APK = pathlib.Path(os.environ.get("APP_APK", REPOSITORY / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"))
 
 
 def require_video_emulator():
@@ -35,8 +35,8 @@ def start_app():
     ui.adb("shell", "am", "start", "-W", "-n", activity)
 
 
-def fresh_app(language, work, scales):
-    """Clean install with demo data, started and settled."""
+def fresh_app(language, work, scales, rubrics=True, classes=False):
+    """Clean install with demo data, started and settled. rubrics=False is the phone of a colleague without any."""
     ui.adb("install", "-r", str(APK))
     ui.adb("shell", "pm", "clear", PACKAGE)
     ui.adb("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--locales", language)
@@ -53,6 +53,10 @@ def fresh_app(language, work, scales):
             continue
         (data / name).write_bytes(ui.adb("exec-out", "run-as", PACKAGE, "cat", f"databases/{name}", binary=True))
     seed_demo.seed(data / "gradingscale.db", data / "preferences.json", language.split("-")[0], scales)
+    if not rubrics:
+        seed_demo.remove_rubrics(data / "gradingscale.db")
+    if classes:
+        seed_demo.add_class(data / "gradingscale.db", language.split("-")[0])
     ui.adb("push", str(data / "gradingscale.db"), "/data/local/tmp/gs.db")
     ui.adb("push", str(data / "preferences.json"), "/data/local/tmp/prefs.json")
     ui.adb("shell", f"run-as {PACKAGE} rm -f databases/gradingscale.db-wal databases/gradingscale.db-shm")

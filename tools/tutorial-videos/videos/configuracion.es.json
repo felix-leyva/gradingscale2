@@ -1,0 +1,171 @@
+{
+ "language": "es-ES",
+ "scales": [
+  "school",
+  "letters"
+ ],
+ "start": "Calculadora",
+ "other": "Escalas",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Leo, en mi escuela, cuando pongo una B, registro el punto medio, no el mínimo.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "cheerful, helpful",
+   "text": "Eso se lo puedes decir a la app. Toca el engranaje y abre Configuración.",
+   "steps": [
+    {
+     "cue": 0.6,
+     "tap": "Configuración"
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "curious",
+   "text": "«Cuando elijo una nota»... ¿Es esto?",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Ese. Tienes porcentaje más bajo, punto medio y porcentaje más alto. Elige Punto medio.",
+   "steps": [
+    {
+     "cue": 0.6,
+     "tap": "Punto medio"
+    },
+    {
+     "cue": 0.85,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.98,
+     "tap": "Puntos totales",
+     "dy": 75
+    },
+    {
+     "cue": 0.98,
+     "select": true
+    },
+    {
+     "cue": 0.98,
+     "type": "40"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "A ver en la Calculadora. Con 40 puntos, elijo la A y salen 37. Antes eran 34.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.2,
+     "tap": "A"
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Claro: la A va de 85 a 100, y su punto medio es 92,5. Vale para las dos calculadoras.",
+   "steps": [
+    {
+     "cue": 0.9,
+     "tap": "Puntos totales",
+     "dy": 75
+    },
+    {
+     "cue": 0.9,
+     "select": true
+    },
+    {
+     "cue": 0.9,
+     "type": "45"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Otra cosa. Me salen porcentajes como 68,89 y en el boletín solo pongo enteros.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Puntos",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "31"
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "helpful",
+   "text": "En la misma ventana, en Redondeo, elige Enteros, 1 decimal o 2 decimales.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Configuración"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "pleased",
+   "text": "Pongo Enteros... y 31 de 45 puntos ahora es 69 %.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Enteros"
+    },
+    {
+     "cue": 0.4,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Y tranquila: la nota siempre sale del valor exacto. El redondeo no le regala ni le quita una nota a nadie.",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Justo como lo hacemos en mi escuela! ¡Gracias!",
+   "steps": []
+  }
+ ]
+}
