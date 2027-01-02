@@ -37,6 +37,23 @@ def remove_rubrics(database):
     db.close()
 
 
+STUDENTS = {"es": ("3B", ["Ana", "Bruno", "Carla"]), "en": ("9B", ["Amy", "Ben", "Chloe"]),
+            "de": ("9b", ["Anna", "Ben", "Clara"])}
+
+
+def add_class(database, language):
+    """One class of three invented students."""
+    name, students = STUDENTS[language]
+    db = sqlite3.connect(database)
+    db.execute("INSERT INTO school_class (id, name) VALUES ('demo-class', ?)", (name,))
+    for position, student in enumerate(students):
+        db.execute("INSERT INTO student (id, name, sort_key) VALUES (?,?,?)", (f"demo-student-{position}", student, position))
+        db.execute("INSERT INTO class_student (class_id, student_id, position) VALUES ('demo-class', ?, ?)",
+                   (f"demo-student-{position}", position))
+    db.commit()
+    db.close()
+
+
 def seed(database, preferences, language, scales):
     """`scales` are keys of SCALES; the first one is selected when the app starts."""
     db = sqlite3.connect(database)

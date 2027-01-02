@@ -51,7 +51,7 @@ The scripts are approved in Spanish; English and German are translations of them
 `APP_APK` names another APK than the one in `androidApp/build`, to record with a build made earlier. The import
 video (`importar.es.json`) is the earlier short draft and exists only in Spanish.
 
-## Videos with accounts (`compartir`)
+## Videos with accounts (`compartir`, `sincronizar`)
 
 Nothing real is touched: accounts and shared rubrics live in local Firebase emulators, with an invented account.
 
@@ -67,3 +67,23 @@ Nothing real is touched: accounts and shared rubrics live in local Firebase emul
 
 Two things in a script serve these videos: `setup` is a list of steps run before the recording (signing in), and a line
 with `"device": "colleague"` starts on a clean phone without rubrics; the switch is cut out of the video.
+
+### The computer of `sincronizar`
+
+`computer` in a script holds commands which prepare the web app, and a step with `"on": "computer"` goes to it: a click
+at a point of the page (720 x 800 CSS pixels), `text` or `sleep`. `web.py` shows the page in a window in place of the
+phone. `paste` types a whole string at once, and `"classes": true` gives the phone one class with invented students.
+
+- The phone build also needs a made-up web client in `GRADINGSCALE_CONFIG_DIR` (`development/google-services.json`, an
+  `oauth_client` of type 3) and `GRADINGSCALE_WEB_APP_URL=http://127.0.0.1:8088`, or the Google button is missing.
+  The button is shown, never tapped.
+- Web app: `GRADINGSCALE_CONFIG_DIR=... ./gradlew :composeApp:wasmJsBrowserDevelopmentExecutableDistribution
+  -Pgradingscale.accountFeatures=true` with the same addresses as above. Its `development/firebase-config.js` points to
+  the emulators (`app.auth().useEmulator('http://127.0.0.1:9199')` after `initializeApp`) and has a made-up
+  `googleClientId`; copy it into the distribution folder too.
+- Serve it on this computer: `python3 -m http.server 8088 --bind 127.0.0.1` in
+  `composeApp/build/dist/wasmJs/developmentExecutable`. `google-chrome-stable` and `node` are needed, port 9333 free.
+- The web app sometimes fails after signing in (`cannot start a transaction within a transaction` in its console) and
+  its lists keep loading for ever. Watch the frames of the computer and record that video again; it happened in about
+  half of the tries with a browser without data, and far more often when the browser had a class of its own, which is
+  why the scripts do not show "Combine both".

@@ -1,11 +1,14 @@
 """Records the flow in time with the voice lines."""
+import atexit
 import json
 import subprocess
 import time
 import wave
 
 import device
+import montage
 import ui
+import web
 
 GAP = 0.35  # silence between lines
 
@@ -39,6 +42,13 @@ def perform(step, point, selected):
         for character in step["type"]:  # one by one: fast input can arrive reordered
             ui.adb("shell", "input", "text", "%s" if character == " " else character)
             time.sleep(0.15)
+    elif "paste" in step:  # all at once, for a long address nobody wants to watch being typed
+        time.sleep(1)
+        wake()
+        ui.adb("shell", "input", "text", step["paste"])
+        time.sleep(1)
+    elif "sleep" in step:  # milliseconds: something goes on which shows no element to wait for
+        time.sleep(step["sleep"] / 1000)
     elif "wait" in step:
         ui.find(step["wait"], tries=30)  # something that loads: the next line must not start before it shows
         time.sleep(1.5)
@@ -68,7 +78,7 @@ def prepare(steps):
         selected = "select" in step
 
 
-def play_line(line, audio, to_device, seen):
+def play_line(line, audio, to_device, seen, browser=None):
     length = duration(audio / f"{line['id']}.wav")
 
     first = line["steps"][0] if line["steps"] else {}
@@ -82,6 +92,13 @@ def play_line(line, audio, to_device, seen):
             point = ahead if step is first else locate(step, seen)
         due = start + step["cue"] * length
         time.sleep(max(0.0, due - time.monotonic()))  # a step that is already late runs at once
+        if step.get("on") == "computer":
+            if "click" in step:
+                point = web.picture_point(*step["click"])
+                taps.append({"element": f"computer {step['click']}", "planned": due + to_device, "point": point,
+                             "at": time.monotonic() + to_device})
+            browser.send(**{key: value for key, value in step.items() if key not in ("cue", "on")})
+            continue
         at = perform(step, point, selected)
         selected = "select" in step
         if point:
@@ -91,9 +108,17 @@ def play_line(line, audio, to_device, seen):
 
 
 def record(video, audio, work):
-    device.fresh_app(video["language"], work, video["scales"])
+    device.fresh_app(video["language"], work, video["scales"], classes=video.get("classes", False))
     prepare(video.get("setup", []))
+    browser = None
+    if "computer" in video:  # the web app, opened and prepared before the recording
+        browser = web.Web(video["language"], work)
+        browser.send(goto=web.URL)
+        for step in video["computer"]:
+            browser.send(**step)
     points = {tab: ui.find(tab) for tab in (video["start"], video["other"])}
+    if browser:
+        atexit.register(browser.close)  # also when a step fails: a left-over browser would serve the next video
     tap(*points[video["other"]])
     time.sleep(3)
     before = time.monotonic()
@@ -107,14 +132,20 @@ def record(video, audio, work):
         marker = tap(*points[video["start"]])  # first change in the video; trimmed off later
         time.sleep(1.5)
         seen = {}
-        steps, cuts = [], []
+        steps, cuts, computer = [], [], []
         for line in video["lines"]:
             if line.get("device") == "colleague":  # the switch itself is cut out of the video
                 start = uptime()
                 device.fresh_app(video["language"], work, video["scales"], rubrics=False)
                 cuts.append((start, uptime()))
                 seen = {}
-            steps.append(play_line(line, audio, to_device, seen))
+            on_computer = any(step.get("on") == "computer" for step in line["steps"]) or line.get("computer")
+            if on_computer and not computer:
+                computer = [time.monotonic(), time.time(), 0]
+                browser.send(frames=str(browser.frames))
+            steps.append(play_line(line, audio, to_device, seen, browser))
+            if on_computer:
+                computer[2] = time.monotonic()
         for label in video.get("expect", []):  # fails the run if the app did not end up as scripted
             ui.find(label)
         time.sleep(2)
@@ -123,6 +154,13 @@ def record(video, audio, work):
         recorder.wait(timeout=30)
     time.sleep(1)
     ui.adb("pull", "/sdcard/tutorial.mp4", str(work / "screen.mp4"))
+    if browser:
+        atexit.unregister(browser.close)
+        browser.close()
+        begin, epoch, end = computer
+        first = montage.screen_changes(work / "screen.mp4")[0]  # where the marker tap shows
+        start = first + (begin + to_device - marker)
+        web.compose(work / "screen.mp4", browser.frames, start, start + end - begin, epoch, work)
     timeline = {"marker": marker, "steps": steps, "cuts": cuts}
     (work / "timeline.json").write_text(json.dumps(timeline, indent=1))
     return timeline

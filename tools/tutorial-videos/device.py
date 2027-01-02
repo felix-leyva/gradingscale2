@@ -35,7 +35,7 @@ def start_app():
     ui.adb("shell", "am", "start", "-W", "-n", activity)
 
 
-def fresh_app(language, work, scales, rubrics=True):
+def fresh_app(language, work, scales, rubrics=True, classes=False):
     """Clean install with demo data, started and settled. rubrics=False is the phone of a colleague without any."""
     ui.adb("install", "-r", str(APK))
     ui.adb("shell", "pm", "clear", PACKAGE)
@@ -55,6 +55,8 @@ def fresh_app(language, work, scales, rubrics=True):
     seed_demo.seed(data / "gradingscale.db", data / "preferences.json", language.split("-")[0], scales)
     if not rubrics:
         seed_demo.remove_rubrics(data / "gradingscale.db")
+    if classes:
+        seed_demo.add_class(data / "gradingscale.db", language.split("-")[0])
     ui.adb("push", str(data / "gradingscale.db"), "/data/local/tmp/gs.db")
     ui.adb("push", str(data / "preferences.json"), "/data/local/tmp/prefs.json")
     ui.adb("shell", f"run-as {PACKAGE} rm -f databases/gradingscale.db-wal databases/gradingscale.db-shm")

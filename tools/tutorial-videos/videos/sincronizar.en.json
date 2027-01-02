@@ -4,8 +4,8 @@
   "letters",
   "school"
  ],
- "start": "Grades List",
- "other": "Calculator",
+ "start": "Calculator",
+ "other": "Grades List",
  "lines": [
   {
    "id": "01",
@@ -19,8 +19,52 @@
    "who": "amigo",
    "style": "cheerful, helpful",
    "text": "No. On your phone, tap the gear, open Account and sync and continue with Google or with your email.",
-   "steps": [],
-   "screen": "Settings > Account and sync, sign in with email (test account)"
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Settings"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Account and sync"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Continue with email"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Email",
+     "dy": 75
+    },
+    {
+     "cue": 0.76,
+     "paste": "demo.teacher@example.com"
+    },
+    {
+     "cue": 0.85,
+     "tap": "Password",
+     "dy": 75
+    },
+    {
+     "cue": 0.86,
+     "paste": "only-for-the-video-1"
+    },
+    {
+     "cue": 0.95,
+     "keys": [
+      "KEYCODE_BACK"
+     ]
+    },
+    {
+     "cue": 0.97,
+     "tap": "Sign in"
+    },
+    {
+     "cue": 0.99,
+     "wait": "Accept and synchronise"
+    }
+   ]
   },
   {
    "id": "03",
@@ -34,38 +78,132 @@
    "who": "amigo",
    "style": "calm",
    "text": "Read them and accept them. Without that, nothing is synced.",
-   "steps": [],
-   "screen": "Accept the terms"
+   "steps": [
+    {
+     "cue": 0.4,
+     "tap": "Accept and synchronise"
+    },
+    {
+     "cue": 0.9,
+     "sleep": 8000
+    },
+    {
+     "cue": 0.95,
+     "wait": "Calculation Parameters"
+    }
+   ]
   },
   {
    "id": "05",
    "who": "maestra",
    "style": "curious",
    "text": "And on the computer?",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.0,
+     "on": "computer",
+     "click": [
+      40,
+      767
+     ]
+    },
+    {
+     "cue": 0.5,
+     "on": "computer",
+     "click": [
+      360,
+      657
+     ]
+    }
+   ]
   },
   {
    "id": "06",
    "who": "amigo",
    "style": "explaining",
    "text": "Open the web app and sign in the same way. If you already had things there, choose Combine both.",
-   "steps": [],
-   "screen": "Second device: sign in, Combine both"
+   "steps": [
+    {
+     "cue": 0.0,
+     "on": "computer",
+     "click": [
+      360,
+      425
+     ]
+    },
+    {
+     "cue": 0.08,
+     "on": "computer",
+     "click": [
+      360,
+      420
+     ]
+    },
+    {
+     "cue": 0.1,
+     "on": "computer",
+     "text": "demo.teacher@example.com"
+    },
+    {
+     "cue": 0.25,
+     "on": "computer",
+     "click": [
+      360,
+      508
+     ]
+    },
+    {
+     "cue": 0.27,
+     "on": "computer",
+     "text": "only-for-the-video-1"
+    },
+    {
+     "cue": 0.4,
+     "on": "computer",
+     "click": [
+      360,
+      632
+     ]
+    },
+    {
+     "cue": 0.6,
+     "on": "computer",
+     "sleep": 3000
+    },
+    {
+     "cue": 0.95,
+     "on": "computer",
+     "sleep": 9000
+    }
+   ]
   },
   {
    "id": "07",
    "who": "maestra",
    "style": "amazed",
    "text": "There are my classes and my rubrics! And without internet in the classroom?",
-   "steps": [],
-   "screen": "Show the same classes and rubrics"
+   "steps": [
+    {
+     "cue": 0.5,
+     "on": "computer",
+     "click": [
+      40,
+      393
+     ]
+    }
+   ]
   },
   {
    "id": "08",
    "who": "amigo",
    "style": "reassuring",
    "text": "You keep working and it syncs when you're back online. Only the weighted calculator stays on each device.",
-   "steps": []
+   "steps": [
+    {
+     "cue": 0.75,
+     "tap": "Weighted Calculator"
+    }
+   ]
   },
   {
    "id": "09",
@@ -73,6 +211,21 @@
    "style": "very happy and grateful",
    "text": "No more copying things back and forth! Thank you, Leo!",
    "steps": []
+  }
+ ],
+ "classes": true,
+ "computer": [
+  {
+   "click": [
+    40,
+    230
+   ]
+  },
+  {
+   "click": [
+    40,
+    457
+   ]
   }
  ]
 }
