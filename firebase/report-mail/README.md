@@ -1,6 +1,7 @@
 # Email when shared content needs a look
 
-**State: prepared, not switched on in any project.** Until it is, look every two weeks (`../review/README.md`).
+**State: switched on for the production database since 2027-01-02.** The development database has no triggers: their
+names are the same for both databases. What the owner does with an email is in `../review/README.md`.
 
 A report, or a share made without an account, causes an event of the database. Eventarc brings it to the small service in
 this folder, which prints one fixed line to its log. An alert of Cloud Monitoring watches for that line and sends an
@@ -49,6 +50,8 @@ account of the triggers:
     gcloud iam service-accounts add-iam-policy-binding "$BRINGS" --project="$PROJECT" \
       --member="serviceAccount:service-${NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com" --role=roles/iam.serviceAccountTokenCreator
 
+Where that account of Pub/Sub does not exist, the command fails, and the events arrive without it.
+
 ## 2. The service
 
     gcloud run deploy report-mail --project="$PROJECT" --region="$REGION" --source=report-mail \
@@ -72,9 +75,9 @@ and the path of each. They are in the region of the database.
 
 Go on only if the printed name ends in `-test` or `-dev`. (In step 6, for production: only if it does **not**.)
 
-    while read -r name event path <&3; do
+    while read -r name event ref <&3; do
       gcloud eventarc triggers create "$name" --project="$PROJECT" --location="$REGION" \
-        --event-filters="type=$event" --event-filters="instance=$INSTANCE" --event-filters-path-pattern="ref=$path" \
+        --event-filters="type=$event" --event-filters="instance=$INSTANCE" --event-filters-path-pattern="ref=$ref" \
         --destination-run-service=report-mail --service-account="$BRINGS" || { echo "STOPPED at $name"; break; }
     done 3< report-mail/triggers.txt
 
@@ -99,14 +102,19 @@ to work.
     gcloud monitoring policies describe "$POLICY" --project="$PROJECT" --format='value(notificationChannels)'
 
 With `UNVERIFIED` the channel does not work. Nothing or `VERIFIED` is fine; the proof is the email of the trial. The last
-command has to print the channel. The emails come from `alerting-noreply@google.com`.
+command has to print the channel. The emails come from `alerting-noreply@google.com`, and their subject begins with
+`[ALERT - No severity]`.
+
+**A new or changed alert needs some minutes before it watches.** Wait at least ten minutes before the trial: lines written
+23 to 80 seconds after the policy was created opened no alert. Google documents no figure.
 
 ## 5. Trial, in the development database
 
 Nothing else tests the filters of Eventarc, the roles and the alert. Have the log open in a second shell with the same
-variables; this command prints every line of the last ten minutes, and how many there are:
+variables; this command prints every signal of the last ten minutes, and how many there are (a start of the service
+also logs lines of `npm`, which the filter leaves out):
 
-    gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="report-mail" AND log_id("run.googleapis.com/stdout")' \
+    gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="report-mail" AND log_id("run.googleapis.com/stdout") AND jsonPayload.signal="shared-content-to-review"' \
       --project="$PROJECT" --freshness=10m --format='value(timestamp,jsonPayload.signal)' | nl
 
 1. Open the development database in the Firebase console, and check its name. Make these five writes **one at a time. After
@@ -122,7 +130,8 @@ variables; this command prints every line of the last ten minutes, and how many 
 
    All lines are the same and Google may deliver one event twice, so counting five at the end could hide a dead trigger.
    Normally there are five in the end.
-2. **One** email arrives. Look in the spam folder too, and mark it there as no spam.
+2. **One** email arrives. Look in the spam folder too, and mark it there as no spam. Without an email, look in Cloud
+   Monitoring, under Alerting, whether an alert was opened at all.
 3. Delete the three entries. After five minutes there is no new line.
 4. Wait until **more than two hours** have passed since the email. Write entry 5 again: a second email arrives. Delete the
    entry. This shows that an earlier incident does not silence later emails. Somebody
@@ -144,7 +153,7 @@ variables; this command prints every line of the last ten minutes, and how many 
 
 The names of the triggers are the same for both databases, so the ones for development go first:
 
-    while read -r name event path <&3; do
+    while read -r name event ref <&3; do
       gcloud eventarc triggers delete "$name" --project="$PROJECT" --location="$REGION" --quiet
     done 3< report-mail/triggers.txt
 
@@ -155,19 +164,11 @@ may arrive.
 
 ## 7. Afterwards
 
-Only now the routine changes, in a pull request. In the section "Every two weeks" of `../review/README.md` replace
-only the heading, the routine paragraph ("Reports reach nobody by themselves …") and the sentence "… **not switched
-on**". The paragraphs after them, about notices by email, threats to life and authorities, **stay**. The new text:
+`../review/README.md` says what the owner does when an email arrives, and how often to look without one.
 
-> ## When an email arrives
->
-> Google Cloud sends an alert by email when somebody reports something or shares without an account. Two hours after it, run
-> `node review.mjs list --env production`, then `review` for what waits and `reports` for what was reported. Some faults
-> are silent (`../report-mail/README.md`, "What stays silent"), so how often to look without an alert is the
-> owner's decision.
-
-Write the owner's decision into the last sentence. The first lines of this file and the places in `../AGENTS.md` and
-`AGENTS.md` which say "not switched on" change too, and the design (`sync/sharing-moderation.md` 6 and 9) gets a proposal.
+**To repeat the trial later**, move the triggers to the development database (the loop of step 6, then step 3) and back.
+Until they are in production again, what arrives there sends no email: run `node review.mjs list --env production`
+afterwards.
 
 ## Muchos correos
 
@@ -219,4 +220,4 @@ Delete the triggers as in step 6. In a new shell set the variables of step 1 aga
 The container image in Artifact Registry (repository `cloud-run-source-deploy`) and the uploaded source in Cloud Storage
 stay behind and can be deleted.
 
-First put "Every two weeks" back into `../review/README.md`.
+First give `../review/README.md` a routine again which does not rely on the email.

@@ -1,7 +1,7 @@
 # firebase/report-mail/: an email when shared content needs a look
 
-A Cloud Run service without dependencies, five Eventarc triggers and a log-based alert (#473). **Prepared, not switched
-on in any project.** `README.md` is the runbook: setup, trial, production, many emails, removal.
+A Cloud Run service without dependencies, five Eventarc triggers and a log-based alert (#473). **Switched on for the
+production database** (2027-01-02), by hand. `README.md` is the runbook: setup, trial, production, many emails, removal.
 
 | Path | Content |
 |---|---|

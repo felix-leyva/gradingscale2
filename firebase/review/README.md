@@ -4,12 +4,12 @@ Shares made without an account are not in search until somebody
 approves them. This script is how the owner does that, how a reported or unwanted share is taken down, and how a
 person is banned. It uses the Admin SDK, so it runs on your own computer with a key only you have.
 
-## Every two weeks
+## When an email arrives
 
-Reports reach nobody by themselves. Run `node review.mjs list --env production` **every two weeks** (set a calendar reminder), then
-`review` for what waits and `reports` for what was reported.
-
-An email for new reports and waiting shares is prepared in `../report-mail` and **not switched on**.
+Google Cloud sends an alert by email when somebody reports something or shares without an account. Two hours after it, run
+`node review.mjs list --env production`, then `review` for what waits and `reports` for what was reported. Some faults
+are silent (`../report-mail/README.md`, "What stays silent"), so also run `list` **every three months** without an alert
+(set a calendar reminder).
 
 A notice by email does **not** wait for this routine: confirm its receipt and decide **without undue delay**
 ("Notices and statements of reasons" below). A suspected threat to someone's life or safety goes to the police **at
@@ -55,7 +55,7 @@ counts for the app only, not for the scripts.
 | Rules | `node deployRules.mjs --env development` | `node deployRules.mjs --env production` |
 | Off and on | `node switch.mjs status\|off\|on --env development` | `node switch.mjs status\|off\|on --env production` |
 
-The owner's regular review of shares (above) needs no extra OK. A raw `firebase` or `curl` command checks nothing: name
+The owner's review of shares (above) needs no extra OK. A raw `firebase` or `curl` command checks nothing: name
 the project **and** the instance in it, because without an instance it means the default database, which the published
 app reads.
 
