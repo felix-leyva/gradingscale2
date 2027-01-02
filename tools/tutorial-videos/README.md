@@ -28,7 +28,7 @@ voice speaking German.
 Each video comes in `es`, `en` and `de` (`videos/NAME.LANGUAGE.json`): `calculadora` (the calculator), `escala`
 (creating and editing a school's scale), `exportar-tabla` (the points table for an exam), `ponderada` (the weighted
 calculator), `configuracion` (the calculator settings) and `rubrica` (rubrics, classes, grading and export).
-`compartir` needs accounts (see below); `sincronizar` has no screen steps yet. The German ones grade from 1 (best) to 6, as
+`compartir` and `sincronizar` need accounts (see below). The German ones grade from 1 (best) to 6, as
 German schools do, with their own demo scales (`seed_demo.GERMAN_SCALES`).
 
 ## The rubric video

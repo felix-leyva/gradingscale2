@@ -113,12 +113,11 @@ def record(video, audio, work):
     browser = None
     if "computer" in video:  # the web app, opened and prepared before the recording
         browser = web.Web(video["language"], work)
+        atexit.register(browser.close)  # also when a step fails: a left-over browser would serve the next video
         browser.send(goto=web.URL)
         for step in video["computer"]:
             browser.send(**step)
     points = {tab: ui.find(tab) for tab in (video["start"], video["other"])}
-    if browser:
-        atexit.register(browser.close)  # also when a step fails: a left-over browser would serve the next video
     tap(*points[video["other"]])
     time.sleep(3)
     before = time.monotonic()
