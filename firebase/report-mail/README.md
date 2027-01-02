@@ -167,8 +167,8 @@ may arrive.
 `../review/README.md` says what the owner does when an email arrives, and how often to look without one.
 
 **To repeat the trial later**, move the triggers to the development database (the loop of step 6, then step 3) and back.
-Until they are in production again, what arrives there sends no email: run `node review.mjs list --env production`
-afterwards.
+Until they are in production again, what arrives there sends no email: run `node review.mjs list --env production` a few
+minutes after they are back.
 
 ## Muchos correos
 
